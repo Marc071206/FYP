@@ -1,3 +1,92 @@
+import json
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-# Create your tests here.
+from .models import Brand, Category, PriceHistory, Product, Review
+
+
+class ProductFeatureTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="customer",
+            password="test-password",
+        )
+        self.category = Category.objects.create(name="GPU")
+        self.brand = Brand.objects.create(name="Example")
+        self.product = Product.objects.create(
+            name="Example GPU",
+            brand=self.brand,
+            category=self.category,
+            price=Decimal("100.00"),
+            stock_quantity=10,
+        )
+
+    def test_price_updates_record_history(self):
+        self.product.price = Decimal("125.00")
+        self.product.save()
+
+        history = PriceHistory.objects.get(product=self.product)
+        self.assertEqual(history.old_price, Decimal("100.00"))
+        self.assertEqual(history.new_price, Decimal("125.00"))
+
+    def test_partial_save_does_not_record_an_unpersisted_price(self):
+        self.product.price = Decimal("125.00")
+        self.product.stock_quantity = 9
+        self.product.save(update_fields=["stock_quantity"])
+
+        self.assertFalse(PriceHistory.objects.filter(product=self.product).exists())
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.price, Decimal("100.00"))
+
+    def test_review_submission_is_pending_and_updates_own_review(self):
+        self.client.force_login(self.user)
+        url = f"/api/products/{self.product.pk}/reviews/"
+        first = self.client.post(
+            url,
+            data=json.dumps({"rating": 4, "comment": "Works well"}),
+            content_type="application/json",
+        )
+        second = self.client.post(
+            url,
+            data=json.dumps({"rating": 5, "comment": "Updated"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 201)
+        self.assertEqual(Review.objects.filter(product=self.product, user=self.user).count(), 1)
+        review = Review.objects.get(product=self.product, user=self.user)
+        self.assertFalse(review.is_approved)
+        self.assertEqual(review.rating, 5)
+
+    def test_product_list_supports_search_and_price_filter(self):
+        response = self.client.get("/api/products/?q=Example&max_price=100")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["products"]), 1)
+        self.assertEqual(response.json()["products"][0]["id"], self.product.pk)
+
+    def test_smart_comparison_returns_a_pick_and_spec_differences(self):
+        other = Product.objects.create(
+            name="Other GPU",
+            brand=self.brand,
+            category=self.category,
+            price=Decimal("80.00"),
+            stock_quantity=4,
+            specifications={"memory": "16 GB"},
+        )
+        self.product.specifications = {"memory": "8 GB"}
+        self.product.save(update_fields=["specifications"])
+
+        response = self.client.get(
+            f"/api/products/compare/?ids={self.product.pk},{other.pk}"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["smart_pick"]["product_id"], other.pk)
+        self.assertEqual(
+            response.json()["specification_differences"]["memory"],
+            {str(self.product.pk): "8 GB", str(other.pk): "16 GB"},
+        )

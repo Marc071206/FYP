@@ -1,3 +1,190 @@
-from django.shortcuts import render
+import json
+from decimal import Decimal, InvalidOperation
 
-# Create your views here.
+from django.contrib.auth.decorators import login_required
+from django.db.models import Avg, Q
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET, require_http_methods
+
+from .models import Product, Review
+
+
+def _product_data(product):
+    return {
+        "id": product.pk,
+        "name": product.name,
+        "brand": product.brand.name,
+        "category": product.category.name,
+        "description": product.description,
+        "specifications": product.specifications,
+        "price": str(product.price),
+        "stock_quantity": product.stock_quantity,
+        "is_low_stock": product.is_low_stock,
+        "warranty_months": product.warranty_months,
+        "image": product.image.url if product.image else None,
+        "images": [
+            {"url": image.image.url, "alt_text": image.alt_text}
+            for image in product.images.all()
+        ],
+        "average_rating": product.average_rating,
+        "review_count": product.reviews.filter(is_approved=True).count(),
+    }
+
+
+def _error(message, status=400):
+    return JsonResponse({"error": message}, status=status)
+
+
+@require_GET
+def product_list(request):
+    products = Product.objects.filter(is_active=True).select_related("brand", "category")
+    query = request.GET.get("q", "").strip()
+    if query:
+        products = products.filter(
+            Q(name__icontains=query)
+            | Q(brand__name__icontains=query)
+            | Q(category__name__icontains=query)
+            | Q(description__icontains=query)
+        )
+    category = request.GET.get("category")
+    brand = request.GET.get("brand")
+    if category:
+        products = products.filter(category__name__iexact=category)
+    if brand:
+        products = products.filter(brand__name__iexact=brand)
+    try:
+        for key, lookup in (("min_price", "gte"), ("max_price", "lte")):
+            raw_value = request.GET.get(key)
+            if raw_value:
+                amount = Decimal(raw_value)
+                if not amount.is_finite() or amount < 0:
+                    return _error("Price filters must be finite non-negative amounts.")
+                products = products.filter(**{f"price__{lookup}": amount})
+    except (InvalidOperation, ValueError):
+        return _error("Price filters must be valid decimal amounts.")
+    if request.GET.get("in_stock") == "true":
+        products = products.filter(stock_quantity__gt=0)
+    return JsonResponse({"products": [_product_data(p) for p in products]})
+
+
+@require_GET
+def product_detail(request, product_id):
+    try:
+        product = Product.objects.select_related("brand", "category").prefetch_related(
+            "images", "reviews__user", "price_history"
+        ).get(pk=product_id, is_active=True)
+    except Product.DoesNotExist:
+        return _error("Product not found.", 404)
+    data = _product_data(product)
+    data["reviews"] = [
+        {
+            "id": review.pk,
+            "username": review.user.username,
+            "rating": review.rating,
+            "title": review.title,
+            "comment": review.comment,
+            "created_at": review.created_at.isoformat(),
+        }
+        for review in product.reviews.filter(is_approved=True).select_related("user")
+    ]
+    data["price_history"] = [
+        {
+            "old_price": str(item.old_price),
+            "new_price": str(item.new_price),
+            "changed_at": item.changed_at.isoformat(),
+        }
+        for item in product.price_history.all()
+    ]
+    return JsonResponse(data)
+
+
+@require_GET
+def compare_products(request):
+    raw_ids = request.GET.get("ids", "")
+    try:
+        product_ids = list(dict.fromkeys(int(value) for value in raw_ids.split(",") if value))
+    except ValueError:
+        return _error("Product IDs must be comma-separated integers.")
+    if not 2 <= len(product_ids) <= 4:
+        return _error("Compare between two and four products.")
+    products = list(
+        Product.objects.filter(pk__in=product_ids, is_active=True)
+        .select_related("brand", "category")
+        .annotate(approved_average=Avg("reviews__rating", filter=Q(reviews__is_approved=True)))
+    )
+    if len(products) != len(product_ids):
+        return _error("One or more products are unavailable.", 404)
+
+    min_price = min(product.price for product in products)
+    scored = []
+    for product in products:
+        rating_score = float(product.approved_average or 0) / 5
+        price_score = float(min_price / product.price) if product.price else 0
+        scored.append((rating_score * 0.6 + price_score * 0.4, product))
+    top_pick = max(scored, key=lambda entry: (entry[0], -entry[1].pk))[1]
+
+    spec_names = sorted({key for product in products for key in product.specifications})
+    differences = {
+        name: {
+            str(product.pk): product.specifications.get(name)
+            for product in products
+        }
+        for name in spec_names
+        if len({str(product.specifications.get(name)) for product in products}) > 1
+    }
+    return JsonResponse(
+        {
+            "products": [_product_data(product) for product in products],
+            "specification_differences": differences,
+            "smart_pick": {
+                "product_id": top_pick.pk,
+                "reason": "Balances customer rating (60%) and price competitiveness (40%).",
+            },
+            "lowest_price_product_id": min(products, key=lambda product: product.price).pk,
+            "highest_rated_product_id": max(
+                products, key=lambda product: (product.approved_average or 0, -product.pk)
+            ).pk,
+        }
+    )
+
+
+@login_required
+@require_http_methods(["POST", "DELETE"])
+def submit_review(request, product_id):
+    try:
+        product = Product.objects.get(pk=product_id, is_active=True)
+    except Product.DoesNotExist:
+        return _error("Product not found.", 404)
+    if request.method == "DELETE":
+        deleted, _ = Review.objects.filter(product=product, user=request.user).delete()
+        if not deleted:
+            return _error("You have not reviewed this product.", 404)
+        return JsonResponse({"deleted": True})
+    try:
+        payload = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return _error("Request body must be valid JSON.")
+    if not isinstance(payload, dict):
+        return _error("Request body must be a JSON object.")
+    rating = payload.get("rating")
+    if isinstance(rating, bool) or not isinstance(rating, int) or not 1 <= rating <= 5:
+        return _error("Rating must be an integer from 1 to 5.")
+    title = payload.get("title", "")
+    comment = payload.get("comment", "")
+    if not isinstance(title, str) or not isinstance(comment, str):
+        return _error("Review title and comment must be text.")
+    review, _ = Review.objects.update_or_create(
+        product=product,
+        user=request.user,
+        defaults={
+            "rating": rating,
+            "title": title[:150],
+            "comment": comment,
+            "is_approved": False,
+            "moderated_by": None,
+        },
+    )
+    return JsonResponse(
+        {"review_id": review.pk, "status": "pending_moderation"},
+        status=201,
+    )

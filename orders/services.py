@@ -1,0 +1,238 @@
+from decimal import Decimal
+from uuid import uuid4
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+
+from accounts.models import Voucher
+from products.models import InventoryAlert, Product
+
+from .models import (
+    CartItem,
+    DeliveryAddress,
+    Order,
+    OrderItem,
+    PaymentRecord,
+    Receipt,
+)
+
+
+def _validate_voucher(user, code):
+    if not code:
+        return None
+    try:
+        voucher = Voucher.objects.select_for_update().get(code=code)
+    except Voucher.DoesNotExist as exc:
+        raise ValidationError({"voucher": "Voucher not found."}) from exc
+    if voucher.status != "available" or voucher.expiry_date < timezone.localdate():
+        raise ValidationError({"voucher": "Voucher is unavailable or expired."})
+    if voucher.owner_id and voucher.owner_id != user.pk:
+        raise ValidationError({"voucher": "This voucher belongs to another account."})
+    if voucher.discount_amount <= 0:
+        raise ValidationError({"voucher": "Voucher discount must be greater than zero."})
+    return voucher
+
+
+@transaction.atomic
+def create_order(user, address_id, voucher_code=None, selected_items=None):
+    try:
+        address = DeliveryAddress.objects.get(pk=address_id, user=user)
+    except DeliveryAddress.DoesNotExist as exc:
+        raise ValidationError({"address": "Choose one of your saved delivery addresses."}) from exc
+
+    voucher = _validate_voucher(user, voucher_code)
+    if selected_items is None:
+        cart_items = list(
+            CartItem.objects.filter(user=user).select_related("product").order_by("id")
+        )
+        requested = [(item.product, item.quantity) for item in cart_items]
+    else:
+        if not isinstance(selected_items, list) or not selected_items:
+            raise ValidationError({"items": "Provide at least one product and quantity."})
+        requested = []
+        for item in selected_items:
+            if not isinstance(item, dict):
+                raise ValidationError({"items": "Each item must contain product_id and quantity."})
+            product_id = item.get("product_id")
+            quantity = item.get("quantity")
+            if not isinstance(product_id, int) or not isinstance(quantity, int) or quantity < 1:
+                raise ValidationError({"items": "Product IDs and positive quantities are required."})
+            try:
+                product = Product.objects.get(pk=product_id, is_active=True)
+            except Product.DoesNotExist as exc:
+                raise ValidationError({"items": f"Product {product_id} is unavailable."}) from exc
+            requested.append((product, quantity))
+
+    if not requested:
+        raise ValidationError({"cart": "Your cart is empty."})
+
+    consolidated = {}
+    for product, quantity in requested:
+        if not product.is_active:
+            raise ValidationError({"items": f"{product.name} is unavailable."})
+        consolidated[product.pk] = (product, consolidated.get(product.pk, (None, 0))[1] + quantity)
+
+    subtotal = Decimal("0.00")
+    order_lines = []
+    for product, quantity in consolidated.values():
+        if quantity > product.stock_quantity:
+            raise ValidationError({"stock": f"Only {product.stock_quantity} of {product.name} are available."})
+        line_total = product.price * quantity
+        subtotal += line_total
+        order_lines.append((product, quantity, line_total))
+
+    discount = min(voucher.discount_amount, subtotal) if voucher else Decimal("0.00")
+    order = Order.objects.create(
+        user=user,
+        address=address,
+        voucher=voucher,
+        subtotal=subtotal,
+        discount_amount=discount,
+        total=subtotal - discount,
+        address_snapshot={
+            "recipient_name": address.recipient_name,
+            "phone": address.phone,
+            "address_line": address.address_line,
+            "city": address.city,
+            "state": address.state,
+            "postcode": address.postcode,
+            "country": address.country,
+        },
+    )
+    OrderItem.objects.bulk_create(
+        [
+            OrderItem(
+                order=order,
+                product=product,
+                product_name=product.name,
+                quantity=quantity,
+                unit_price=product.price,
+                line_total=line_total,
+            )
+            for product, quantity, line_total in order_lines
+        ]
+    )
+    PaymentRecord.objects.create(order=order, amount=order.total)
+    return order
+
+
+def _update_inventory_alert(product):
+    if product.stock_quantity <= product.low_stock_threshold:
+        alert = product.inventory_alerts.filter(
+            resolved_at__isnull=True
+        ).order_by("-created_at").first()
+        if alert:
+            alert.quantity = product.stock_quantity
+            alert.save(update_fields=["quantity"])
+        else:
+            InventoryAlert.objects.create(product=product, quantity=product.stock_quantity)
+    else:
+        product.inventory_alerts.filter(resolved_at__isnull=True).update(
+            resolved_at=timezone.now()
+        )
+
+
+@transaction.atomic
+def simulate_payment(user, order_id, succeeded):
+    try:
+        order = Order.objects.select_for_update().get(pk=order_id, user=user)
+    except Order.DoesNotExist as exc:
+        raise ValidationError({"order": "Order not found."}) from exc
+
+    if order.status == Order.STATUS_PAID:
+        return order
+    if order.status != Order.STATUS_PENDING:
+        raise ValidationError({"order": "This order is no longer awaiting payment."})
+
+    payment = PaymentRecord.objects.select_for_update().get(order=order)
+    if not succeeded:
+        payment.status = PaymentRecord.STATUS_FAILED
+        payment.save(update_fields=["status", "updated_at"])
+        return order
+
+    locked_items = list(
+        OrderItem.objects.filter(order=order).select_related("product").order_by("product_id")
+    )
+    product_ids = [item.product_id for item in locked_items]
+    products = {
+        product.pk: product
+        for product in Product.objects.select_for_update().filter(pk__in=product_ids).order_by("pk")
+    }
+    for item in locked_items:
+        product = products[item.product_id]
+        if not product.is_active or product.stock_quantity < item.quantity:
+            raise ValidationError({"stock": f"{product.name} no longer has enough stock."})
+
+    voucher = None
+    if order.voucher_id:
+        voucher = _validate_voucher(user, order.voucher.code)
+
+    for item in locked_items:
+        product = products[item.product_id]
+        product.stock_quantity -= item.quantity
+        product.save(update_fields=["stock_quantity", "updated_at"])
+        _update_inventory_alert(product)
+
+    payment.status = PaymentRecord.STATUS_SUCCEEDED
+    payment.transaction_id = f"SIM-{uuid4().hex}"
+    payment.save(update_fields=["status", "transaction_id", "updated_at"])
+    order.status = Order.STATUS_PAID
+    order.points_awarded = int(order.total)
+    order.save(update_fields=["status", "points_awarded", "updated_at"])
+    if voucher:
+        voucher.status = "used"
+        voucher.save(update_fields=["status"])
+
+    user.points = F("points") + order.points_awarded
+    user.total_spending = F("total_spending") + order.total
+    user.save(update_fields=["points", "total_spending"])
+    CartItem.objects.filter(user=user, product_id__in=product_ids).delete()
+    Receipt.objects.create(order=order, receipt_number=f"R-{uuid4().hex[:16].upper()}")
+    return order
+
+
+@transaction.atomic
+def cancel_order(user, order_id):
+    try:
+        order = Order.objects.select_for_update().get(pk=order_id, user=user)
+    except Order.DoesNotExist as exc:
+        raise ValidationError({"order": "Order not found."}) from exc
+
+    if order.status not in (Order.STATUS_PENDING, Order.STATUS_PAID):
+        raise ValidationError({"order": "Only pending or paid orders can be cancelled."})
+
+    if order.status == Order.STATUS_PAID:
+        items = list(OrderItem.objects.filter(order=order).order_by("product_id"))
+        products = {
+            product.pk: product
+            for product in Product.objects.select_for_update()
+            .filter(pk__in=[item.product_id for item in items])
+            .order_by("pk")
+        }
+        for item in items:
+            product = products[item.product_id]
+            Product.objects.filter(pk=product.pk).update(
+                stock_quantity=F("stock_quantity") + item.quantity
+            )
+            product.refresh_from_db(fields=["stock_quantity"])
+            _update_inventory_alert(product)
+
+        locked_user = get_user_model().objects.select_for_update().get(pk=order.user_id)
+        locked_user.points = max(0, locked_user.points - order.points_awarded)
+        locked_user.total_spending = max(
+            Decimal("0.00"),
+            locked_user.total_spending - order.total,
+        )
+        locked_user.save(update_fields=["points", "total_spending"])
+        payment = PaymentRecord.objects.select_for_update().get(order=order)
+        payment.status = PaymentRecord.STATUS_REFUNDED
+        payment.save(update_fields=["status", "updated_at"])
+        if order.voucher_id:
+            Voucher.objects.filter(pk=order.voucher_id, status="used").update(status="available")
+
+    order.status = Order.STATUS_CANCELLED
+    order.save(update_fields=["status", "updated_at"])
+    return order
