@@ -189,7 +189,17 @@ def simulate_payment(user, order_id, succeeded):
     user.points = F("points") + order.points_awarded
     user.total_spending = F("total_spending") + order.total
     user.save(update_fields=["points", "total_spending"])
-    CartItem.objects.filter(user=user, product_id__in=product_ids).delete()
+    for item in locked_items:
+        cart_item = CartItem.objects.select_for_update().filter(
+            user=user,
+            product_id=item.product_id,
+        ).first()
+        if cart_item:
+            if cart_item.quantity <= item.quantity:
+                cart_item.delete()
+            else:
+                cart_item.quantity -= item.quantity
+                cart_item.save(update_fields=["quantity", "updated_at"])
     Receipt.objects.create(order=order, receipt_number=f"R-{uuid4().hex[:16].upper()}")
     return order
 

@@ -116,3 +116,14 @@ class OrderPaymentFlowTests(TestCase):
         self.assertEqual(self.product.stock_quantity, 1)
         self.assertEqual(order.status, Order.STATUS_PENDING)
         self.assertEqual(order.payment.status, PaymentRecord.STATUS_PENDING)
+
+    def test_payment_preserves_cart_quantity_added_after_checkout(self):
+        order = create_order(self.user, self.address.pk)
+        cart_item = CartItem.objects.get(user=self.user, product=self.product)
+        cart_item.quantity = 3
+        cart_item.save(update_fields=["quantity"])
+
+        simulate_payment(self.user, order.pk, succeeded=True)
+
+        cart_item.refresh_from_db()
+        self.assertEqual(cart_item.quantity, 1)
