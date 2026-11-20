@@ -1,0 +1,105 @@
+
+from django import forms
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from .models import User
+
+
+class RegistrationForm(UserCreationForm):
+    email = forms.EmailField(
+        required=True,
+        error_messages={
+            "invalid": "Please enter a valid email address."
+        }
+    )
+
+    phone = forms.CharField(
+        required=False,
+        label="Phone Number (Optional)"
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            "username",
+            "email",
+            "phone",
+            "password1",
+            "password2",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["username"].help_text = (
+            "Maximum 150 characters. Letters, digits and @/./+/-/_ only."
+        )
+
+        self.fields["phone"].help_text = (
+            "Optional. Enter 7–15 digits, with an optional + country code."
+        )
+
+        for field in self.fields.values():
+            field.widget.attrs["placeholder"] = " "
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email")
+
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                "This email address is already registered."
+            )
+
+        return email
+
+    def clean_phone(self):
+        phone = self.cleaned_data.get("phone", "")
+
+        phone = (
+            phone.replace(" ", "")
+            .replace("-", "")
+            .replace("(", "")
+            .replace(")", "")
+        )
+
+        if phone:
+            digits = phone.lstrip("+")
+
+            if not digits.isdigit() or not (7 <= len(digits) <= 15):
+                raise forms.ValidationError(
+                    "Please enter a valid phone number with 7–15 digits."
+                )
+
+        return phone
+
+
+class LoginForm(AuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["username"].widget.attrs.update({
+            "autocomplete": "off"
+        })
+
+        self.fields["password"].widget.attrs.update({
+            "autocomplete": "new-password"
+        })
+
+
+class ProfileForm(forms.ModelForm):
+    email = forms.EmailField(required=True)
+
+    class Meta:
+        model = User
+        fields = ["username", "email", "phone"]
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email")
+
+        if User.objects.filter(
+            email__iexact=email
+        ).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(
+                "This email address is already registered."
+            )
+
+        return email
