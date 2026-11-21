@@ -5,6 +5,10 @@ from django.contrib.auth.admin import UserAdmin
 from .models import User, Voucher, UserVoucher
 
 
+# ==========================================
+# User Administration
+# ==========================================
+
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
 
@@ -22,6 +26,12 @@ class CustomUserAdmin(UserAdmin):
         "role",
         "membership_level",
         "is_active",
+    )
+
+    search_fields = (
+        "username",
+        "email",
+        "phone",
     )
 
     fieldsets = UserAdmin.fieldsets + (
@@ -49,6 +59,10 @@ class CustomUserAdmin(UserAdmin):
     )
 
 
+# ==========================================
+# Voucher Administration
+# ==========================================
+
 @admin.register(Voucher)
 class VoucherAdmin(admin.ModelAdmin):
 
@@ -59,6 +73,7 @@ class VoucherAdmin(admin.ModelAdmin):
         "points_cost",
         "expiry_date",
         "is_active",
+        "redemption_count",
         "created_at",
     )
 
@@ -76,6 +91,27 @@ class VoucherAdmin(admin.ModelAdmin):
         "created_at",
     )
 
+    actions = [
+        "activate_vouchers",
+        "deactivate_vouchers",
+    ]
+
+    @admin.display(description="Redemptions")
+    def redemption_count(self, obj):
+        return obj.redemptions.count()
+
+    @admin.action(description="Activate selected vouchers")
+    def activate_vouchers(self, request, queryset):
+        queryset.update(is_active=True)
+
+    @admin.action(description="Deactivate selected vouchers")
+    def deactivate_vouchers(self, request, queryset):
+        queryset.update(is_active=False)
+
+
+# ==========================================
+# User Voucher Administration
+# ==========================================
 
 @admin.register(UserVoucher)
 class UserVoucherAdmin(admin.ModelAdmin):

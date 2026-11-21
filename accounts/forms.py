@@ -1,10 +1,16 @@
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+
 from .models import User
 
 
+# ==========================================
+# Registration Form
+# ==========================================
+
 class RegistrationForm(UserCreationForm):
+
     email = forms.EmailField(
         required=True,
         error_messages={
@@ -35,7 +41,7 @@ class RegistrationForm(UserCreationForm):
         )
 
         self.fields["phone"].help_text = (
-            "Optional. Enter 7–15 digits, with an optional + country code."
+            "Optional. Enter 7-15 digits, with an optional + country code."
         )
 
         for field in self.fields.values():
@@ -66,13 +72,18 @@ class RegistrationForm(UserCreationForm):
 
             if not digits.isdigit() or not (7 <= len(digits) <= 15):
                 raise forms.ValidationError(
-                    "Please enter a valid phone number with 7–15 digits."
+                    "Please enter a valid phone number with 7-15 digits."
                 )
 
         return phone
 
 
+# ==========================================
+# Login Form
+# ==========================================
+
 class LoginForm(AuthenticationForm):
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -85,12 +96,21 @@ class LoginForm(AuthenticationForm):
         })
 
 
+# ==========================================
+# Profile Form
+# ==========================================
+
 class ProfileForm(forms.ModelForm):
+
     email = forms.EmailField(required=True)
 
     class Meta:
         model = User
-        fields = ["username", "email", "phone"]
+        fields = [
+            "username",
+            "email",
+            "phone",
+        ]
 
     def clean_email(self):
         email = self.cleaned_data.get("email")
@@ -98,6 +118,7 @@ class ProfileForm(forms.ModelForm):
         if User.objects.filter(
             email__iexact=email
         ).exclude(pk=self.instance.pk).exists():
+
             raise forms.ValidationError(
                 "This email address is already registered."
             )

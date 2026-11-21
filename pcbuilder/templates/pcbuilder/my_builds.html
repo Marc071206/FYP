@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My PC Builds</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 40px 20px;
+            background: #f4f6fa;
+            font-family: Arial, sans-serif;
+            color: #222;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        .create-form {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .create-form label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .create-form input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            font-size: 15px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .message {
+            padding: 12px 15px;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .build-card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 18px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .build-card h2 {
+            margin-top: 0;
+        }
+
+        .build-card h2 a {
+            color: #222;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .build-card h2 a:hover {
+            color: #2563eb;
+        }
+
+        .build-info {
+            color: #666;
+            margin: 10px 0;
+        }
+
+        .price {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .view-link {
+            display: inline-block;
+            margin-top: 10px;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .view-link:hover {
+            text-decoration: underline;
+        }
+
+        .empty-state {
+            background: white;
+            padding: 50px 20px;
+            text-align: center;
+            border-radius: 12px;
+            color: #777;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>My PC Builds</h1>
+
+    <p class="subtitle">
+        Manage and organize your custom PC configurations.
+    </p>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="create-form">
+
+        <h2>Create New Build</h2>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <label for="build-name">PC Build Name</label>
+
+            <input
+                type="text"
+                id="build-name"
+                name="name"
+                maxlength="150"
+                placeholder="e.g. Gaming PC"
+                required
+            >
+
+            <button type="submit">
+                Create Build
+            </button>
+
+        </form>
+
+    </div>
+
+    {% if builds %}
+
+        {% for build in builds %}
+
+            <div class="build-card">
+
+                <h2>
+                    <a href="{% url 'pcbuilder:build_detail' build.id %}">
+                        {{ build.name }}
+                    </a>
+                </h2>
+
+                <p class="build-info">
+                    Components: {{ build.components.count }}
+                </p>
+
+                <p class="price">
+                    RM {{ build.total_price|floatformat:2 }}
+                </p>
+
+                <p class="build-info">
+                    Last updated: {{ build.updated_at|date:"d M Y, h:i A" }}
+                </p>
+
+                <a
+                    href="{% url 'pcbuilder:build_detail' build.id %}"
+                    class="view-link"
+                >
+                    View Build →
+                </a>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-state">
+
+            <h2>No PC Builds Yet</h2>
+
+            <p>
+                You haven't created any PC configurations yet.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

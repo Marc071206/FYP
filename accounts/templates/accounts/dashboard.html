@@ -199,6 +199,25 @@
             <strong>{{ request.user.points }}</strong> Points
         </div>
 
+        <!-- Voucher Navigation -->
+        <h2>My Vouchers</h2>
+
+    <div class="points-info">
+    <p>Use your points to redeem exclusive discounts!</p>
+
+    <a href="{% url 'available_vouchers' %}"
+       style="color: #2878d0; font-weight: bold; text-decoration: none;">
+        Browse Available Vouchers →
+    </a>
+
+    <br><br>
+
+    <a href="{% url 'my_vouchers' %}"
+       style="color: #2878d0; font-weight: bold; text-decoration: none;">
+        View My Vouchers →
+    </a>
+</div>
+
         <!-- Logout -->
         <form method="POST" action="{% url 'logout' %}">
             {% csrf_token %}
