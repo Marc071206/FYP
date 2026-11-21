@@ -240,9 +240,7 @@
             color: #991b1b;
         }
 
-        /* =====================================
-           Toast Notification
-        ===================================== */
+        /* Toast Notification */
 
         .messages-container {
             position: fixed;
@@ -332,6 +330,8 @@
         .btn-check:hover {
             background: #1d4ed8;
         }
+
+        /* Compatibility Modal */
 
         .modal {
             display: none;
@@ -530,7 +530,6 @@
         </div>
     {% endif %}
 
-
     <!-- Add Component -->
     <div class="card">
 
@@ -602,7 +601,6 @@
         </form>
 
     </div>
-
 
     <!-- Selected Components -->
     <div class="card">
@@ -702,7 +700,6 @@
 
     </div>
 
-
     <!-- Build Summary -->
     <div class="card">
 
@@ -722,7 +719,6 @@
         </div>
 
     </div>
-
 
     <!-- Compatibility Button -->
     <div class="card">
@@ -753,7 +749,6 @@
 
 </div>
 
-
 <!-- Compatibility Modal -->
 <div class="modal" id="compatibilityModal">
 
@@ -774,32 +769,42 @@
 
         <div class="modal-body">
 
+            <!-- Overall Status -->
             <div class="overall-status">
 
                 <div class="summary-row">
                     <strong>Overall Status</strong>
 
-                    {% if compatibility_report.overall_status == "Compatible" %}
+                    {% if compatibility_report.status == "Compatible" %}
+
                         <span class="status status-compatible">
                             Compatible
                         </span>
-                    {% elif compatibility_report.overall_status == "Warning" %}
+
+                    {% elif compatibility_report.status == "Warning" %}
+
                         <span class="status status-warning">
                             Warning
                         </span>
-                    {% elif compatibility_report.overall_status == "Incompatible" %}
+
+                    {% elif compatibility_report.status == "Incompatible" %}
+
                         <span class="status status-incompatible">
                             Incompatible
                         </span>
+
                     {% else %}
+
                         <span class="status status-warning">
                             Not Checked
                         </span>
+
                     {% endif %}
                 </div>
 
             </div>
 
+            <!-- Individual Compatibility Results -->
             {% if compatibility_report.results %}
 
                 {% for result in compatibility_report.results %}
@@ -813,17 +818,23 @@
                             </strong>
 
                             {% if result.status == "Compatible" %}
+
                                 <span class="status status-compatible">
                                     Compatible
                                 </span>
+
                             {% elif result.status == "Warning" %}
+
                                 <span class="status status-warning">
                                     Warning
                                 </span>
+
                             {% elif result.status == "Incompatible" %}
+
                                 <span class="status status-incompatible">
                                     Incompatible
                                 </span>
+
                             {% endif %}
 
                         </div>
@@ -858,7 +869,6 @@
 
 </div>
 
-
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
@@ -870,18 +880,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
     toastMessages.forEach(function (toast, index) {
 
-        // Display animation
         setTimeout(function () {
             toast.classList.add("show");
         }, 100 + index * 150);
 
-        // Automatically disappear after 3 seconds
         setTimeout(function () {
 
             toast.classList.remove("show");
             toast.classList.add("hide");
 
-            // Remove from page after animation
             setTimeout(function () {
 
                 toast.remove();
@@ -932,13 +939,10 @@ document.addEventListener("DOMContentLoaded", function () {
         "case"
     ];
 
-    // Unique storage key for each PC build
     const storageKey = "pcbuilder_form_{{ build.id }}";
 
 
-    // =====================================
     // Save Form Selection
-    // =====================================
 
     function saveFormSelection() {
 
@@ -955,9 +959,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // =====================================
     // Clear Form Selection
-    // =====================================
 
     function clearFormSelection() {
 
@@ -971,9 +973,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // =====================================
     // Filter Products
-    // =====================================
 
     function filterProducts(restoreProductId = null) {
 
@@ -1034,7 +1034,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         }
 
-        // Restore previously selected product
         if (restoreProductId) {
 
             const productExists = Array.from(
@@ -1047,7 +1046,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         }
 
-        // Single component categories
         if (singleCategories.includes(selectedCategory)) {
 
             quantityInput.max = 1;
@@ -1080,9 +1078,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // =====================================
     // Restore Previous Selection
-    // =====================================
 
     const urlParams = new URLSearchParams(window.location.search);
 
@@ -1090,10 +1086,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (addedSuccessfully) {
 
-        // Clear saved selection only after successful addition
         clearFormSelection();
 
-        // Remove the added parameter from the URL
         window.history.replaceState(
             {},
             document.title,
@@ -1143,9 +1137,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // =====================================
-    // Save When User Changes Category
-    // =====================================
+    // Save When Category Changes
 
     categorySelect.addEventListener("change", function () {
 
@@ -1156,32 +1148,24 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-    // =====================================
-    // Save When User Changes Product
-    // =====================================
+    // Save When Product Changes
 
     productSelect.addEventListener("change", function () {
         saveFormSelection();
     });
 
 
-    // =====================================
-    // Save When User Changes Quantity
-    // =====================================
+    // Save When Quantity Changes
 
     quantityInput.addEventListener("input", function () {
         saveFormSelection();
     });
 
 
-    // =====================================
     // Save Before Add Component Submission
-    // =====================================
 
     addComponentForm.addEventListener("submit", function () {
-
         saveFormSelection();
-
     });
 
 
@@ -1214,7 +1198,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     openButton.addEventListener("click", openModal);
+
     closeIcon.addEventListener("click", closeModal);
+
     closeButton.addEventListener("click", closeModal);
 
     modal.addEventListener("click", function (event) {
