@@ -2,6 +2,7 @@
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+
 from products.models import Product
 
 
@@ -39,6 +40,7 @@ class HardwareSpecification(models.Model):
 
     # GPU
     gpu_length_mm = models.PositiveIntegerField(null=True, blank=True)
+
     gpu_slot_usage = models.DecimalField(
         max_digits=4,
         decimal_places=1,
@@ -79,6 +81,16 @@ class HardwareSpecification(models.Model):
         blank=True
     )
 
+    case_supported_fan_sizes = models.JSONField(
+        default=list,
+        blank=True
+    )
+
+    case_fan_mounts = models.JSONField(
+        default=dict,
+        blank=True
+    )
+
     # CPU Cooler
     cooler_supported_sockets = models.JSONField(
         default=list,
@@ -104,6 +116,36 @@ class HardwareSpecification(models.Model):
         blank=True
     )
 
+    def save(self, *args, **kwargs):
+        """
+        Prevent JSON fields from being saved as NULL.
+        """
+
+        changed_fields = []
+
+        if self.case_supported_fan_sizes is None:
+            self.case_supported_fan_sizes = []
+            changed_fields.append("case_supported_fan_sizes")
+
+        if self.case_fan_mounts is None:
+            self.case_fan_mounts = {}
+            changed_fields.append("case_fan_mounts")
+
+        if self.case_supported_form_factors is None:
+            self.case_supported_form_factors = []
+            changed_fields.append("case_supported_form_factors")
+
+        if self.cooler_supported_sockets is None:
+            self.cooler_supported_sockets = []
+            changed_fields.append("cooler_supported_sockets")
+
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | set(
+                changed_fields
+            )
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"Specifications: {self.product.name}"
 
@@ -127,8 +169,11 @@ class PCBuild(models.Model):
     @property
     def total_price(self):
         return sum(
-            component.product.price * component.quantity
-            for component in self.components.select_related("product").all()
+            (
+                component.product.price * component.quantity
+                for component in self.components.select_related("product").all()
+            ),
+            start=0
         )
 
 
@@ -176,4 +221,11 @@ class BuildComponent(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.build.name} - {self.product.name} x {self.quantity}"
+        return (
+            f"{self.build.name} - "
+            f"{self.product.name} x {self.quantity}"
+        )
+
+    @property
+    def subtotal(self):
+        return self.product.price * self.quantity
