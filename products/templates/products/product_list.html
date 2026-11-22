@@ -1,0 +1,33 @@
+{% extends "core/base.html" %}
+{% block title %}Shop | TECHSTORE{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero"><div class="eyebrow">THE TECH COLLECTION</div><h1>Find your next <em>favourite.</em></h1><p>Explore devices and components selected for performance, creativity and everyday use.</p></section>
+<section class="shop-layout">
+  <aside class="shop-sidebar">
+    <form method="get" class="filter-form">
+      <label class="filter-label" for="shop-search">Search products</label>
+      <input id="shop-search" type="search" name="q" value="{{ search_query }}" placeholder="Search by name or brand">
+      <label class="filter-label" for="category">Category</label>
+      <select id="category" name="category"><option value="">All categories</option>{% for item in categories %}<option value="{{ item.name }}" {% if selected_category == item.name %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+      <label class="filter-label" for="brand">Brand</label>
+      <select id="brand" name="brand"><option value="">All brands</option>{% for item in brands %}<option value="{{ item.name }}" {% if selected_brand == item.name %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+      <div class="filter-price"><div><label class="filter-label" for="min-price">Min price (RM)</label><input id="min-price" type="number" min="0" step="0.01" name="min_price" value="{{ min_price }}"></div><div><label class="filter-label" for="max-price">Max price (RM)</label><input id="max-price" type="number" min="0" step="0.01" name="max_price" value="{{ max_price }}"></div></div>
+      <label class="filter-label" for="sort">Sort by</label>
+      <select id="sort" name="sort"><option value="featured" {% if selected_sort == "featured" %}selected{% endif %}>Featured</option><option value="price_low" {% if selected_sort == "price_low" %}selected{% endif %}>Price: low to high</option><option value="price_high" {% if selected_sort == "price_high" %}selected{% endif %}>Price: high to low</option><option value="name" {% if selected_sort == "name" %}selected{% endif %}>Name</option></select>
+      <button class="button button-dark filter-submit" type="submit">Apply filters</button>
+      <a class="filter-reset" href="{% url 'products:shop' %}">Clear filters</a>
+    </form>
+  </aside>
+  <div class="shop-results"><div class="results-heading"><span>{{ products|length }} product{{ products|length|pluralize }} found</span><span>Thoughtfully selected technology</span></div>
+    {% if products %}
+    <div class="product-grid shop-product-grid">{% for product in products %}
+      <article class="product-card">
+        <a class="product-image-wrap" href="{% url 'products:shop_detail' product.id %}">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<div class="product-image-placeholder"><span>{{ product.category.name|upper }}</span><b>{{ product.brand.name }}</b></div>{% endif %}<span class="product-image-action">View details ↗</span></a>
+        <div class="product-meta"><span>{{ product.brand.name }}</span><span>{{ product.category.name }}</span></div><h3><a href="{% url 'products:shop_detail' product.id %}">{{ product.name }}</a></h3>
+        <div class="product-card-bottom"><strong>RM {{ product.price|floatformat:2 }}</strong><a href="{% url 'products:shop_detail' product.id %}">↗</a></div>
+      </article>
+    {% endfor %}</div>
+    {% else %}<div class="empty-products">No products match your filters. Try changing your search or clearing the filters.</div>{% endif %}
+  </div>
+</section>
+{% endblock %}
