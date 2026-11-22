@@ -1,3 +1,4 @@
+from decimal import Decimal
 
 from .models import HardwareSpecification
 
@@ -9,11 +10,69 @@ def get_hardware_spec(product):
         return None
 
 
+def _norm_text(value):
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _norm_upper(value):
+    return _norm_text(value).upper()
+
+
+def _as_int(value):
+    try:
+        if value is None or value == "":
+            return None
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _as_decimal(value):
+    try:
+        if value is None or value == "":
+            return None
+        return Decimal(str(value))
+    except (TypeError, ValueError, ArithmeticError):
+        return None
+
+
+def _value_in_list(value, items, numeric=False):
+    if not items:
+        return False
+
+    if numeric:
+        target = _as_int(value)
+        return target is not None and any(
+            _as_int(item) == target for item in items
+        )
+
+    target = _norm_upper(value)
+    return bool(target) and any(
+        _norm_upper(item) == target for item in items
+    )
+
+
+def _mount_limit(fan_mounts, fan_size):
+    if not isinstance(fan_mounts, dict):
+        return None
+
+    target = _as_int(fan_size)
+
+    for key, value in fan_mounts.items():
+        if _as_int(key) == target:
+            return _as_int(value)
+
+    return None
+
+
 def check_build_compatibility(build):
 
     components = build.components.select_related(
         "product",
-        "product__category"
+        "product__category",
+        "product__hardware_spec",
     )
 
     grouped = {}
@@ -28,9 +87,10 @@ def check_build_compatibility(build):
 
     results = []
 
-    def add_result(status, message):
+    def add_result(status, message, title="Compatibility Check"):
         results.append({
             "status": status,
+            "title": title,
             "message": message
         })
 
@@ -52,7 +112,8 @@ def check_build_compatibility(build):
         if category not in grouped:
             add_result(
                 "Warning",
-                f"{display_name} has not been selected."
+                f"{display_name} has not been selected.",
+                title=display_name
             )
 
     # ==================================================
@@ -79,7 +140,8 @@ def check_build_compatibility(build):
             add_result(
                 "Incompatible",
                 f"Only one {category.replace('_', ' ').title()} "
-                f"can be installed in one PC build."
+                f"can be installed in one PC build.",
+                title=category.replace("_", " ").title()
             )
 
     # ==================================================
@@ -98,20 +160,29 @@ def check_build_compatibility(build):
 
         if cpu_spec and motherboard_spec:
 
-            if (
-                cpu_spec.cpu_socket
-                and motherboard_spec.motherboard_socket
-            ):
+            cpu_socket = _norm_text(cpu_spec.cpu_socket)
+            motherboard_socket = _norm_text(
+                motherboard_spec.motherboard_socket
+            )
 
-                if (
-                    cpu_spec.cpu_socket
-                    != motherboard_spec.motherboard_socket
-                ):
+            if cpu_socket and motherboard_socket:
+
+                if _norm_upper(cpu_socket) != _norm_upper(motherboard_socket):
 
                     add_result(
                         "Incompatible",
                         "CPU socket does not match "
-                        "the motherboard socket."
+                        "the motherboard socket.",
+                        title="CPU Socket"
+                    )
+
+                else:
+
+                    add_result(
+                        "Compatible",
+                        f"CPU socket {cpu_socket} matches "
+                        f"the motherboard socket.",
+                        title="CPU Socket"
                     )
 
             else:
@@ -119,7 +190,8 @@ def check_build_compatibility(build):
                 add_result(
                     "Warning",
                     "CPU or motherboard socket information "
-                    "is incomplete."
+                    "is incomplete.",
+                    title="CPU Socket"
                 )
 
         else:
@@ -127,7 +199,8 @@ def check_build_compatibility(build):
             add_result(
                 "Warning",
                 "CPU or motherboard hardware specifications "
-                "are missing."
+                "are missing.",
+                title="CPU Socket"
             )
 
     # ==================================================
@@ -146,6 +219,8 @@ def check_build_compatibility(build):
 
             total_ram_capacity = 0
             capacity_information_complete = True
+            generation_compatible = True
+            generation_checked = False
 
             for ram in rams:
 
@@ -157,40 +232,44 @@ def check_build_compatibility(build):
                     add_result(
                         "Warning",
                         f"RAM specification is missing for "
-                        f"{ram.product.name}."
+                        f"{ram.product.name}.",
+                        title="RAM"
                     )
                     continue
 
-                # RAM generation check
-                if (
-                    ram_spec.ram_generation
-                    and motherboard_spec.ram_generation
-                ):
+                ram_generation = _norm_upper(ram_spec.ram_generation)
+                motherboard_generation = _norm_upper(
+                    motherboard_spec.ram_generation
+                )
 
-                    if (
-                        ram_spec.ram_generation
-                        != motherboard_spec.ram_generation
-                    ):
+                if ram_generation and motherboard_generation:
+
+                    generation_checked = True
+
+                    if ram_generation != motherboard_generation:
+
+                        generation_compatible = False
 
                         add_result(
                             "Incompatible",
                             f"{ram.product.name} uses "
                             f"{ram_spec.ram_generation}, but the "
                             f"motherboard supports "
-                            f"{motherboard_spec.ram_generation}."
+                            f"{motherboard_spec.ram_generation}.",
+                            title="RAM Generation"
                         )
 
                 elif (
-                    not ram_spec.ram_generation
-                    or not motherboard_spec.ram_generation
+                    not ram_generation
+                    or not motherboard_generation
                 ):
 
                     add_result(
                         "Warning",
-                        "RAM generation information is incomplete."
+                        "RAM generation information is incomplete.",
+                        title="RAM Generation"
                     )
 
-                # RAM capacity calculation
                 if ram_spec.ram_capacity_gb:
 
                     total_ram_capacity += (
@@ -202,7 +281,15 @@ def check_build_compatibility(build):
 
                     capacity_information_complete = False
 
-            # RAM slot check
+            if generation_checked and generation_compatible:
+
+                add_result(
+                    "Compatible",
+                    "Selected RAM generation matches "
+                    "the motherboard.",
+                    title="RAM Generation"
+                )
+
             total_ram_quantity = sum(
                 ram.quantity for ram in rams
             )
@@ -217,17 +304,27 @@ def check_build_compatibility(build):
                     add_result(
                         "Incompatible",
                         "Total RAM quantity exceeds "
-                        "the motherboard RAM slot limit."
+                        "the motherboard RAM slot limit.",
+                        title="RAM Slots"
+                    )
+
+                else:
+
+                    add_result(
+                        "Compatible",
+                        "Selected RAM quantity fits the "
+                        "motherboard RAM slots.",
+                        title="RAM Slots"
                     )
 
             else:
 
                 add_result(
                     "Warning",
-                    "Motherboard RAM slot information is missing."
+                    "Motherboard RAM slot information is missing.",
+                    title="RAM Slots"
                 )
 
-            # RAM maximum capacity check
             if motherboard_spec.ram_capacity_gb:
 
                 if capacity_information_complete:
@@ -240,7 +337,17 @@ def check_build_compatibility(build):
                         add_result(
                             "Incompatible",
                             "Total RAM capacity exceeds "
-                            "the motherboard maximum RAM capacity."
+                            "the motherboard maximum RAM capacity.",
+                            title="RAM Capacity"
+                        )
+
+                    else:
+
+                        add_result(
+                            "Compatible",
+                            "Total RAM capacity is within "
+                            "the motherboard limit.",
+                            title="RAM Capacity"
                         )
 
                 else:
@@ -249,7 +356,8 @@ def check_build_compatibility(build):
                         "Warning",
                         "RAM capacity compatibility cannot be "
                         "fully checked because some RAM capacity "
-                        "information is missing."
+                        "information is missing.",
+                        title="RAM Capacity"
                     )
 
             else:
@@ -257,14 +365,16 @@ def check_build_compatibility(build):
                 add_result(
                     "Warning",
                     "Motherboard maximum RAM capacity "
-                    "information is missing."
+                    "information is missing.",
+                    title="RAM Capacity"
                 )
 
         else:
 
             add_result(
                 "Warning",
-                "Motherboard hardware specifications are missing."
+                "Motherboard hardware specifications are missing.",
+                title="RAM"
             )
 
     # ==================================================
@@ -286,20 +396,29 @@ def check_build_compatibility(build):
 
                 if gpu_spec:
 
-                    if (
-                        gpu_spec.gpu_length_mm
-                        and case_spec.case_max_gpu_length_mm
-                    ):
+                    gpu_length = _as_int(gpu_spec.gpu_length_mm)
+                    max_gpu_length = _as_int(
+                        case_spec.case_max_gpu_length_mm
+                    )
 
-                        if (
-                            gpu_spec.gpu_length_mm
-                            > case_spec.case_max_gpu_length_mm
-                        ):
+                    if gpu_length and max_gpu_length:
+
+                        if gpu_length > max_gpu_length:
 
                             add_result(
                                 "Incompatible",
                                 f"{gpu.product.name} is too long "
-                                f"for the selected PC case."
+                                f"for the selected PC case.",
+                                title="GPU Length"
+                            )
+
+                        else:
+
+                            add_result(
+                                "Compatible",
+                                f"{gpu.product.name} fits the "
+                                f"selected PC case length limit.",
+                                title="GPU Length"
                             )
 
                     else:
@@ -307,7 +426,8 @@ def check_build_compatibility(build):
                         add_result(
                             "Warning",
                             f"GPU or PC case length information "
-                            f"is incomplete for {gpu.product.name}."
+                            f"is incomplete for {gpu.product.name}.",
+                            title="GPU Length"
                         )
 
                 else:
@@ -315,15 +435,25 @@ def check_build_compatibility(build):
                     add_result(
                         "Warning",
                         f"GPU specification is missing for "
-                        f"{gpu.product.name}."
+                        f"{gpu.product.name}.",
+                        title="GPU Length"
                     )
 
         else:
 
             add_result(
                 "Warning",
-                "PC case hardware specifications are missing."
+                "PC case hardware specifications are missing.",
+                title="GPU Length"
             )
+
+    elif gpus and not cases:
+
+        add_result(
+            "Warning",
+            "Select a PC case to check GPU length compatibility.",
+            title="GPU Length"
+        )
 
     # ==================================================
     # 6. GPU + MOTHERBOARD PCIE SLOT COMPATIBILITY
@@ -337,20 +467,25 @@ def check_build_compatibility(build):
 
         if motherboard_spec:
 
-            if motherboard_spec.pcie_slots:
+            pcie_slots = _as_decimal(motherboard_spec.pcie_slots)
 
-                total_gpu_slot_usage = 0
+            if pcie_slots is not None:
+
+                total_gpu_slot_usage = Decimal("0")
                 slot_information_complete = True
 
                 for gpu in gpus:
 
                     gpu_spec = get_hardware_spec(gpu.product)
+                    slot_usage = (
+                        _as_decimal(gpu_spec.gpu_slot_usage)
+                        if gpu_spec else None
+                    )
 
-                    if gpu_spec and gpu_spec.gpu_slot_usage:
+                    if slot_usage is not None:
 
                         total_gpu_slot_usage += (
-                            gpu_spec.gpu_slot_usage
-                            * gpu.quantity
+                            slot_usage * gpu.quantity
                         )
 
                     else:
@@ -360,41 +495,52 @@ def check_build_compatibility(build):
                         add_result(
                             "Warning",
                             f"GPU PCIe slot usage information is "
-                            f"missing for {gpu.product.name}."
+                            f"missing for {gpu.product.name}.",
+                            title="PCIe Slots"
                         )
 
                 if slot_information_complete:
 
-                    if (
-                        total_gpu_slot_usage
-                        > motherboard_spec.pcie_slots
-                    ):
+                    if total_gpu_slot_usage > pcie_slots:
 
                         add_result(
                             "Incompatible",
                             "Total GPU slot usage exceeds "
-                            "the motherboard available PCIe slots."
+                            "the motherboard available PCIe slots.",
+                            title="PCIe Slots"
+                        )
+
+                    else:
+
+                        add_result(
+                            "Compatible",
+                            "Selected GPU PCIe slot usage fits "
+                            "the motherboard.",
+                            title="PCIe Slots"
                         )
 
             else:
 
                 add_result(
                     "Warning",
-                    "Motherboard PCIe slot information is missing."
+                    "Motherboard PCIe slot information is missing.",
+                    title="PCIe Slots"
                 )
 
         else:
 
             add_result(
                 "Warning",
-                "Motherboard hardware specifications are missing."
+                "Motherboard hardware specifications are missing.",
+                title="PCIe Slots"
             )
 
     elif gpus and not motherboards:
 
         add_result(
             "Warning",
-            "Select a motherboard to check GPU PCIe slot compatibility."
+            "Select a motherboard to check GPU PCIe slot compatibility.",
+            title="PCIe Slots"
         )
 
     # ==================================================
@@ -423,17 +569,18 @@ def check_build_compatibility(build):
                     add_result(
                         "Warning",
                         f"Storage specification is missing for "
-                        f"{storage.product.name}."
+                        f"{storage.product.name}.",
+                        title="Storage"
                     )
                     continue
 
-                interface = storage_spec.storage_interface
+                interface = _norm_text(storage_spec.storage_interface)
 
                 if interface in ["M.2 NVMe", "M.2 SATA"]:
 
                     m2_used += storage.quantity
 
-                elif interface == "SATA":
+                elif interface.upper() == "SATA":
 
                     sata_used += storage.quantity
 
@@ -442,104 +589,156 @@ def check_build_compatibility(build):
                     add_result(
                         "Warning",
                         f"Storage interface information is missing "
-                        f"for {storage.product.name}."
+                        f"for {storage.product.name}.",
+                        title="Storage"
                     )
 
-            if motherboard_spec.m2_slots:
+            if motherboard_spec.m2_slots is not None:
 
                 if m2_used > motherboard_spec.m2_slots:
 
                     add_result(
                         "Incompatible",
                         "Selected M.2 storage devices exceed "
-                        "the motherboard M.2 slot limit."
+                        "the motherboard M.2 slot limit.",
+                        title="M.2 Storage"
+                    )
+
+                elif m2_used > 0:
+
+                    add_result(
+                        "Compatible",
+                        "Selected M.2 storage devices fit the "
+                        "motherboard M.2 slots.",
+                        title="M.2 Storage"
                     )
 
             elif m2_used > 0:
 
                 add_result(
                     "Warning",
-                    "Motherboard M.2 slot information is missing."
+                    "Motherboard M.2 slot information is missing.",
+                    title="M.2 Storage"
                 )
 
-            if motherboard_spec.sata_ports:
+            if motherboard_spec.sata_ports is not None:
 
                 if sata_used > motherboard_spec.sata_ports:
 
                     add_result(
                         "Incompatible",
                         "Selected SATA storage devices exceed "
-                        "the motherboard SATA port limit."
+                        "the motherboard SATA port limit.",
+                        title="SATA Storage"
+                    )
+
+                elif sata_used > 0:
+
+                    add_result(
+                        "Compatible",
+                        "Selected SATA storage devices fit the "
+                        "motherboard SATA ports.",
+                        title="SATA Storage"
                     )
 
             elif sata_used > 0:
 
                 add_result(
                     "Warning",
-                    "Motherboard SATA port information is missing."
+                    "Motherboard SATA port information is missing.",
+                    title="SATA Storage"
                 )
 
         else:
 
             add_result(
                 "Warning",
-                "Motherboard hardware specifications are missing."
+                "Motherboard hardware specifications are missing.",
+                title="Storage"
             )
 
     # ==================================================
-    # 8. PSU + GPU POWER COMPATIBILITY
+    # 8. PSU WATTAGE VS RECOMMENDED POWER
     # ==================================================
 
     psus = grouped.get("psu", [])
 
-    if psus and gpus:
+    if psus:
 
         psu_spec = get_hardware_spec(psus[0].product)
+        psu_wattage = _as_int(psu_spec.psu_wattage) if psu_spec else None
 
-        if psu_spec and psu_spec.psu_wattage:
+        if psu_wattage:
 
-            for gpu in gpus:
+            total_recommended = 0
+            gpu_power_complete = True
 
-                gpu_spec = get_hardware_spec(gpu.product)
+            for component in components:
 
-                if gpu_spec:
+                spec = get_hardware_spec(component.product)
 
-                    if gpu_spec.recommended_psu_wattage:
+                if spec and spec.recommended_psu_wattage:
 
-                        if (
-                            psu_spec.psu_wattage
-                            < gpu_spec.recommended_psu_wattage
-                        ):
+                    total_recommended += (
+                        spec.recommended_psu_wattage
+                        * component.quantity
+                    )
 
-                            add_result(
-                                "Incompatible",
-                                f"PSU wattage is lower than the "
-                                f"recommended requirement for "
-                                f"{gpu.product.name}."
-                            )
+                elif component.category == "gpu":
 
-                    else:
+                    gpu_power_complete = False
 
-                        add_result(
-                            "Warning",
-                            f"Recommended PSU wattage information "
-                            f"is missing for {gpu.product.name}."
-                        )
+                    add_result(
+                        "Warning",
+                        f"Recommended PSU wattage information "
+                        f"is missing for {component.product.name}.",
+                        title="Power Supply"
+                    )
+
+            if total_recommended > 0:
+
+                if psu_wattage < total_recommended:
+
+                    add_result(
+                        "Incompatible",
+                        "PSU wattage is lower than the recommended "
+                        "power requirement for this PC build.",
+                        title="Power Supply"
+                    )
 
                 else:
 
                     add_result(
-                        "Warning",
-                        f"GPU specification is missing for "
-                        f"{gpu.product.name}."
+                        "Compatible",
+                        "PSU wattage meets the recommended "
+                        "power requirement for this PC build.",
+                        title="Power Supply"
                     )
+
+            elif gpus and gpu_power_complete:
+
+                add_result(
+                    "Warning",
+                    "Recommended power requirements are missing "
+                    "for the selected components.",
+                    title="Power Supply"
+                )
 
         else:
 
             add_result(
                 "Warning",
-                "PSU wattage information is missing."
+                "PSU wattage information is missing.",
+                title="Power Supply"
             )
+
+    elif gpus:
+
+        add_result(
+            "Warning",
+            "Select a power supply to check power requirements.",
+            title="Power Supply"
+        )
 
     # ==================================================
     # 9. MOTHERBOARD + CASE FORM FACTOR
@@ -555,7 +754,7 @@ def check_build_compatibility(build):
 
         if motherboard_spec and case_spec:
 
-            motherboard_form = (
+            motherboard_form = _norm_text(
                 motherboard_spec.motherboard_form_factor
             )
 
@@ -565,12 +764,22 @@ def check_build_compatibility(build):
 
             if motherboard_form and supported_forms:
 
-                if motherboard_form not in supported_forms:
+                if not _value_in_list(motherboard_form, supported_forms):
 
                     add_result(
                         "Incompatible",
                         "Motherboard form factor is not supported "
-                        "by the selected PC case."
+                        "by the selected PC case.",
+                        title="Form Factor"
+                    )
+
+                else:
+
+                    add_result(
+                        "Compatible",
+                        "Motherboard form factor is supported "
+                        "by the selected PC case.",
+                        title="Form Factor"
                     )
 
             else:
@@ -578,7 +787,8 @@ def check_build_compatibility(build):
                 add_result(
                     "Warning",
                     "Motherboard or case form factor information "
-                    "is incomplete."
+                    "is incomplete.",
+                    title="Form Factor"
                 )
 
         else:
@@ -586,7 +796,8 @@ def check_build_compatibility(build):
             add_result(
                 "Warning",
                 "Motherboard or case hardware specifications "
-                "are missing."
+                "are missing.",
+                title="Form Factor"
             )
 
     # ==================================================
@@ -597,6 +808,14 @@ def check_build_compatibility(build):
 
     if coolers:
 
+        if not cpus:
+
+            add_result(
+                "Warning",
+                "Select a CPU to check cooler socket compatibility.",
+                title="CPU Cooler"
+            )
+
         for cooler in coolers:
 
             cooler_spec = get_hardware_spec(cooler.product)
@@ -606,26 +825,39 @@ def check_build_compatibility(build):
                 add_result(
                     "Warning",
                     f"CPU cooler specification is missing for "
-                    f"{cooler.product.name}."
+                    f"{cooler.product.name}.",
+                    title="CPU Cooler"
                 )
                 continue
 
-            # CPU socket check
             if cpus:
 
                 cpu_spec = get_hardware_spec(cpus[0].product)
+                supported_sockets = (
+                    cooler_spec.cooler_supported_sockets or []
+                )
+                cpu_socket = (
+                    _norm_text(cpu_spec.cpu_socket) if cpu_spec else ""
+                )
 
-                if cpu_spec and cooler_spec.cooler_supported_sockets:
+                if cpu_socket and supported_sockets:
 
-                    if (
-                        cpu_spec.cpu_socket
-                        not in cooler_spec.cooler_supported_sockets
-                    ):
+                    if not _value_in_list(cpu_socket, supported_sockets):
 
                         add_result(
                             "Incompatible",
                             f"{cooler.product.name} does not support "
-                            f"the selected CPU socket."
+                            f"the selected CPU socket.",
+                            title="CPU Cooler Socket"
+                        )
+
+                    else:
+
+                        add_result(
+                            "Compatible",
+                            f"{cooler.product.name} supports the "
+                            f"selected CPU socket.",
+                            title="CPU Cooler Socket"
                         )
 
                 else:
@@ -633,10 +865,10 @@ def check_build_compatibility(build):
                     add_result(
                         "Warning",
                         "CPU cooler socket compatibility "
-                        "information is incomplete."
+                        "information is incomplete.",
+                        title="CPU Cooler Socket"
                     )
 
-            # Case cooler height check
             if cases:
 
                 case_spec = get_hardware_spec(
@@ -645,20 +877,29 @@ def check_build_compatibility(build):
 
                 if case_spec:
 
-                    if (
-                        cooler_spec.cooler_height_mm
-                        and case_spec.case_max_cpu_cooler_height_mm
-                    ):
+                    cooler_height = _as_int(cooler_spec.cooler_height_mm)
+                    max_height = _as_int(
+                        case_spec.case_max_cpu_cooler_height_mm
+                    )
 
-                        if (
-                            cooler_spec.cooler_height_mm
-                            > case_spec.case_max_cpu_cooler_height_mm
-                        ):
+                    if cooler_height and max_height:
+
+                        if cooler_height > max_height:
 
                             add_result(
                                 "Incompatible",
                                 f"{cooler.product.name} is too tall "
-                                f"for the selected PC case."
+                                f"for the selected PC case.",
+                                title="CPU Cooler Height"
+                            )
+
+                        else:
+
+                            add_result(
+                                "Compatible",
+                                f"{cooler.product.name} fits the "
+                                f"PC case cooler clearance.",
+                                title="CPU Cooler Height"
                             )
 
                     else:
@@ -666,8 +907,18 @@ def check_build_compatibility(build):
                         add_result(
                             "Warning",
                             "CPU cooler or case height information "
-                            "is incomplete."
+                            "is incomplete.",
+                            title="CPU Cooler Height"
                         )
+
+            else:
+
+                add_result(
+                    "Warning",
+                    "Select a PC case to check CPU cooler height "
+                    "clearance.",
+                    title="CPU Cooler Height"
+                )
 
     # ==================================================
     # 11. CASE FAN COMPATIBILITY
@@ -691,17 +942,19 @@ def check_build_compatibility(build):
             for fan in fans:
 
                 fan_spec = get_hardware_spec(fan.product)
+                fan_size = (
+                    _as_int(fan_spec.fan_size_mm) if fan_spec else None
+                )
 
-                if not fan_spec or not fan_spec.fan_size_mm:
+                if not fan_size:
 
                     add_result(
                         "Warning",
                         f"Fan size information is missing for "
-                        f"{fan.product.name}."
+                        f"{fan.product.name}.",
+                        title="Case Fan"
                     )
                     continue
-
-                fan_size = str(fan_spec.fan_size_mm)
 
                 total_fans_by_size[fan_size] = (
                     total_fans_by_size.get(fan_size, 0)
@@ -710,17 +963,40 @@ def check_build_compatibility(build):
 
                 if supported_sizes:
 
-                    if fan_spec.fan_size_mm not in supported_sizes:
+                    if not _value_in_list(
+                        fan_size,
+                        supported_sizes,
+                        numeric=True
+                    ):
 
                         add_result(
                             "Incompatible",
                             f"{fan.product.name} size is not supported "
-                            f"by the selected PC case."
+                            f"by the selected PC case.",
+                            title="Case Fan Size"
                         )
+
+                    else:
+
+                        add_result(
+                            "Compatible",
+                            f"{fan.product.name} size is supported "
+                            f"by the selected PC case.",
+                            title="Case Fan Size"
+                        )
+
+                else:
+
+                    add_result(
+                        "Warning",
+                        "PC case supported fan size information "
+                        "is missing.",
+                        title="Case Fan Size"
+                    )
 
             for fan_size, quantity in total_fans_by_size.items():
 
-                maximum_mounts = fan_mounts.get(fan_size)
+                maximum_mounts = _mount_limit(fan_mounts, fan_size)
 
                 if maximum_mounts is not None:
 
@@ -729,7 +1005,17 @@ def check_build_compatibility(build):
                         add_result(
                             "Incompatible",
                             f"Selected {fan_size}mm case fans exceed "
-                            f"the available case fan mounts."
+                            f"the available case fan mounts.",
+                            title="Case Fan Mounts"
+                        )
+
+                    else:
+
+                        add_result(
+                            "Compatible",
+                            f"Selected {fan_size}mm case fans fit "
+                            f"the available case fan mounts.",
+                            title="Case Fan Mounts"
                         )
 
                 else:
@@ -737,15 +1023,25 @@ def check_build_compatibility(build):
                     add_result(
                         "Warning",
                         f"Available {fan_size}mm fan mount "
-                        f"information is missing from the case."
+                        f"information is missing from the case.",
+                        title="Case Fan Mounts"
                     )
 
         else:
 
             add_result(
                 "Warning",
-                "PC case fan mounting information is missing."
+                "PC case fan mounting information is missing.",
+                title="Case Fan"
             )
+
+    elif fans and not cases:
+
+        add_result(
+            "Warning",
+            "Select a PC case to check case fan compatibility.",
+            title="Case Fan"
+        )
 
     # ==================================================
     # 12. FINAL COMPATIBILITY STATUS

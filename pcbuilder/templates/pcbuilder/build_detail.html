@@ -7,9 +7,7 @@
     <title>{{ build.name }} - PC Builder</title>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -19,22 +17,10 @@
             font-family: Arial, sans-serif;
         }
 
-        .container {
-            max-width: 1100px;
-            margin: auto;
-        }
-
-        .header {
-            margin-bottom: 25px;
-        }
-
-        .header h1 {
-            margin-bottom: 8px;
-        }
-
-        .header p {
-            color: #6b7280;
-        }
+        .container { max-width: 1100px; margin: auto; }
+        .header { margin-bottom: 25px; }
+        .header h1 { margin-bottom: 8px; }
+        .header p { color: #6b7280; }
 
         .back-link {
             display: inline-block;
@@ -58,9 +44,7 @@
             font-size: 21px;
         }
 
-        .form-group {
-            margin-bottom: 17px;
-        }
+        .form-group { margin-bottom: 17px; }
 
         label {
             display: block;
@@ -68,8 +52,7 @@
             font-weight: 600;
         }
 
-        select,
-        input {
+        select, input {
             width: 100%;
             padding: 11px 12px;
             border: 1px solid #d1d5db;
@@ -78,8 +61,7 @@
             background: white;
         }
 
-        select:focus,
-        input:focus {
+        select:focus, input:focus {
             outline: none;
             border-color: #2563eb;
         }
@@ -123,14 +105,17 @@
             cursor: pointer;
         }
 
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .btn-primary {
             background: #2563eb;
             color: white;
         }
 
-        .btn-primary:hover {
-            background: #1d4ed8;
-        }
+        .btn-primary:hover { background: #1d4ed8; }
 
         .btn-update {
             background: #2563eb;
@@ -153,14 +138,9 @@
             border-bottom: 1px solid #e5e7eb;
         }
 
-        .component-item:last-child {
-            border-bottom: none;
-        }
+        .component-item:last-child { border-bottom: none; }
 
-        .component-info {
-            flex: 1;
-            min-width: 0;
-        }
+        .component-info { flex: 1; min-width: 0; }
 
         .component-info h3 {
             margin: 0 0 7px;
@@ -185,9 +165,7 @@
             gap: 8px;
         }
 
-        .quantity-form input {
-            width: 75px;
-        }
+        .quantity-form input { width: 75px; }
 
         .empty-message {
             padding: 25px;
@@ -206,14 +184,67 @@
             border-bottom: 1px solid #e5e7eb;
         }
 
-        .summary-row:last-child {
-            border-bottom: none;
-        }
+        .summary-row:last-child { border-bottom: none; }
 
         .total-price {
             font-size: 23px;
             font-weight: 700;
             color: #2563eb;
+        }
+
+        /* Budget Management */
+
+        .budget-card { border: 1px solid #dbeafe; }
+
+        .budget-input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .budget-input-row input { flex: 1; }
+
+        .btn-budget {
+            background: #2563eb;
+            color: white;
+            white-space: nowrap;
+        }
+
+        .budget-progress {
+            height: 12px;
+            width: 100%;
+            background: #e5e7eb;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 14px 0;
+        }
+
+        .budget-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #16a34a;
+            border-radius: 20px;
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+
+        .budget-progress-fill.over { background: #ef4444; }
+
+        .budget-status {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+
+        .budget-status.normal {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .budget-status.over {
+            background: #fee2e2;
+            color: #991b1b;
         }
 
         .status {
@@ -327,9 +358,7 @@
             padding: 12px 20px;
         }
 
-        .btn-check:hover {
-            background: #1d4ed8;
-        }
+        .btn-check:hover { background: #1d4ed8; }
 
         /* Compatibility Modal */
 
@@ -344,9 +373,7 @@
             padding: 20px;
         }
 
-        .modal.show {
-            display: flex;
-        }
+        .modal.show { display: flex; }
 
         .modal-content {
             background: white;
@@ -360,15 +387,8 @@
         }
 
         @keyframes modalAppear {
-            from {
-                opacity: 0;
-                transform: translateY(-15px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(-15px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .modal-header {
@@ -383,10 +403,7 @@
             z-index: 2;
         }
 
-        .modal-header h2 {
-            margin: 0;
-            font-size: 21px;
-        }
+        .modal-header h2 { margin: 0; font-size: 21px; }
 
         .btn-close-icon {
             background: transparent;
@@ -396,13 +413,9 @@
             line-height: 1;
         }
 
-        .btn-close-icon:hover {
-            color: #111827;
-        }
+        .btn-close-icon:hover { color: #111827; }
 
-        .modal-body {
-            padding: 22px 25px;
-        }
+        .modal-body { padding: 22px 25px; }
 
         .overall-status {
             background: #f9fafb;
@@ -422,9 +435,7 @@
             border-bottom: 1px solid #e5e7eb;
         }
 
-        .report-item:last-child {
-            border-bottom: none;
-        }
+        .report-item:last-child { border-bottom: none; }
 
         .report-item p {
             margin-bottom: 0;
@@ -453,22 +464,13 @@
             color: #374151;
         }
 
-        .btn-modal-close:hover {
-            background: #d1d5db;
-        }
+        .btn-modal-close:hover { background: #d1d5db; }
 
-        body.modal-open {
-            overflow: hidden;
-        }
+        body.modal-open { overflow: hidden; }
 
         @media (max-width: 750px) {
-            .add-form-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .add-form-grid label {
-                height: auto;
-            }
+            .add-form-grid { grid-template-columns: 1fr; }
+            .add-form-grid label { height: auto; }
 
             .component-item {
                 align-items: flex-start;
@@ -485,9 +487,7 @@
                 flex-direction: column;
             }
 
-            .modal-content {
-                max-height: 90vh;
-            }
+            .modal-content { max-height: 90vh; }
 
             .modal-header,
             .modal-body,
@@ -502,6 +502,15 @@
                 width: calc(100vw - 30px);
             }
         }
+
+        @media (max-width: 500px) {
+            .budget-input-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .budget-input-row button { width: 100%; }
+        }
     </style>
 </head>
 
@@ -515,7 +524,6 @@
         </a>
 
         <h1>{{ build.name }}</h1>
-
         <p>Choose your PC components and check their compatibility.</p>
     </div>
 
@@ -532,12 +540,10 @@
 
     <!-- Add Component -->
     <div class="card">
-
         <h2>Add Component</h2>
 
         <form method="POST" id="addComponentForm">
             {% csrf_token %}
-
             <input type="hidden" name="action" value="add">
 
             <div class="add-form-grid">
@@ -556,6 +562,9 @@
                         <option value="case">PC Case</option>
                         <option value="cpu_cooler">CPU Cooler</option>
                         <option value="case_fan">Case Fan</option>
+                        <option value="monitor">Monitor</option>
+                        <option value="keyboard">Keyboard</option>
+                        <option value="mouse">Mouse</option>
                     </select>
                 </div>
 
@@ -599,104 +608,187 @@
                 + Add Component
             </button>
         </form>
-
     </div>
 
     <!-- Selected Components -->
     <div class="card">
-
         <h2>Selected Components</h2>
 
-        {% if components %}
+        <div id="componentsList">
+            {% if components %}
 
-            {% for component in components %}
+                {% for component in components %}
 
-                <div class="component-item">
+                    <div
+                        class="component-item"
+                        id="component-{{ component.id }}"
+                    >
 
-                    <div class="component-info">
+                        <div class="component-info">
 
-                        <h3>{{ component.product.name }}</h3>
+                            <h3>{{ component.product.name }}</h3>
 
-                        <p>
-                            Category: {{ component.get_category_display }}
-                        </p>
+                            <p>
+                                Category: {{ component.get_category_display }}
+                            </p>
 
-                        <p>
-                            Unit Price:
-                            RM{{ component.product.price|floatformat:2 }}
-                        </p>
+                            <p>
+                                Unit Price:
+                                RM{{ component.product.price|floatformat:2 }}
+                            </p>
 
-                        <p>
-                            Subtotal:
-                            RM{{ component.subtotal|floatformat:2 }}
-                        </p>
+                            <p>
+                                Subtotal:
+                                <strong id="subtotal-{{ component.id }}">
+                                    RM{{ component.subtotal|floatformat:2 }}
+                                </strong>
+                            </p>
 
-                        <p>
-                            Available Stock:
-                            {{ component.product.stock_quantity }}
-                        </p>
+                            <p>
+                                Available Stock:
+                                {{ component.product.stock_quantity }}
+                            </p>
+
+                        </div>
+
+                        <div class="component-actions">
+
+                            <form
+                                method="POST"
+                                class="quantity-form ajax-component-form"
+                            >
+                                {% csrf_token %}
+
+                                <input type="hidden" name="action" value="update">
+
+                                <input
+                                    type="hidden"
+                                    name="component_id"
+                                    value="{{ component.id }}"
+                                >
+
+                                <input
+                                    type="number"
+                                    name="quantity"
+                                    value="{{ component.quantity }}"
+                                    min="1"
+                                    max="{{ component.product.stock_quantity }}"
+                                    {% if component.category == "cpu" or component.category == "motherboard" or component.category == "psu" or component.category == "case" %}
+                                        readonly
+                                    {% endif %}
+                                    required
+                                >
+
+                                <button type="submit" class="btn-update">
+                                    Update
+                                </button>
+                            </form>
+
+                            <form method="POST" class="ajax-component-form">
+                                {% csrf_token %}
+
+                                <input type="hidden" name="action" value="remove">
+
+                                <input
+                                    type="hidden"
+                                    name="component_id"
+                                    value="{{ component.id }}"
+                                >
+
+                                <button type="submit" class="btn-remove">
+                                    Remove
+                                </button>
+                            </form>
+
+                        </div>
 
                     </div>
 
-                    <div class="component-actions">
+                {% endfor %}
 
-                        <form method="POST" class="quantity-form">
-                            {% csrf_token %}
+            {% else %}
 
-                            <input type="hidden" name="action" value="update">
-
-                            <input
-                                type="hidden"
-                                name="component_id"
-                                value="{{ component.id }}"
-                            >
-
-                            <input
-                                type="number"
-                                name="quantity"
-                                value="{{ component.quantity }}"
-                                min="1"
-                                max="{{ component.product.stock_quantity }}"
-                                {% if component.category == "cpu" or component.category == "motherboard" or component.category == "psu" or component.category == "case" %}
-                                    readonly
-                                {% endif %}
-                                required
-                            >
-
-                            <button type="submit" class="btn-update">
-                                Update
-                            </button>
-                        </form>
-
-                        <form method="POST">
-                            {% csrf_token %}
-
-                            <input type="hidden" name="action" value="remove">
-
-                            <input
-                                type="hidden"
-                                name="component_id"
-                                value="{{ component.id }}"
-                            >
-
-                            <button type="submit" class="btn-remove">
-                                Remove
-                            </button>
-                        </form>
-
-                    </div>
-
+                <div class="empty-message" id="emptyComponentsMessage">
+                    No components added yet. Start building your PC!
                 </div>
 
-            {% endfor %}
+            {% endif %}
+        </div>
+    </div>
 
-        {% else %}
+    <!-- Budget Management -->
+    <div class="card budget-card">
 
-            <div class="empty-message">
-                No components added yet. Start building your PC!
+        <h2>Budget Management</h2>
+
+        <p class="field-help">
+            Set your maximum spending limit for this PC build.
+        </p>
+
+        <form method="POST" id="budgetForm">
+            {% csrf_token %}
+
+            <input type="hidden" name="action" value="update_budget">
+
+            <div class="form-group">
+                <label for="budgetInput">Your Budget (RM)</label>
+
+                <div class="budget-input-row">
+
+                    <input
+                        type="number"
+                        id="budgetInput"
+                        name="budget"
+                        value="{{ build.budget|floatformat:2 }}"
+                        min="0"
+                        max="99999999.99"
+                        step="0.01"
+                        required
+                    >
+
+                    <button type="submit" class="btn-budget">
+                        Save Budget
+                    </button>
+
+                </div>
             </div>
 
-        {% endif %}
+        </form>
+
+        <div class="summary-row">
+            <span>Current Spending</span>
+            <strong id="budgetTotal">
+                RM{{ build.total_price|floatformat:2 }}
+            </strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Budget</span>
+            <strong id="budgetLimit">
+                RM{{ build.budget|floatformat:2 }}
+            </strong>
+        </div>
+
+        <div class="budget-progress">
+            <div
+                class="budget-progress-fill"
+                id="budgetProgressFill"
+            ></div>
+        </div>
+
+        <div class="summary-row">
+            <span>Budget Used</span>
+            <strong id="budgetPercentage">0%</strong>
+        </div>
+
+        <div class="summary-row">
+            <span id="budgetBalanceLabel">Remaining Budget</span>
+            <strong id="budgetBalance">RM0.00</strong>
+        </div>
+
+        <div class="budget-status normal" id="budgetStatus">
+            You are within your budget.
+        </div>
 
     </div>
 
@@ -707,13 +799,13 @@
 
         <div class="summary-row">
             <span>Total Component Types</span>
-            <strong>{{ components|length }}</strong>
+            <strong id="componentCount">{{ components|length }}</strong>
         </div>
 
         <div class="summary-row">
             <span>Total PC Price</span>
 
-            <span class="total-price">
+            <span class="total-price" id="summaryTotalPrice">
                 RM{{ build.total_price|floatformat:2 }}
             </span>
         </div>
@@ -769,89 +861,26 @@
 
         <div class="modal-body">
 
-            <!-- Overall Status -->
             <div class="overall-status">
 
                 <div class="summary-row">
                     <strong>Overall Status</strong>
 
-                    {% if compatibility_report.status == "Compatible" %}
-
-                        <span class="status status-compatible">
-                            Compatible
-                        </span>
-
-                    {% elif compatibility_report.status == "Warning" %}
-
-                        <span class="status status-warning">
-                            Warning
-                        </span>
-
-                    {% elif compatibility_report.status == "Incompatible" %}
-
-                        <span class="status status-incompatible">
-                            Incompatible
-                        </span>
-
-                    {% else %}
-
-                        <span class="status status-warning">
-                            Not Checked
-                        </span>
-
-                    {% endif %}
+                    <span
+                        class="status status-warning"
+                        id="compatibilityOverallStatus"
+                    >
+                        Loading...
+                    </span>
                 </div>
 
             </div>
 
-            <!-- Individual Compatibility Results -->
-            {% if compatibility_report.results %}
-
-                {% for result in compatibility_report.results %}
-
-                    <div class="report-item">
-
-                        <div class="report-heading">
-
-                            <strong>
-                                {{ result.title|default:"Compatibility Check" }}
-                            </strong>
-
-                            {% if result.status == "Compatible" %}
-
-                                <span class="status status-compatible">
-                                    Compatible
-                                </span>
-
-                            {% elif result.status == "Warning" %}
-
-                                <span class="status status-warning">
-                                    Warning
-                                </span>
-
-                            {% elif result.status == "Incompatible" %}
-
-                                <span class="status status-incompatible">
-                                    Incompatible
-                                </span>
-
-                            {% endif %}
-
-                        </div>
-
-                        <p>{{ result.message }}</p>
-
-                    </div>
-
-                {% endfor %}
-
-            {% else %}
-
+            <div id="compatibilityResults">
                 <div class="empty-message">
-                    No compatibility results available yet.
+                    Loading compatibility results...
                 </div>
-
-            {% endif %}
+            </div>
 
         </div>
 
@@ -869,6 +898,9 @@
 
 </div>
 
+<!-- Safely pass initial Django compatibility data to JavaScript -->
+{{ compatibility_report|json_script:"compatibilityReportData" }}
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
@@ -876,7 +908,48 @@ document.addEventListener("DOMContentLoaded", function () {
     // Toast Notification
     // =====================================
 
-    const toastMessages = document.querySelectorAll(".message");
+    function showToast(message, type = "success") {
+
+        let container = document.getElementById("toastContainer");
+
+        if (!container) {
+            container = document.createElement("div");
+            container.className = "messages-container";
+            container.id = "toastContainer";
+            document.body.appendChild(container);
+        }
+
+        const toast = document.createElement("div");
+
+        toast.className = "message " + type;
+        toast.textContent = message;
+
+        container.appendChild(toast);
+
+        requestAnimationFrame(function () {
+            toast.classList.add("show");
+        });
+
+        setTimeout(function () {
+
+            toast.classList.remove("show");
+            toast.classList.add("hide");
+
+            setTimeout(function () {
+                toast.remove();
+
+                if (container.children.length === 0) {
+                    container.remove();
+                }
+
+            }, 400);
+
+        }, 3000);
+    }
+
+    const toastMessages = document.querySelectorAll(
+        "#toastContainer .message"
+    );
 
     toastMessages.forEach(function (toast, index) {
 
@@ -929,7 +1002,10 @@ document.addEventListener("DOMContentLoaded", function () {
         "power supply": "psu",
         "pc case": "case",
         "cpu cooler": "cpu_cooler",
-        "case fan": "case_fan"
+        "case fan": "case_fan",
+        "monitor": "monitor",
+        "keyboard": "keyboard",
+        "mouse": "mouse"
     };
 
     const singleCategories = [
@@ -940,9 +1016,6 @@ document.addEventListener("DOMContentLoaded", function () {
     ];
 
     const storageKey = "pcbuilder_form_{{ build.id }}";
-
-
-    // Save Form Selection
 
     function saveFormSelection() {
 
@@ -958,9 +1031,6 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     }
 
-
-    // Clear Form Selection
-
     function clearFormSelection() {
 
         categorySelect.value = "";
@@ -971,9 +1041,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         sessionStorage.removeItem(storageKey);
     }
-
-
-    // Filter Products
 
     function filterProducts(restoreProductId = null) {
 
@@ -1034,18 +1101,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         }
 
-        if (restoreProductId) {
-
-            const productExists = Array.from(
-                productSelect.options
-            ).some(option => option.value === restoreProductId);
-
-            if (productExists) {
-                productSelect.value = restoreProductId;
-            }
-
-        }
-
         if (singleCategories.includes(selectedCategory)) {
 
             quantityInput.max = 1;
@@ -1061,24 +1116,25 @@ document.addEventListener("DOMContentLoaded", function () {
             quantityInput.removeAttribute("max");
             quantityInput.readOnly = false;
 
-            if (selectedCategory === "") {
+            quantityHelp.textContent = selectedCategory === ""
+                ? "Select a category first."
+                : "Enter the quantity you want to add.";
 
-                quantityHelp.textContent =
-                    "Select a category first.";
+        }
 
-            } else {
+        if (restoreProductId) {
 
-                quantityHelp.textContent =
-                    "Enter the quantity you want to add.";
+            const productExists = Array.from(
+                productSelect.options
+            ).some(option => option.value === restoreProductId);
 
+            if (productExists) {
+                productSelect.value = restoreProductId;
             }
 
         }
 
     }
-
-
-    // Restore Previous Selection
 
     const urlParams = new URLSearchParams(window.location.search);
 
@@ -1136,37 +1192,467 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-
-    // Save When Category Changes
-
     categorySelect.addEventListener("change", function () {
-
         filterProducts();
-
-        saveFormSelection();
-
-    });
-
-
-    // Save When Product Changes
-
-    productSelect.addEventListener("change", function () {
         saveFormSelection();
     });
 
+    productSelect.addEventListener("change", saveFormSelection);
 
-    // Save When Quantity Changes
-
-    quantityInput.addEventListener("input", function () {
-        saveFormSelection();
-    });
-
-
-    // Save Before Add Component Submission
+    quantityInput.addEventListener("input", saveFormSelection);
 
     addComponentForm.addEventListener("submit", function () {
         saveFormSelection();
     });
+
+
+    // =====================================
+    // Budget Management
+    // =====================================
+
+    const budgetForm = document.getElementById("budgetForm");
+    const budgetInput = document.getElementById("budgetInput");
+    const budgetLimit = document.getElementById("budgetLimit");
+    const budgetTotal = document.getElementById("budgetTotal");
+    const budgetProgressFill = document.getElementById("budgetProgressFill");
+    const budgetPercentage = document.getElementById("budgetPercentage");
+    const budgetBalanceLabel = document.getElementById("budgetBalanceLabel");
+    const budgetBalance = document.getElementById("budgetBalance");
+    const budgetStatus = document.getElementById("budgetStatus");
+    const summaryTotalPrice = document.getElementById("summaryTotalPrice");
+    const componentCount = document.getElementById("componentCount");
+
+    function formatMoney(value) {
+        return Number(value).toLocaleString("en-MY", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function updateBudgetDisplay(data) {
+
+        const budget = Number(data.budget);
+        const total = Number(data.total_price);
+
+        const remaining = Number(
+            data.remaining_budget !== undefined
+                ? data.remaining_budget
+                : data.budget_remaining
+        );
+
+        const exceeded = Number(data.budget_exceeded);
+        const isOver = Boolean(data.is_over_budget);
+
+        const percentage = data.budget_usage_percentage !== undefined
+            ? Number(data.budget_usage_percentage)
+            : (
+                budget > 0
+                    ? (total / budget) * 100
+                    : (total > 0 ? 100 : 0)
+            );
+
+        budgetInput.value = budget.toFixed(2);
+
+        budgetLimit.textContent = "RM" + formatMoney(budget);
+        budgetTotal.textContent = "RM" + formatMoney(total);
+
+        summaryTotalPrice.textContent =
+            "RM" + formatMoney(total);
+
+        budgetPercentage.textContent =
+            percentage.toFixed(1) + "%";
+
+        budgetProgressFill.style.width =
+            Math.min(percentage, 100) + "%";
+
+        if (isOver) {
+
+            budgetProgressFill.classList.add("over");
+
+            budgetBalanceLabel.textContent = "Over Budget";
+
+            budgetBalance.textContent =
+                "RM" + formatMoney(exceeded);
+
+            budgetStatus.className = "budget-status over";
+
+            budgetStatus.textContent =
+                "You have exceeded your budget by RM" +
+                formatMoney(exceeded) + ".";
+
+        } else {
+
+            budgetProgressFill.classList.remove("over");
+
+            budgetBalanceLabel.textContent = "Remaining Budget";
+
+            budgetBalance.textContent =
+                "RM" + formatMoney(remaining);
+
+            budgetStatus.className = "budget-status normal";
+
+            budgetStatus.textContent =
+                "You have RM" + formatMoney(remaining) +
+                " remaining in your budget.";
+
+        }
+
+    }
+
+    updateBudgetDisplay({
+        budget: "{{ build.budget|floatformat:2 }}",
+        total_price: "{{ build.total_price|floatformat:2 }}",
+        remaining_budget: "{{ build.remaining_budget|floatformat:2 }}",
+        budget_remaining: "{{ build.budget_remaining|floatformat:2 }}",
+        budget_exceeded: "{{ build.budget_exceeded|floatformat:2 }}",
+        budget_usage_percentage: "{{ build.budget_usage_percentage|floatformat:1 }}",
+        is_over_budget: {{ build.is_over_budget|yesno:"true,false" }}
+    });
+
+
+    // =====================================
+    // Compatibility Report Rendering
+    // =====================================
+
+    const compatibilityOverallStatus = document.getElementById(
+        "compatibilityOverallStatus"
+    );
+
+    const compatibilityResults = document.getElementById(
+        "compatibilityResults"
+    );
+
+    function getStatusClass(status) {
+
+        const normalizedStatus = String(status || "")
+            .trim()
+            .toLowerCase();
+
+        if (normalizedStatus === "compatible") {
+            return "status-compatible";
+        }
+
+        if (normalizedStatus === "incompatible") {
+            return "status-incompatible";
+        }
+
+        return "status-warning";
+    }
+
+    function renderCompatibilityReport(report) {
+
+        if (!report || typeof report !== "object") {
+
+            compatibilityOverallStatus.textContent = "Not Checked";
+            compatibilityOverallStatus.className =
+                "status status-warning";
+
+            compatibilityResults.innerHTML = "";
+
+            const emptyMessage = document.createElement("div");
+            emptyMessage.className = "empty-message";
+            emptyMessage.textContent =
+                "Compatibility report is currently unavailable.";
+
+            compatibilityResults.appendChild(emptyMessage);
+
+            return;
+        }
+
+        // Update overall status
+
+        const overallStatus = report.status || "Not Checked";
+
+        compatibilityOverallStatus.textContent = overallStatus;
+
+        compatibilityOverallStatus.className =
+            "status " + getStatusClass(overallStatus);
+
+        // Clear old compatibility results
+
+        compatibilityResults.innerHTML = "";
+
+        const results = Array.isArray(report.results)
+            ? report.results
+            : [];
+
+        if (results.length === 0) {
+
+            const emptyMessage = document.createElement("div");
+
+            emptyMessage.className = "empty-message";
+
+            emptyMessage.textContent =
+                "No compatibility results available yet.";
+
+            compatibilityResults.appendChild(emptyMessage);
+
+            return;
+        }
+
+        // Render latest compatibility results
+
+        results.forEach(function (result) {
+
+            const reportItem = document.createElement("div");
+
+            reportItem.className = "report-item";
+
+            const heading = document.createElement("div");
+
+            heading.className = "report-heading";
+
+            const title = document.createElement("strong");
+
+            title.textContent =
+                result.title || "Compatibility Check";
+
+            const status = document.createElement("span");
+
+            status.className =
+                "status " + getStatusClass(result.status);
+
+            status.textContent = result.status || "Warning";
+
+            heading.appendChild(title);
+            heading.appendChild(status);
+
+            const message = document.createElement("p");
+
+            message.textContent =
+                result.message || "No additional information available.";
+
+            reportItem.appendChild(heading);
+            reportItem.appendChild(message);
+
+            compatibilityResults.appendChild(reportItem);
+
+        });
+
+    }
+
+    // Render the initial report from Django
+
+    try {
+
+        const initialReportElement = document.getElementById(
+            "compatibilityReportData"
+        );
+
+        const initialReport = JSON.parse(
+            initialReportElement.textContent
+        );
+
+        renderCompatibilityReport(initialReport);
+
+    } catch (error) {
+
+        console.error(
+            "Unable to load initial compatibility report:",
+            error
+        );
+
+        renderCompatibilityReport(null);
+
+    }
+
+
+    // =====================================
+    // AJAX Form Submission
+    // =====================================
+
+    async function submitAjaxForm(form) {
+
+        const submitButton = form.querySelector(
+            'button[type="submit"]'
+        );
+
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+
+        try {
+
+            const formData = new FormData(form);
+
+            const params = new URLSearchParams();
+
+            formData.forEach(function (value, key) {
+                params.append(key, value);
+            });
+
+            const response = await fetch(window.location.pathname, {
+                method: "POST",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "X-CSRFToken": formData.get("csrfmiddlewaretoken")
+                },
+                body: params.toString()
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+
+                throw new Error(
+                    data.message || "Something went wrong."
+                );
+
+            }
+
+            // Update budget and total price
+
+            updateBudgetDisplay(data);
+
+            if (data.component_count !== undefined) {
+                componentCount.textContent = data.component_count;
+            }
+
+            // Update compatibility report after backend recalculation
+
+            if (data.compatibility_report !== undefined) {
+
+                renderCompatibilityReport(
+                    data.compatibility_report
+                );
+
+            }
+
+            // Update quantity and subtotal
+
+            if (
+                data.component_id !== undefined &&
+                data.quantity !== undefined
+            ) {
+
+                const componentRow = document.getElementById(
+                    "component-" + data.component_id
+                );
+
+                if (componentRow) {
+
+                    const quantityField = componentRow.querySelector(
+                        'input[name="quantity"]'
+                    );
+
+                    if (quantityField) {
+                        quantityField.value = data.quantity;
+                    }
+
+                    const subtotalElement = document.getElementById(
+                        "subtotal-" + data.component_id
+                    );
+
+                    if (
+                        subtotalElement &&
+                        data.subtotal !== undefined
+                    ) {
+
+                        subtotalElement.textContent =
+                            "RM" + formatMoney(data.subtotal);
+
+                    }
+
+                }
+
+                showToast(
+                    data.message || "Quantity updated successfully.",
+                    "success"
+                );
+
+            }
+
+            // Remove component
+
+            else if (data.component_id !== undefined) {
+
+                const componentRow = document.getElementById(
+                    "component-" + data.component_id
+                );
+
+                if (componentRow) {
+                    componentRow.remove();
+                }
+
+                if (Number(data.component_count) === 0) {
+
+                    const componentsList = document.getElementById(
+                        "componentsList"
+                    );
+
+                    componentsList.innerHTML = "";
+
+                    const emptyMessage = document.createElement("div");
+
+                    emptyMessage.className = "empty-message";
+
+                    emptyMessage.textContent =
+                        "No components added yet. Start building your PC!";
+
+                    componentsList.appendChild(emptyMessage);
+
+                }
+
+                showToast(
+                    data.message || "Component removed successfully.",
+                    "success"
+                );
+
+            }
+
+            // Update budget
+
+            else {
+
+                showToast(
+                    data.message || "Budget updated successfully.",
+                    "success"
+                );
+
+            }
+
+        } catch (error) {
+
+            showToast(error.message, "error");
+
+        } finally {
+
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+
+        }
+
+    }
+
+
+    // Budget Form
+
+    budgetForm.addEventListener("submit", function (event) {
+
+        event.preventDefault();
+
+        submitAjaxForm(budgetForm);
+
+    });
+
+
+    // Update and Remove Component Forms
+
+    document.querySelectorAll(".ajax-component-form").forEach(
+        function (form) {
+
+            form.addEventListener("submit", function (event) {
+
+                event.preventDefault();
+
+                submitAjaxForm(form);
+
+            });
+
+        }
+    );
 
 
     // =====================================
@@ -1198,9 +1684,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     openButton.addEventListener("click", openModal);
-
     closeIcon.addEventListener("click", closeModal);
-
     closeButton.addEventListener("click", closeModal);
 
     modal.addEventListener("click", function (event) {
