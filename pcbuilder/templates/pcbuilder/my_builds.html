@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+{% load static %}
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -108,6 +109,11 @@
             box-shadow: 0 3px 12px rgba(0,0,0,0.05);
         }
 
+        .create-form h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
         .create-form label {
             display: block;
             margin-bottom: 10px;
@@ -128,6 +134,13 @@
             border-color: #2563eb;
         }
 
+        .form-help {
+            color: #777;
+            font-size: 12px;
+            margin-top: -8px;
+            margin-bottom: 15px;
+        }
+
         button {
             border: none;
             padding: 11px 20px;
@@ -136,6 +149,11 @@
             font-size: 14px;
             font-weight: bold;
             transition: 0.2s;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         .create-btn {
@@ -203,6 +221,73 @@
             font-weight: bold;
             color: #2563eb;
             margin: 15px 0;
+        }
+
+        /* =====================================
+           Budget Information
+        ===================================== */
+
+        .budget-section {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 9px;
+            padding: 17px;
+            margin: 18px 0;
+        }
+
+        .budget-section h3 {
+            margin: 0 0 15px;
+            font-size: 16px;
+        }
+
+        .budget-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 9px 0;
+            font-size: 14px;
+        }
+
+        .budget-row span:first-child {
+            color: #666;
+        }
+
+        .budget-progress {
+            height: 10px;
+            width: 100%;
+            background: #e5e7eb;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .budget-progress-fill {
+            height: 100%;
+            background: #16a34a;
+            border-radius: 20px;
+        }
+
+        .budget-progress-fill.over {
+            background: #ef4444;
+        }
+
+        .budget-status {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .budget-status.normal {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .budget-status.over {
+            background: #fee2e2;
+            color: #991b1b;
         }
 
         /* =====================================
@@ -332,11 +417,35 @@
                 right: 15px;
                 width: calc(100vw - 30px);
             }
+
+            .edit-form {
+                flex-direction: column;
+            }
+
+            .edit-form input {
+                width: 100%;
+            }
         }
     </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 
 <body>
+<nav class="site-nav">
+  <a class="site-brand" href="/">TECH<span>STORE</span></a>
+  <div class="site-nav-links">
+    <a href="/">Home</a>
+    <a href="/pc-builder/">PC Builder</a>
+    {% if request.user.is_authenticated %}
+      <a href="{% url 'dashboard' %}">My Account</a>
+      <a href="{% url 'profile' %}">Profile</a>
+    {% else %}
+      <a href="{% url 'login' %}">Login</a>
+      <a class="nav-cta" href="{% url 'register' %}">Create Account</a>
+    {% endif %}
+  </div>
+</nav>
+
 
 <div class="container">
 
@@ -382,6 +491,23 @@
                 required
             >
 
+            <label for="build-budget">PC Build Budget (RM)</label>
+
+            <input
+                type="number"
+                id="build-budget"
+                name="budget"
+                value="3000.00"
+                min="0"
+                max="99999999.99"
+                step="0.01"
+                required
+            >
+
+            <p class="form-help">
+                Default budget is RM3,000. You can change it anytime.
+            </p>
+
             <button type="submit" class="create-btn">
                 Create Build
             </button>
@@ -415,13 +541,85 @@
 
 
                 <p class="build-info">
-                    Components: {{ build.components.count }}
+                    Components: {{ build.component_count }}
                 </p>
 
 
                 <p class="price">
                     RM {{ build.total_price|floatformat:2 }}
                 </p>
+
+
+                <!-- Budget Information -->
+
+                <div class="budget-section">
+
+                    <h3>Budget Overview</h3>
+
+                    <div class="budget-row">
+                        <span>Total Budget</span>
+
+                        <strong>
+                            RM{{ build.budget|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                    <div class="budget-row">
+                        <span>Current Spending</span>
+
+                        <strong>
+                            RM{{ build.total_price|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                    <div class="budget-progress">
+
+                        <div
+                            class="budget-progress-fill {% if build.is_over_budget %}over{% endif %}"
+                            style="width: {% if build.is_over_budget %}100{% elif build.budget > 0 %}{% widthratio build.total_price build.budget 100 %}{% else %}0{% endif %}%;"
+                        ></div>
+
+                    </div>
+
+                    <div class="budget-row">
+                        <span>Budget Usage</span>
+
+                        <strong>
+                            {{ build.budget_usage_percentage|floatformat:1 }}%
+                        </strong>
+                    </div>
+
+                    {% if build.is_over_budget %}
+
+                        <div class="budget-row">
+                            <span>Over Budget</span>
+
+                            <strong style="color: #dc2626;">
+                                RM{{ build.budget_exceeded|floatformat:2 }}
+                            </strong>
+                        </div>
+
+                        <div class="budget-status over">
+                            Your PC build has exceeded its budget.
+                        </div>
+
+                    {% else %}
+
+                        <div class="budget-row">
+                            <span>Remaining Budget</span>
+
+                            <strong style="color: #16a34a;">
+                                RM{{ build.budget_remaining|floatformat:2 }}
+                            </strong>
+                        </div>
+
+                        <div class="budget-status normal">
+                            Your PC build is within budget.
+                        </div>
+
+                    {% endif %}
+
+                </div>
 
 
                 <p class="build-info">
@@ -447,7 +645,7 @@
                         class="edit-btn"
                         onclick="toggleEditForm('edit-{{ build.id }}')"
                     >
-                        Edit Name
+                        Edit Build
                     </button>
 
 
@@ -479,7 +677,7 @@
                 </div>
 
 
-                <!-- Edit Build Name -->
+                <!-- Edit Build Name and Budget -->
 
                 <div
                     id="edit-{{ build.id }}"
@@ -509,6 +707,17 @@
                             value="{{ build.name }}"
                             maxlength="150"
                             placeholder="Enter new build name"
+                            required
+                        >
+
+                        <input
+                            type="number"
+                            name="budget"
+                            value="{{ build.budget|floatformat:2 }}"
+                            min="0"
+                            max="99999999.99"
+                            step="0.01"
+                            placeholder="Enter new budget"
                             required
                         >
 
@@ -553,20 +762,15 @@
 
         toastMessages.forEach(function (toast, index) {
 
-            // Show notification
             setTimeout(function () {
                 toast.classList.add("show");
             }, 100 + index * 150);
 
-
-            // Hide after 3 seconds
             setTimeout(function () {
 
                 toast.classList.remove("show");
                 toast.classList.add("hide");
 
-
-                // Remove notification from page
                 setTimeout(function () {
 
                     toast.remove();

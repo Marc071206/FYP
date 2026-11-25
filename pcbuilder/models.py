@@ -1,3 +1,4 @@
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.validators import MinValueValidator
@@ -19,11 +20,7 @@ class HardwareSpecification(models.Model):
 
     # Motherboard
     motherboard_socket = models.CharField(max_length=30, blank=True)
-
-    motherboard_form_factor = models.CharField(
-        max_length=30,
-        blank=True
-    )
+    motherboard_form_factor = models.CharField(max_length=30, blank=True)
 
     # RAM
     ram_generation = models.CharField(
@@ -160,6 +157,14 @@ class PCBuild(models.Model):
 
     name = models.CharField(max_length=150)
 
+    # Budget
+    budget = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("3000.00"),
+        validators=[MinValueValidator(Decimal("0.00"))]
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -168,13 +173,47 @@ class PCBuild(models.Model):
 
     @property
     def total_price(self):
-        return sum(
+        cached = getattr(self, "_cached_total_price", None)
+        if cached is not None:
+            return cached
+
+        total = sum(
             (
                 component.product.price * component.quantity
-                for component in self.components.select_related("product").all()
+                for component in self.components.all()
             ),
-            start=0
+            start=Decimal("0.00"),
         )
+        self._cached_total_price = total
+        return total
+
+    def clear_price_cache(self):
+        if hasattr(self, "_cached_total_price"):
+            delattr(self, "_cached_total_price")
+
+    @property
+    def remaining_budget(self):
+        remaining = self.budget - self.total_price
+        return remaining if remaining > 0 else Decimal("0.00")
+
+    @property
+    def budget_remaining(self):
+        return self.remaining_budget
+
+    @property
+    def is_over_budget(self):
+        return self.total_price > self.budget
+
+    @property
+    def budget_exceeded(self):
+        exceeded = self.total_price - self.budget
+        return exceeded if exceeded > 0 else Decimal("0.00")
+
+    @property
+    def budget_usage_percentage(self):
+        if self.budget <= 0:
+            return Decimal("100.0") if self.total_price > 0 else Decimal("0.0")
+        return (self.total_price / self.budget) * Decimal("100")
 
 
 class BuildComponent(models.Model):
@@ -189,6 +228,9 @@ class BuildComponent(models.Model):
         ("case", "PC Case"),
         ("cpu_cooler", "CPU Cooler"),
         ("case_fan", "Case Fan"),
+        ("monitor", "Monitor"),
+        ("keyboard", "Keyboard"),
+        ("mouse", "Mouse"),
     ]
 
     build = models.ForeignKey(

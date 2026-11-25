@@ -1,5 +1,9 @@
 
+from decimal import Decimal, InvalidOperation
+
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
+from django.db.models import Count
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse
@@ -20,6 +24,9 @@ CATEGORY_MAPPING = {
     "case": "PC Case",
     "cpu_cooler": "CPU Cooler",
     "case_fan": "Case Fan",
+    "monitor": "Monitor",
+    "keyboard": "Keyboard",
+    "mouse": "Mouse",
 }
 
 
@@ -39,6 +46,25 @@ def get_valid_id(value):
         return None
 
 
+def get_valid_budget(value):
+    try:
+        budget = Decimal(str(value).strip())
+
+        if not budget.is_finite() or budget < 0:
+            return None
+
+        if budget.as_tuple().exponent < -2:
+            return None
+
+        if budget > Decimal("99999999.99"):
+            return None
+
+        return budget
+
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+
+
 def is_ajax_request(request):
     return request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
@@ -53,6 +79,57 @@ def ajax_error(message, status=400):
     )
 
 
+def get_budget_data(build):
+    build.clear_price_cache()
+
+    remaining = format(build.remaining_budget, ".2f")
+
+    return {
+        "budget": format(build.budget, ".2f"),
+        "total_price": format(build.total_price, ".2f"),
+        "remaining_budget": remaining,
+        "budget_remaining": remaining,
+        "is_over_budget": build.is_over_budget,
+        "budget_exceeded": format(build.budget_exceeded, ".2f"),
+        "budget_usage_percentage": format(
+            build.budget_usage_percentage, ".1f"
+        ),
+        "component_count": build.components.count(),
+    }
+
+
+def get_compatibility_data(build):
+    """
+    Recalculate the latest hardware compatibility report.
+    """
+
+    return check_build_compatibility(build)
+
+
+def validate_component_stock(product, quantity):
+    """
+    Check whether the requested component quantity
+    is within the available stock.
+
+    This function does NOT deduct stock.
+    """
+
+    if quantity < 1:
+        return False, "Quantity must be at least 1."
+
+    if product.stock_quantity <= 0:
+        return False, f"{product.name} is currently out of stock."
+
+    if quantity > product.stock_quantity:
+        return False, (
+            f"Only {product.stock_quantity} unit(s) of "
+            f"{product.name} are currently available. "
+            f"You requested {quantity}."
+        )
+
+    return True, None
+
+
 @login_required
 def my_builds_view(request):
 
@@ -60,24 +137,43 @@ def my_builds_view(request):
 
         action = request.POST.get("action", "create")
 
-        # CREATE
+        # ----------------------------------
+        # CREATE BUILD
+        # ----------------------------------
+
         if action == "create":
 
             build_name = request.POST.get("name", "").strip()
+            budget_input = request.POST.get("budget", "3000.00")
+            budget = get_valid_budget(budget_input)
 
             if not build_name:
-                messages.error(request, "Please enter a PC build name.")
+
+                messages.error(
+                    request,
+                    "Please enter a PC build name."
+                )
 
             elif len(build_name) > 150:
+
                 messages.error(
                     request,
                     "Build name cannot exceed 150 characters."
                 )
 
+            elif budget is None:
+
+                messages.error(
+                    request,
+                    "Please enter a valid budget with up to 2 decimal places."
+                )
+
             else:
+
                 build = PCBuild.objects.create(
                     user=request.user,
-                    name=build_name
+                    name=build_name,
+                    budget=budget
                 )
 
                 messages.success(
@@ -87,16 +183,31 @@ def my_builds_view(request):
 
                 return redirect("pcbuilder:my_builds")
 
-        # EDIT
+        # ----------------------------------
+        # EDIT BUILD
+        # ----------------------------------
+
         elif action == "edit":
 
-            build_id = get_valid_id(request.POST.get("build_id"))
+            build_id = get_valid_id(
+                request.POST.get("build_id")
+            )
+
             build_name = request.POST.get("name", "").strip()
 
+            budget = get_valid_budget(
+                request.POST.get("budget", "")
+            )
+
             if not build_id:
-                messages.error(request, "Invalid PC build ID.")
+
+                messages.error(
+                    request,
+                    "Invalid PC build ID."
+                )
 
             else:
+
                 build = get_object_or_404(
                     PCBuild,
                     id=build_id,
@@ -104,34 +215,65 @@ def my_builds_view(request):
                 )
 
                 if not build_name:
-                    messages.error(request, "Please enter a PC build name.")
+
+                    messages.error(
+                        request,
+                        "Please enter a PC build name."
+                    )
 
                 elif len(build_name) > 150:
+
                     messages.error(
                         request,
                         "Build name cannot exceed 150 characters."
                     )
 
+                elif budget is None:
+
+                    messages.error(
+                        request,
+                        "Please enter a valid budget with up to 2 decimal places."
+                    )
+
                 else:
+
                     build.name = build_name
-                    build.save(update_fields=["name", "updated_at"])
+                    build.budget = budget
+
+                    build.save(
+                        update_fields=[
+                            "name",
+                            "budget",
+                            "updated_at"
+                        ]
+                    )
 
                     messages.success(
                         request,
-                        f'PC build name updated to "{build.name}".'
+                        f'PC build "{build.name}" updated successfully.'
                     )
 
                     return redirect("pcbuilder:my_builds")
 
-        # DELETE
+        # ----------------------------------
+        # DELETE BUILD
+        # ----------------------------------
+
         elif action == "delete":
 
-            build_id = get_valid_id(request.POST.get("build_id"))
+            build_id = get_valid_id(
+                request.POST.get("build_id")
+            )
 
             if not build_id:
-                messages.error(request, "Invalid PC build ID.")
+
+                messages.error(
+                    request,
+                    "Invalid PC build ID."
+                )
 
             else:
+
                 build = get_object_or_404(
                     PCBuild,
                     id=build_id,
@@ -149,12 +291,18 @@ def my_builds_view(request):
                 return redirect("pcbuilder:my_builds")
 
         else:
-            messages.error(request, "Invalid request.")
+
+            messages.error(
+                request,
+                "Invalid request."
+            )
 
     builds = PCBuild.objects.filter(
         user=request.user
     ).prefetch_related(
         "components__product"
+    ).annotate(
+        component_count=Count("components")
     ).order_by("-updated_at")
 
     return render(
@@ -178,20 +326,73 @@ def build_detail_view(request, build_id):
     if request.method == "POST":
 
         action = request.POST.get("action", "")
-
         ajax = is_ajax_request(request)
+
+        # ----------------------------------
+        # UPDATE BUDGET
+        # ----------------------------------
+
+        if action == "update_budget":
+
+            budget = get_valid_budget(
+                request.POST.get("budget", "")
+            )
+
+            if budget is None:
+
+                error_message = (
+                    "Please enter a valid budget with "
+                    "up to 2 decimal places."
+                )
+
+                if ajax:
+                    return ajax_error(error_message)
+
+                messages.error(request, error_message)
+
+            else:
+
+                build.budget = budget
+
+                build.save(
+                    update_fields=["budget", "updated_at"]
+                )
+
+                if ajax:
+
+                    return JsonResponse({
+                        "success": True,
+                        "message": "Budget updated successfully.",
+                        **get_budget_data(build),
+                    })
+
+                messages.success(
+                    request,
+                    "PC build budget updated successfully."
+                )
+
+            return redirect(
+                "pcbuilder:build_detail",
+                build_id=build.id
+            )
 
         # ----------------------------------
         # ADD COMPONENT
         # ----------------------------------
 
-        if action == "add":
+        elif action == "add":
 
-            category = request.POST.get("category", "").strip()
+            category = request.POST.get(
+                "category", ""
+            ).strip()
 
-            product_id = get_valid_id(request.POST.get("product"))
+            product_id = get_valid_id(
+                request.POST.get("product")
+            )
 
-            quantity_input = request.POST.get("quantity", "1")
+            quantity_input = request.POST.get(
+                "quantity", "1"
+            )
 
             if category not in CATEGORY_MAPPING:
 
@@ -241,45 +442,83 @@ def build_detail_view(request, build_id):
                     product = Product.objects.filter(
                         id=product_id,
                         is_active=True,
-                        stock_quantity__gt=0,
                         category__name__iexact=CATEGORY_MAPPING[category]
-                    ).select_related("category").first()
+                    ).select_related(
+                        "category"
+                    ).first()
 
                     if not product:
 
                         messages.error(
                             request,
                             "The selected product does not belong to "
-                            "this category, is unavailable, or is out of stock."
+                            "this category or is unavailable."
                         )
 
                     else:
 
-                        existing_component = BuildComponent.objects.filter(
-                            build=build,
-                            product=product
-                        ).first()
+                        stock_valid, stock_error = (
+                            validate_component_stock(
+                                product,
+                                quantity
+                            )
+                        )
 
-                        if existing_component:
+                        if not stock_valid:
 
-                            messages.warning(
+                            messages.error(
                                 request,
-                                f"{product.name} has already been added "
-                                f"to your PC build."
+                                stock_error
                             )
 
                         else:
 
-                            if category in SINGLE_COMPONENT_CATEGORIES:
+                            try:
 
-                                another_component_exists = (
-                                    BuildComponent.objects.filter(
+                                with transaction.atomic():
+
+                                    existing_component = (
+                                        BuildComponent.objects.filter(
+                                            build=build,
+                                            product=product
+                                        ).first()
+                                    )
+
+                                    if existing_component:
+                                        raise ValueError("duplicate")
+
+                                    if category in SINGLE_COMPONENT_CATEGORIES:
+
+                                        another_component_exists = (
+                                            BuildComponent.objects.select_for_update()
+                                            .filter(
+                                                build=build,
+                                                category=category
+                                            )
+                                            .exists()
+                                        )
+
+                                        if another_component_exists:
+                                            raise ValueError("single")
+
+                                    BuildComponent.objects.create(
                                         build=build,
-                                        category=category
-                                    ).exists()
-                                )
+                                        product=product,
+                                        category=category,
+                                        quantity=quantity
+                                    )
 
-                                if another_component_exists:
+                            except ValueError as exc:
+
+                                if str(exc) == "duplicate":
+
+                                    messages.warning(
+                                        request,
+                                        f"{product.name} has already been "
+                                        f"added to your PC build."
+                                    )
+
+                                else:
 
                                     category_name = dict(
                                         BuildComponent.CATEGORY_CHOICES
@@ -292,51 +531,15 @@ def build_detail_view(request, build_id):
                                         f"adding another one."
                                     )
 
-                                elif quantity > product.stock_quantity:
+                            except IntegrityError:
 
-                                    messages.error(
-                                        request,
-                                        f"Only {product.stock_quantity} unit(s) "
-                                        f"of {product.name} are currently "
-                                        f"available. You requested {quantity}."
-                                    )
-
-                                else:
-
-                                    BuildComponent.objects.create(
-                                        build=build,
-                                        product=product,
-                                        category=category,
-                                        quantity=quantity
-                                    )
-
-                                    messages.success(
-                                        request,
-                                        f"{product.name} x {quantity} "
-                                        f"has been added to your PC build."
-                                    )
-
-                                    return redirect(
-                                        f"{reverse('pcbuilder:build_detail', kwargs={'build_id': build.id})}?added=1"
-                                    )
-
-                            elif quantity > product.stock_quantity:
-
-                                messages.error(
+                                messages.warning(
                                     request,
-                                    f"Only {product.stock_quantity} unit(s) "
-                                    f"of {product.name} are currently "
-                                    f"available. You requested {quantity}."
+                                    f"{product.name} has already been added "
+                                    f"to your PC build."
                                 )
 
                             else:
-
-                                BuildComponent.objects.create(
-                                    build=build,
-                                    product=product,
-                                    category=category,
-                                    quantity=quantity
-                                )
 
                                 messages.success(
                                     request,
@@ -354,7 +557,7 @@ def build_detail_view(request, build_id):
             )
 
         # ----------------------------------
-        # UPDATE QUANTITY (AJAX SUPPORTED)
+        # UPDATE QUANTITY (AJAX)
         # ----------------------------------
 
         elif action == "update":
@@ -363,7 +566,9 @@ def build_detail_view(request, build_id):
                 request.POST.get("component_id")
             )
 
-            quantity_input = request.POST.get("quantity", "")
+            quantity_input = request.POST.get(
+                "quantity", ""
+            )
 
             if not component_id:
 
@@ -379,7 +584,9 @@ def build_detail_view(request, build_id):
                 component = BuildComponent.objects.filter(
                     id=component_id,
                     build=build
-                ).select_related("product").first()
+                ).select_related(
+                    "product"
+                ).first()
 
                 if not component:
 
@@ -399,9 +606,12 @@ def build_detail_view(request, build_id):
 
                     error_message = None
 
-                    if quantity < 1:
+                    if not component.product.is_active:
 
-                        error_message = "Quantity must be at least 1."
+                        error_message = (
+                            f"{component.product.name} is no longer "
+                            f"available and cannot be updated."
+                        )
 
                     elif (
                         component.category in SINGLE_COMPONENT_CATEGORIES
@@ -415,12 +625,17 @@ def build_detail_view(request, build_id):
                             f"You entered {quantity}. Please change it to 1."
                         )
 
-                    elif quantity > component.product.stock_quantity:
+                    else:
 
-                        error_message = (
-                            f"Only {component.product.stock_quantity} unit(s) "
-                            f"of {component.product.name} are available."
+                        stock_valid, stock_error = (
+                            validate_component_stock(
+                                component.product,
+                                quantity
+                            )
                         )
+
+                        if not stock_valid:
+                            error_message = stock_error
 
                     if error_message:
 
@@ -432,7 +647,10 @@ def build_detail_view(request, build_id):
                     else:
 
                         component.quantity = quantity
-                        component.save(update_fields=["quantity"])
+
+                        component.save(
+                            update_fields=["quantity"]
+                        )
 
                         if ajax:
 
@@ -447,9 +665,10 @@ def build_detail_view(request, build_id):
                                 "subtotal": format(
                                     component.subtotal, ".2f"
                                 ),
-                                "total_price": format(
-                                    build.total_price, ".2f"
+                                "compatibility_report": (
+                                    get_compatibility_data(build)
                                 ),
+                                **get_budget_data(build),
                             })
 
                         messages.success(
@@ -467,7 +686,7 @@ def build_detail_view(request, build_id):
             )
 
         # ----------------------------------
-        # REMOVE COMPONENT (AJAX SUPPORTED)
+        # REMOVE COMPONENT (AJAX)
         # ----------------------------------
 
         elif action == "remove":
@@ -490,7 +709,9 @@ def build_detail_view(request, build_id):
                 component = BuildComponent.objects.filter(
                     id=component_id,
                     build=build
-                ).select_related("product").first()
+                ).select_related(
+                    "product"
+                ).first()
 
                 if not component:
 
@@ -516,9 +737,10 @@ def build_detail_view(request, build_id):
                                 f"from your PC build."
                             ),
                             "component_id": component_id,
-                            "total_price": format(
-                                build.total_price, ".2f"
+                            "compatibility_report": (
+                                get_compatibility_data(build)
                             ),
+                            **get_budget_data(build),
                         })
 
                     messages.success(
@@ -540,7 +762,10 @@ def build_detail_view(request, build_id):
             if ajax:
                 return ajax_error("Invalid request.")
 
-            messages.error(request, "Invalid request.")
+            messages.error(
+                request,
+                "Invalid request."
+            )
 
     # ----------------------------------
     # PAGE DATA
@@ -562,7 +787,7 @@ def build_detail_view(request, build_id):
         "name"
     )
 
-    compatibility_report = check_build_compatibility(build)
+    compatibility_report = get_compatibility_data(build)
 
     return render(
         request,
