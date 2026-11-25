@@ -8,7 +8,9 @@
     <title>{{ build.name }} - PC Builder</title>
 
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
         body {
             margin: 0;
@@ -18,10 +20,22 @@
             font-family: Arial, sans-serif;
         }
 
-        .container { max-width: 1100px; margin: auto; }
-        .header { margin-bottom: 25px; }
-        .header h1 { margin-bottom: 8px; }
-        .header p { color: #6b7280; }
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #6b7280;
+        }
 
         .back-link {
             display: inline-block;
@@ -45,7 +59,10 @@
             font-size: 21px;
         }
 
-        .form-group { margin-bottom: 17px; }
+        .form-group {
+            margin-bottom: 17px;
+            min-width: 0;
+        }
 
         label {
             display: block;
@@ -53,19 +70,26 @@
             font-weight: 600;
         }
 
-        select, input {
+        select,
+        input {
             width: 100%;
+            min-height: 46px;
             padding: 11px 12px;
             border: 1px solid #d1d5db;
             border-radius: 7px;
             font-size: 14px;
+            line-height: normal;
             background: white;
+            color: #252b36;
         }
 
-        select:focus, input:focus {
+        select:focus,
+        input:focus {
             outline: none;
             border-color: #2563eb;
         }
+
+        /* Add Component Form */
 
         .add-form-grid {
             display: grid;
@@ -78,18 +102,49 @@
             display: flex;
             flex-direction: column;
             margin-bottom: 17px;
+            min-width: 0;
         }
 
-        .add-form-grid label {
-            height: 17px;
-            margin-bottom: 7px;
+        /* Fix Category and Product labels */
+
+        #addComponentForm .add-form-grid label {
+            display: block;
+            height: auto !important;
+            min-height: 20px;
+            margin-bottom: 9px;
+            line-height: 1.4;
+            overflow: visible;
         }
 
-        .add-form-grid select,
-        .add-form-grid input {
-            height: 42px;
+        /* Fix dropdown text clipping */
+
+        #addComponentForm .add-form-grid select {
+            display: block;
             width: 100%;
-            padding: 10px 12px;
+            height: 50px !important;
+            min-height: 50px !important;
+            max-height: none !important;
+            padding: 0 14px !important;
+            line-height: normal !important;
+            font-size: 14px;
+            color: #252b36;
+            background-color: #fff;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            box-sizing: border-box;
+            appearance: auto;
+            -webkit-appearance: menulist;
+            overflow: visible;
+        }
+
+        #addComponentForm .add-form-grid input {
+            display: block;
+            width: 100%;
+            height: 50px;
+            min-height: 50px;
+            padding: 0 12px;
+            line-height: normal;
+            box-sizing: border-box;
         }
 
         .add-form-grid .field-help {
@@ -116,7 +171,9 @@
             color: white;
         }
 
-        .btn-primary:hover { background: #1d4ed8; }
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
 
         .btn-update {
             background: #2563eb;
@@ -139,9 +196,14 @@
             border-bottom: 1px solid #e5e7eb;
         }
 
-        .component-item:last-child { border-bottom: none; }
+        .component-item:last-child {
+            border-bottom: none;
+        }
 
-        .component-info { flex: 1; min-width: 0; }
+        .component-info {
+            flex: 1;
+            min-width: 0;
+        }
 
         .component-info h3 {
             margin: 0 0 7px;
@@ -166,7 +228,9 @@
             gap: 8px;
         }
 
-        .quantity-form input { width: 75px; }
+        .quantity-form input {
+            width: 75px;
+        }
 
         .empty-message {
             padding: 25px;
@@ -185,7 +249,9 @@
             border-bottom: 1px solid #e5e7eb;
         }
 
-        .summary-row:last-child { border-bottom: none; }
+        .summary-row:last-child {
+            border-bottom: none;
+        }
 
         .total-price {
             font-size: 23px;
@@ -195,7 +261,9 @@
 
         /* Budget Management */
 
-        .budget-card { border: 1px solid #dbeafe; }
+        .budget-card {
+            border: 1px solid #dbeafe;
+        }
 
         .budget-input-row {
             display: flex;
@@ -203,7 +271,9 @@
             align-items: center;
         }
 
-        .budget-input-row input { flex: 1; }
+        .budget-input-row input {
+            flex: 1;
+        }
 
         .btn-budget {
             background: #2563eb;
@@ -228,7 +298,9 @@
             transition: width 0.3s ease, background 0.3s ease;
         }
 
-        .budget-progress-fill.over { background: #ef4444; }
+        .budget-progress-fill.over {
+            background: #ef4444;
+        }
 
         .budget-status {
             padding: 12px;
@@ -359,7 +431,9 @@
             padding: 12px 20px;
         }
 
-        .btn-check:hover { background: #1d4ed8; }
+        .btn-check:hover {
+            background: #1d4ed8;
+        }
 
         /* Compatibility Modal */
 
@@ -374,7 +448,9 @@
             padding: 20px;
         }
 
-        .modal.show { display: flex; }
+        .modal.show {
+            display: flex;
+        }
 
         .modal-content {
             background: white;
@@ -388,8 +464,15 @@
         }
 
         @keyframes modalAppear {
-            from { opacity: 0; transform: translateY(-15px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(-15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         .modal-header {
@@ -404,7 +487,10 @@
             z-index: 2;
         }
 
-        .modal-header h2 { margin: 0; font-size: 21px; }
+        .modal-header h2 {
+            margin: 0;
+            font-size: 21px;
+        }
 
         .btn-close-icon {
             background: transparent;
@@ -414,9 +500,13 @@
             line-height: 1;
         }
 
-        .btn-close-icon:hover { color: #111827; }
+        .btn-close-icon:hover {
+            color: #111827;
+        }
 
-        .modal-body { padding: 22px 25px; }
+        .modal-body {
+            padding: 22px 25px;
+        }
 
         .overall-status {
             background: #f9fafb;
@@ -436,7 +526,9 @@
             border-bottom: 1px solid #e5e7eb;
         }
 
-        .report-item:last-child { border-bottom: none; }
+        .report-item:last-child {
+            border-bottom: none;
+        }
 
         .report-item p {
             margin-bottom: 0;
@@ -465,13 +557,22 @@
             color: #374151;
         }
 
-        .btn-modal-close:hover { background: #d1d5db; }
+        .btn-modal-close:hover {
+            background: #d1d5db;
+        }
 
-        body.modal-open { overflow: hidden; }
+        body.modal-open {
+            overflow: hidden;
+        }
 
         @media (max-width: 750px) {
-            .add-form-grid { grid-template-columns: 1fr; }
-            .add-form-grid label { height: auto; }
+            .add-form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .add-form-grid label {
+                height: auto;
+            }
 
             .component-item {
                 align-items: flex-start;
@@ -488,7 +589,9 @@
                 flex-direction: column;
             }
 
-            .modal-content { max-height: 90vh; }
+            .modal-content {
+                max-height: 90vh;
+            }
 
             .modal-header,
             .modal-body,
@@ -510,28 +613,33 @@
                 align-items: stretch;
             }
 
-            .budget-input-row button { width: 100%; }
+            .budget-input-row button {
+                width: 100%;
+            }
         }
     </style>
+
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 
 <body>
-<nav class="site-nav">
-  <a class="site-brand" href="/">TECH<span>STORE</span></a>
-  <div class="site-nav-links">
-    <a href="/">Home</a>
-    <a href="/pc-builder/">PC Builder</a>
-    {% if request.user.is_authenticated %}
-      <a href="{% url 'dashboard' %}">My Account</a>
-      <a href="{% url 'profile' %}">Profile</a>
-    {% else %}
-      <a href="{% url 'login' %}">Login</a>
-      <a class="nav-cta" href="{% url 'register' %}">Create Account</a>
-    {% endif %}
-  </div>
-</nav>
 
+<nav class="site-nav">
+    <a class="site-brand" href="/">TECH<span>STORE</span></a>
+
+    <div class="site-nav-links">
+        <a href="/">Home</a>
+        <a href="/pc-builder/">PC Builder</a>
+
+        {% if request.user.is_authenticated %}
+            <a href="{% url 'dashboard' %}">My Account</a>
+            <a href="{% url 'profile' %}">Profile</a>
+        {% else %}
+            <a href="{% url 'login' %}">Login</a>
+            <a class="nav-cta" href="{% url 'register' %}">Create Account</a>
+        {% endif %}
+    </div>
+</nav>
 
 <div class="container">
 
