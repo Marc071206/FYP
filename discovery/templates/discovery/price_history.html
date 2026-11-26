@@ -1,0 +1,192 @@
+{% extends "core/base.html" %}
+
+{% block title %}{% if product %}{{ product.name }} Price History{% else %}Price History Tracker{% endif %} | TECHSTORE{% endblock %}
+
+{% block extra_css %}
+<style>
+  .m3-container { max-width: 1150px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; font-family: 'DM Sans', sans-serif; }
+  .m3-subnav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; }
+  .m3-tab { padding: 0.55rem 1.1rem; border-radius: 999px; font-size: 0.9rem; font-weight: 600; text-decoration: none; color: #374151; background: #f3f4f6; }
+  .m3-tab.active { background: #111827; color: #ffffff; }
+  .selector-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 1.1rem 1.35rem; margin-bottom: 1.75rem; }
+  .selector-form { display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap; flex: 1; }
+  .selector-form select { padding: 0.6rem 0.9rem; border: 1px solid #d1d5db; border-radius: 10px; font-size: 0.95rem; min-width: 260px; font-family: inherit; }
+  .btn-dark { background: #111827; color: #fff; border: none; padding: 0.62rem 1.15rem; border-radius: 10px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 0.9rem; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .kpi-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 1.15rem 1.3rem; }
+  .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; font-weight: 700; margin-bottom: 0.35rem; }
+  .kpi-value { font-family: 'Manrope', sans-serif; font-size: 1.45rem; font-weight: 800; color: #111827; }
+  .advice-box { padding: 0.95rem 1.25rem; border-radius: 12px; font-weight: 600; font-size: 0.93rem; margin-bottom: 1.75rem; }
+  .advice-good { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+  .advice-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .advice-neutral { background: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; }
+  .chart-panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1.5rem; margin-bottom: 1.75rem; }
+  .history-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
+  .history-table th, .history-table td { padding: 0.85rem 1.1rem; text-align: left; border-bottom: 1px solid #f3f4f6; font-size: 0.9rem; }
+  .history-table th { background: #f9fafb; font-weight: 700; color: #374151; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="m3-container">
+  <nav class="m3-subnav" aria-label="Smart Shopping Navigation">
+    <a class="m3-tab" href="{% url 'discovery:finder' %}">Personalised Device Finder</a>
+    <a class="m3-tab" href="{% url 'discovery:wishlist' %}">My Wishlist</a>
+    <a class="m3-tab active" href="{% url 'discovery:price_history_index' %}">Price History Charts</a>
+  </nav>
+
+  {% if product %}
+    <div class="selector-bar">
+      <form method="get" action="{% url 'discovery:price_history_index' %}" class="selector-form">
+        <label for="product_select" style="font-weight: 700; font-size: 0.9rem;">Inspect Product:</label>
+        <select id="product_select" name="product" onchange="this.form.submit()">
+          {% for item in all_products %}
+            <option value="{{ item.id }}" {% if item.id == product.id %}selected{% endif %}>
+              {{ item.name }} ({{ item.brand.name }}) — RM {{ item.price }}
+            </option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn-dark">Load Chart</button>
+      </form>
+
+      {% if request.user.is_authenticated %}
+        <form method="post" action="{% url 'discovery:toggle_wishlist' product.id %}" style="margin: 0;">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'discovery:price_history' product.id %}">
+          <button type="submit" class="btn-dark" style="background: {% if is_wishlisted %}#dc2626{% else %}#111827{% endif %};">
+            {% if is_wishlisted %}♥ Saved in Wishlist{% else %}♡ Track Price in Wishlist{% endif %}
+          </button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div style="margin-bottom: 1.25rem;">
+      <h1 style="font-family: 'Manrope', sans-serif; font-size: 1.8rem; font-weight: 800; margin: 0 0 0.25rem;">{{ product.name }}</h1>
+      <p style="color: #6b7280; margin: 0;">{{ product.brand.name }} · {{ product.category.name }}</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Current Price</div>
+        <div class="kpi-value">RM {{ product.price }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">All-Time Low</div>
+        <div class="kpi-value" style="color: #059669;">RM {{ lowest_price }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">All-Time High</div>
+        <div class="kpi-value" style="color: #dc2626;">RM {{ highest_price }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Net Price Trend</div>
+        <div class="kpi-value">
+          {% if change_percent > 0 %}+{{ change_percent }}%{% else %}{{ change_percent }}%{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="advice-box advice-{{ advice_tone }}">
+      💡 Smart Insight: {{ buying_advice }}
+    </div>
+
+    <div class="chart-panel">
+      <h2 style="font-family: 'Manrope', sans-serif; font-size: 1.15rem; margin: 0 0 1rem;">Historical Price Timeline (RM)</h2>
+      <div style="position: relative; height: 320px; width: 100%;">
+        <canvas id="priceHistoryChart"></canvas>
+      </div>
+    </div>
+
+    <h3 style="font-family: 'Manrope', sans-serif; font-size: 1.1rem; margin-bottom: 0.85rem;">Recorded Price Adjustments</h3>
+    {% if history_records %}
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Date & Time</th>
+            <th>Previous Price</th>
+            <th>Updated Price</th>
+            <th>Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in history_records %}
+            <tr>
+              <td>{{ rec.changed_at|date:"d M Y, H:i" }}</td>
+              <td>RM {{ rec.old_price }}</td>
+              <td><strong>RM {{ rec.new_price }}</strong></td>
+              <td>
+                {% if rec.new_price < rec.old_price %}
+                  <span style="color: #059669; font-weight: 700;">Price Drop</span>
+                {% else %}
+                  <span style="color: #d97706; font-weight: 700;">Price Increase</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p style="color: #6b7280; background: #fff; border: 1px solid #e5e7eb; padding: 1.25rem; border-radius: 12px;">
+        No price changes have been recorded for this product yet. Whenever an admin updates the product's price, the chart and log above update automatically.
+      </p>
+    {% endif %}
+
+    {{ chart_labels|json_script:"chart-labels" }}
+    {{ chart_prices|json_script:"chart-prices" }}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const labels = JSON.parse(document.getElementById("chart-labels").textContent);
+        const prices = JSON.parse(document.getElementById("chart-prices").textContent);
+        const ctx = document.getElementById("priceHistoryChart").getContext("2d");
+
+        new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [{
+              label: "Price (RM)",
+              data: prices,
+              borderColor: "#111827",
+              backgroundColor: "rgba(17, 24, 39, 0.08)",
+              borderWidth: 2.5,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              pointBackgroundColor: "#111827",
+              fill: true,
+              tension: 0.25
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    return " RM " + Number(context.parsed.y).toFixed(2);
+                  }
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: false,
+                ticks: {
+                  callback: function(value) { return "RM " + value; }
+                }
+              }
+            }
+          }
+        });
+      });
+    </script>
+  {% else %}
+    <div style="background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 3rem; text-align: center;">
+      <h3>No active products available yet</h3>
+      <p style="color: #6b7280;">Add products in the admin panel first to inspect their price history.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}      
