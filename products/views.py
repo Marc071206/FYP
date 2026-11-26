@@ -1,20 +1,65 @@
 import json
 from decimal import Decimal, InvalidOperation
 
+from django.core.paginator import Paginator
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Avg, Q
+from django.db.models import (
+    Avg,
+    Case,
+    Count,
+    IntegerField,
+    OuterRef,
+    Q,
+    Subquery,
+    Sum,
+    Value,
+    When,
+)
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.http import require_POST
 
-from .models import Brand, Category, Product, Review
+from orders.models import Order, OrderItem
+
+from .models import Brand, Category, PriceHistory, Product, Review
 
 
 def shop(request):
-    products = Product.objects.filter(is_active=True).select_related("brand", "category")
+    sold_count = (
+        OrderItem.objects.filter(
+            product_id=OuterRef("pk"),
+            order__status__in=[
+                Order.STATUS_PAID,
+                Order.STATUS_PROCESSING,
+                Order.STATUS_SHIPPED,
+                Order.STATUS_DELIVERED,
+            ],
+        )
+        .values("product_id")
+        .annotate(total=Sum("quantity"))
+        .values("total")[:1]
+    )
+    previous_price = PriceHistory.objects.filter(
+        product_id=OuterRef("pk")
+    ).order_by("-changed_at").values("old_price")[:1]
+    products = (
+        Product.objects.filter(is_active=True)
+        .select_related("brand", "category")
+        .annotate(
+            average_rating_value=Avg(
+                "reviews__rating", filter=Q(reviews__is_approved=True)
+            ),
+            approved_review_count=Count(
+                "reviews", filter=Q(reviews__is_approved=True), distinct=True
+            ),
+            sold_count=Coalesce(Subquery(sold_count), Value(0)),
+            previous_price_value=Subquery(previous_price),
+        )
+    )
     categories = Category.objects.filter(products__is_active=True).distinct()
     brands = Brand.objects.filter(products__is_active=True).distinct()
 
@@ -25,6 +70,15 @@ def shop(request):
             | Q(brand__name__icontains=query)
             | Q(category__name__icontains=query)
             | Q(description__icontains=query)
+        )
+        products = products.annotate(
+            relevance_score=Case(
+                When(name__iexact=query, then=Value(4)),
+                When(name__istartswith=query, then=Value(3)),
+                When(brand__name__iexact=query, then=Value(2)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
         )
     category = request.GET.get("category")
     brand = request.GET.get("brand")
@@ -50,33 +104,67 @@ def shop(request):
                 products = products.filter(**{f"price__{lookup}": amount})
             except InvalidOperation:
                 filter_error = "Enter finite, non-negative amounts for price filters."
-                products = Product.objects.none()
+                products = products.none()
                 break
 
     if not filter_error and amounts["min_price"] and amounts["max_price"]:
         try:
             if Decimal(amounts["min_price"]) > Decimal(amounts["max_price"]):
                 filter_error = "Minimum price cannot exceed maximum price."
-                products = Product.objects.none()
+                products = products.none()
         except InvalidOperation:
             pass
 
-    sort = request.GET.get("sort", "featured")
+    rating_filter = request.GET.get("rating", "").strip()
+    if not filter_error and rating_filter:
+        try:
+            min_rating = Decimal(rating_filter)
+            if not min_rating.is_finite() or not Decimal("1") <= min_rating <= Decimal("5"):
+                raise InvalidOperation
+            products = products.filter(average_rating_value__gte=min_rating)
+        except InvalidOperation:
+            filter_error = "Choose a minimum rating from 1 to 5."
+            products = products.none()
+
+    in_stock = request.GET.get("in_stock") == "1"
+    if in_stock and not filter_error:
+        products = products.filter(stock_quantity__gt=0)
+
+    sort = request.GET.get("sort", "relevance")
+    relevance_order = (
+        ("-relevance_score", "-sold_count", "name")
+        if query
+        else ("-sold_count", "-approved_review_count", "-created_at", "name")
+    )
     sort_fields = {
-        "featured": ("name",),
+        "relevance": relevance_order,
+        "featured": relevance_order,
+        "newest": ("-created_at", "name"),
         "price_low": ("price", "name"),
         "price_high": ("-price", "name"),
+        "top_rated": ("-average_rating_value", "-approved_review_count", "name"),
+        "best_selling": ("-sold_count", "name"),
         "name": ("name",),
     }
     if sort not in sort_fields:
         sort = "featured"
     products = products.order_by(*sort_fields[sort])
+    page_obj = Paginator(products, 12).get_page(request.GET.get("page"))
+    for product in page_obj.object_list:
+        product.discount_percent = None
+        if product.previous_price_value and product.previous_price_value > product.price:
+            product.discount_percent = int(
+                (product.previous_price_value - product.price)
+                * Decimal("100")
+                / product.previous_price_value
+            )
 
     return render(
         request,
         "products/product_list.html",
         {
-            "products": products,
+            "products": page_obj.object_list,
+            "page_obj": page_obj,
             "categories": categories,
             "brands": brands,
             "search_query": query,
@@ -84,6 +172,8 @@ def shop(request):
             "selected_brand": brand,
             "min_price": amounts["min_price"],
             "max_price": amounts["max_price"],
+            "selected_rating": rating_filter,
+            "in_stock": in_stock,
             "selected_sort": sort,
             "filter_error": filter_error,
         },
@@ -92,7 +182,7 @@ def shop(request):
 
 def shop_detail(request, product_id):
     product = Product.objects.select_related("brand", "category").prefetch_related(
-        "images", "reviews__user"
+        "images", "reviews__user", "price_history"
     ).filter(pk=product_id, is_active=True).first()
     if product is None:
         raise Http404("Product not found.")
@@ -101,15 +191,35 @@ def shop_detail(request, product_id):
         is_active=True,
         category=product.category,
     ).exclude(pk=product.pk).select_related("brand", "category")[:4]
+    approved_reviews = product.reviews.filter(is_approved=True).select_related("user")
+    rating_counts = {
+        row["rating"]: row["count"]
+        for row in product.reviews.filter(is_approved=True)
+        .values("rating")
+        .annotate(count=Count("id"))
+    }
+    review_count = sum(rating_counts.values())
     return render(
         request,
         "products/product_detail.html",
         {
             "product": product,
             "related_products": related_products,
-            "reviews": product.reviews.filter(is_approved=True).select_related("user"),
+            "reviews": approved_reviews,
             "average_rating": product.average_rating,
-            "review_count": product.reviews.filter(is_approved=True).count(),
+            "review_count": review_count,
+            "rating_breakdown": [
+                {
+                    "rating": rating,
+                    "count": rating_counts.get(rating, 0),
+                    "percent": (
+                        rating_counts.get(rating, 0) * 100 // review_count
+                        if review_count
+                        else 0
+                    ),
+                }
+                for rating in range(5, 0, -1)
+            ],
             "user_review": (
                 product.reviews.filter(user=request.user).first()
                 if request.user.is_authenticated
@@ -148,24 +258,36 @@ def compare_products_page(request):
         ),
     )
     spec_names = sorted({key for product in products for key in product.specifications})
-    differences = [
+    spec_rows = [
         {
             "name": name,
-            "values": [product.specifications.get(name, "—") for product in products],
+            "values": [
+                {"value": product.specifications.get(name, "—")}
+                for product in products
+            ],
         }
         for name in spec_names
-        if len({str(product.specifications.get(name)) for product in products}) > 1
     ]
+    highest_rating_value = max(product.approved_average or 0 for product in products)
+    longest_warranty_value = max(product.warranty_months for product in products)
+    for product in products:
+        product.approved_rating = product.approved_average or 0
+        product.is_lowest_price = product.price == min_price
+        product.is_highest_rated = product.approved_rating == highest_rating_value
+        product.is_longest_warranty = product.warranty_months == longest_warranty_value
     return render(
         request,
         "products/product_compare.html",
         {
             "products": products,
             "smart_pick": top_pick,
-            "specification_differences": differences,
+            "specification_rows": spec_rows,
             "lowest_price": min(products, key=lambda product: product.price),
             "highest_rated": max(
                 products, key=lambda product: (product.approved_average or 0, -product.pk)
+            ),
+            "longest_warranty": max(
+                products, key=lambda product: (product.warranty_months, -product.pk)
             ),
         },
     )

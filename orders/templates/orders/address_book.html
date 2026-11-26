@@ -1,42 +1,53 @@
 {% extends "core/base.html" %}
+{% load static %}
 {% block title %}Delivery Addresses | TECHSTORE{% endblock %}
 {% block content %}
-<section class="page-hero compact-hero"><div class="eyebrow">DELIVERY DETAILS</div><h1>Your saved <em>addresses.</em></h1></section>
-<section class="section-block">
-  {% for address in addresses %}
-    <article class="feature-card">
-      <h2>{{ address.recipient_name }}{% if address.is_default %} · Default{% endif %}</h2>
-      <p>{{ address.phone }} · {{ address.address_line }}, {{ address.city }}, {{ address.state }} {{ address.postcode }}, {{ address.country }}</p>
-      <details>
-        <summary>Edit address</summary>
-        <form method="post">
-          {% csrf_token %}<input type="hidden" name="address_id" value="{{ address.id }}">
-          <label for="recipient-{{ address.id }}">Recipient name</label><input id="recipient-{{ address.id }}" name="recipient_name" value="{{ address.recipient_name }}" required>
-          <label for="phone-{{ address.id }}">Phone</label><input id="phone-{{ address.id }}" name="phone" value="{{ address.phone }}" required>
-          <label for="line-{{ address.id }}">Address</label><input id="line-{{ address.id }}" name="address_line" value="{{ address.address_line }}" required>
-          <label for="city-{{ address.id }}">City</label><input id="city-{{ address.id }}" name="city" value="{{ address.city }}" required>
-          <label for="state-{{ address.id }}">State</label><input id="state-{{ address.id }}" name="state" value="{{ address.state }}" required>
-          <label for="postcode-{{ address.id }}">Postcode</label><input id="postcode-{{ address.id }}" name="postcode" value="{{ address.postcode }}" required>
-          <label for="country-{{ address.id }}">Country</label><input id="country-{{ address.id }}" name="country" value="{{ address.country }}" required>
-          <label><input type="checkbox" name="is_default" {% if address.is_default %}checked{% endif %}> Default address</label>
-          <button class="button button-dark" type="submit">Update address</button>
-        </form>
-      </details>
-      <form method="post" action="{% url 'orders:delete-address-page' address.id %}">{% csrf_token %}<button type="submit">Delete address</button></form>
-    </article>
-  {% empty %}<p>No delivery addresses saved.</p>{% endfor %}
-  <h2>Add an address</h2>
-  <form method="post">
-    {% csrf_token %}
-    <label for="recipient">Recipient name</label><input id="recipient" name="recipient_name" required>
-    <label for="phone">Phone</label><input id="phone" name="phone" required>
-    <label for="address-line">Address</label><input id="address-line" name="address_line" required>
-    <label for="city">City</label><input id="city" name="city" required>
-    <label for="state">State</label><input id="state" name="state" required>
-    <label for="postcode">Postcode</label><input id="postcode" name="postcode" required>
-    <label for="country">Country</label><input id="country" name="country" value="Malaysia" required>
-    <label><input type="checkbox" name="is_default"> Default address</label>
-    <button class="button button-dark" type="submit">Save address</button>
-  </form>
+<section class="page-hero compact-hero">
+  <div class="eyebrow">DELIVERY DETAILS</div>
+  <h1>Your saved <em>addresses.</em></h1>
+  <p>Keep delivery information ready for a faster checkout.</p>
+</section>
+<section class="orders-page">
+  <div class="address-list">
+    {% for address in addresses %}
+      <article class="address-card">
+        <div class="order-card-heading"><div><h3>{{ address.recipient_name }}{% if address.is_default %} <span class="stock-badge available">Default</span>{% endif %}</h3><p>{{ address.phone }}</p></div></div>
+        <p>{{ address.address_line }}, {{ address.city }}, {{ address.state }} {{ address.postcode }}, {{ address.country }}</p>
+        <details>
+          <summary class="text-link">Edit address</summary>
+          <form class="address-form" method="post">
+            {% csrf_token %}<input type="hidden" name="address_id" value="{{ address.id }}">
+            <label for="recipient-{{ address.id }}">Recipient name</label><input id="recipient-{{ address.id }}" name="recipient_name" value="{{ address.recipient_name }}" required>
+            <label for="phone-{{ address.id }}">Phone</label><input id="phone-{{ address.id }}" name="phone" value="{{ address.phone }}" required>
+            <label for="line-{{ address.id }}">Address</label><input id="line-{{ address.id }}" name="address_line" value="{{ address.address_line }}" required>
+            <label for="city-{{ address.id }}">City</label><input id="city-{{ address.id }}" name="city" value="{{ address.city }}" required>
+            <label for="state-{{ address.id }}">State</label><input id="state-{{ address.id }}" name="state" value="{{ address.state }}" required>
+            <label for="postcode-{{ address.id }}">Postcode</label><input id="postcode-{{ address.id }}" name="postcode" value="{{ address.postcode }}" required>
+            <label for="country-{{ address.id }}">Country</label><input id="country-{{ address.id }}" name="country" value="{{ address.country }}" required>
+            <label class="check-line"><input type="checkbox" name="is_default" {% if address.is_default %}checked{% endif %}> Make default address</label>
+            <button class="button" type="submit">Save changes</button>
+          </form>
+        </details>
+        <form method="post" action="{% url 'orders:delete-address-page' address.id %}">{% csrf_token %}<button class="button secondary" type="submit">Delete address</button></form>
+      </article>
+    {% empty %}
+      <div class="empty-state"><h2>No delivery addresses saved</h2><p>Add one below to continue with checkout.</p></div>
+    {% endfor %}
+  </div>
+  <div class="address-panel">
+    <h2>Add an address</h2>
+    <form class="address-form" method="post">
+      {% csrf_token %}
+      <label for="recipient">Recipient name</label><input id="recipient" name="recipient_name" required>
+      <label for="phone">Phone</label><input id="phone" name="phone" required>
+      <label for="address-line">Address</label><input id="address-line" name="address_line" required>
+      <label for="city">City</label><input id="city" name="city" required>
+      <label for="state">State</label><input id="state" name="state" required>
+      <label for="postcode">Postcode</label><input id="postcode" name="postcode" required>
+      <label for="country">Country</label><input id="country" name="country" value="Malaysia" required>
+      <label class="check-line"><input type="checkbox" name="is_default"> Make this my default address</label>
+      <button class="button" type="submit">Save address</button>
+    </form>
+  </div>
 </section>
 {% endblock %}

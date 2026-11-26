@@ -14,7 +14,12 @@ from django.views.decorators.http import require_http_methods, require_POST
 from products.models import Product
 
 from .models import CartItem, DeliveryAddress, Order, OrderItem
-from .services import cancel_order, create_order, simulate_payment
+from .services import (
+    cancel_order,
+    create_order,
+    simulate_payment,
+    validate_voucher,
+)
 
 
 def _payload(request):
@@ -138,23 +143,48 @@ def cart_page(request):
         (item.product.price * item.quantity for item in items),
         start=Decimal("0.00"),
     )
+    voucher_code = request.session.get("cart_voucher_code", "")
+    applied_voucher = None
+    if voucher_code:
+        applied_voucher = UserVoucher.objects.filter(
+            user=request.user,
+            voucher__code=voucher_code,
+            status=UserVoucher.STATUS_AVAILABLE,
+            voucher__is_active=True,
+            voucher__expiry_date__gte=timezone.localdate(),
+        ).select_related("voucher").first()
+        if not applied_voucher:
+            request.session.pop("cart_voucher_code", None)
+            voucher_code = ""
+    voucher_discount = (
+        min(applied_voucher.voucher.discount_amount, subtotal)
+        if applied_voucher
+        else Decimal("0.00")
+    )
     return render(
         request,
         "orders/cart.html",
-        {"items": items, "subtotal": subtotal},
+        {
+            "items": items,
+            "subtotal": subtotal,
+            "applied_voucher": applied_voucher,
+            "voucher_code": voucher_code,
+            "voucher_discount": voucher_discount,
+            "estimated_total": subtotal - voucher_discount,
+            "stock_changed": any(
+                item.quantity > item.product.stock_quantity for item in items
+            ),
+        },
     )
 
 
 @login_required
 @require_POST
 def cart_item_page(request, item_id):
-    item = get_object_or_404(
-        CartItem.objects.select_related("product"),
-        pk=item_id,
-        user=request.user,
-    )
     if request.POST.get("action") == "delete":
-        item.delete()
+        get_object_or_404(
+            CartItem, pk=item_id, user=request.user
+        ).delete()
         messages.success(request, "Cart item removed.")
         return redirect("orders:cart-page")
     try:
@@ -164,15 +194,42 @@ def cart_item_page(request, item_id):
         return redirect("orders:cart-page")
     if quantity < 1:
         messages.error(request, "Quantity must be at least one.")
-    elif quantity > item.product.stock_quantity:
-        messages.error(
-            request,
-            f"Only {item.product.stock_quantity} of {item.product.name} are available.",
+        return redirect("orders:cart-page")
+    with transaction.atomic():
+        item = get_object_or_404(
+            CartItem.objects.select_for_update().select_related("product"),
+            pk=item_id,
+            user=request.user,
         )
+        product = Product.objects.select_for_update().get(pk=item.product_id)
+        if quantity > product.stock_quantity:
+            messages.error(
+                request,
+                f"Only {product.stock_quantity} of {product.name} are available.",
+            )
+        else:
+            item.quantity = quantity
+            item.save(update_fields=["quantity", "updated_at"])
+            messages.success(request, "Cart quantity updated.")
+    return redirect("orders:cart-page")
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def apply_cart_voucher(request):
+    code = request.POST.get("voucher_code", "").strip()
+    if not code:
+        request.session.pop("cart_voucher_code", None)
+        messages.info(request, "Voucher removed from your cart.")
+        return redirect("orders:cart-page")
+    try:
+        voucher = validate_voucher(request.user, code)
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
     else:
-        item.quantity = quantity
-        item.save(update_fields=["quantity", "updated_at"])
-        messages.success(request, "Cart quantity updated.")
+        request.session["cart_voucher_code"] = voucher.code
+        messages.success(request, f"Voucher {voucher.code} is ready for checkout.")
     return redirect("orders:cart-page")
 
 
@@ -183,6 +240,7 @@ def checkout_page(request):
     quantity = request.GET.get("quantity", "1") if request.method == "GET" else request.POST.get("quantity", "1")
     selected_items = None
     buy_now_product = None
+    checkout_items = []
     if product_id:
         try:
             product_id = int(product_id)
@@ -199,6 +257,56 @@ def checkout_page(request):
             messages.error(request, "This product is no longer available.")
             return redirect("products:shop")
         selected_items = [{"product_id": product_id, "quantity": quantity}]
+        checkout_items = [{"product": buy_now_product, "quantity": quantity}]
+        checkout_items[0]["line_total"] = buy_now_product.price * quantity
+        if quantity > buy_now_product.stock_quantity:
+            messages.error(
+                request,
+                f"Only {buy_now_product.stock_quantity} of {buy_now_product.name} are available.",
+            )
+    else:
+        item_ids = (
+            request.GET.getlist("item_id")
+            if request.method == "GET"
+            else request.POST.getlist("item_id")
+        )
+        cart_items = CartItem.objects.filter(user=request.user).select_related(
+            "product", "product__brand", "product__category"
+        )
+        if item_ids:
+            try:
+                parsed_ids = [int(value) for value in item_ids]
+            except (TypeError, ValueError):
+                messages.error(request, "Choose valid cart items for checkout.")
+                return redirect("orders:cart-page")
+            if len(set(parsed_ids)) != len(parsed_ids):
+                messages.error(request, "Duplicate cart items cannot be checked out.")
+                return redirect("orders:cart-page")
+            cart_items = cart_items.filter(pk__in=parsed_ids)
+            if cart_items.count() != len(parsed_ids):
+                messages.error(request, "One or more selected cart items are unavailable.")
+                return redirect("orders:cart-page")
+        else:
+            item_ids = list(cart_items.values_list("pk", flat=True))
+            cart_items = CartItem.objects.filter(
+                user=request.user, pk__in=item_ids
+            ).select_related("product", "product__brand", "product__category")
+        checkout_items = [
+            {
+                "cart_item_id": item.pk,
+                "product": item.product,
+                "quantity": item.quantity,
+                "line_total": item.product.price * item.quantity,
+            }
+            for item in cart_items
+        ]
+        selected_items = [
+            {"product_id": item["product"].pk, "quantity": item["quantity"]}
+            for item in checkout_items
+        ]
+        if not checkout_items:
+            messages.error(request, "Your cart is empty.")
+            return redirect("orders:cart-page")
 
     if request.method == "POST":
         try:
@@ -210,12 +318,17 @@ def checkout_page(request):
                 order = create_order(
                     request.user,
                     address_id,
-                    voucher_code=request.POST.get("voucher_code") or None,
+                    voucher_code=(
+                        request.POST.get("voucher_code")
+                        or request.session.get("cart_voucher_code")
+                        or None
+                    ),
                     selected_items=selected_items,
                 )
             except ValidationError as exc:
                 messages.error(request, "; ".join(exc.messages))
             else:
+                request.session.pop("cart_voucher_code", None)
                 return redirect("orders:purchase", order_id=order.pk)
 
     addresses = DeliveryAddress.objects.filter(user=request.user)
@@ -227,6 +340,26 @@ def checkout_page(request):
         voucher__is_active=True,
         voucher__expiry_date__gte=timezone.localdate(),
     ).select_related("voucher")
+    subtotal = sum(
+        (item["product"].price * item["quantity"] for item in checkout_items),
+        start=Decimal("0.00"),
+    )
+    selected_voucher = request.POST.get(
+        "voucher_code", request.session.get("cart_voucher_code", "")
+    )
+    selected_voucher_record = next(
+        (
+            item
+            for item in vouchers
+            if item.voucher.code == selected_voucher
+        ),
+        None,
+    )
+    discount = (
+        min(selected_voucher_record.voucher.discount_amount, subtotal)
+        if selected_voucher_record
+        else Decimal("0.00")
+    )
     return render(
         request,
         "orders/checkout.html",
@@ -235,6 +368,12 @@ def checkout_page(request):
             "vouchers": vouchers,
             "buy_now_product": buy_now_product,
             "quantity": quantity,
+            "checkout_items": checkout_items,
+            "subtotal": subtotal,
+            "discount": discount,
+            "selected_voucher": selected_voucher,
+            "shipping": Decimal("0.00"),
+            "total": subtotal - discount,
         },
     )
 
@@ -247,7 +386,21 @@ def order_history_page(request):
         .select_related("payment")
         .prefetch_related("items", "receipt")
     )
-    return render(request, "orders/order_history.html", {"orders": orders})
+    selected_status = request.GET.get("status", "all")
+    statuses = {
+        "to-pay": [Order.STATUS_PENDING],
+        "to-ship": [Order.STATUS_PAID, Order.STATUS_PROCESSING],
+        "to-receive": [Order.STATUS_SHIPPED],
+        "completed": [Order.STATUS_DELIVERED],
+        "cancelled": [Order.STATUS_CANCELLED],
+    }
+    if selected_status in statuses:
+        orders = orders.filter(status__in=statuses[selected_status])
+    return render(
+        request,
+        "orders/order_history.html",
+        {"orders": orders, "selected_status": selected_status},
+    )
 
 
 @login_required
@@ -265,13 +418,35 @@ def purchase_page(request, order_id):
             messages.error(request, "This order is no longer awaiting payment.")
         else:
             try:
-                order = simulate_payment(request.user, order.pk, succeeded=True)
+                order = simulate_payment(
+                    request.user,
+                    order.pk,
+                    succeeded=True,
+                    payment_method=request.POST.get("payment_method") or None,
+                )
             except ValidationError as exc:
                 messages.error(request, "; ".join(exc.messages))
             else:
                 messages.success(request, "Payment completed successfully.")
         return redirect("orders:purchase", order_id=order.pk)
     return render(request, "orders/purchase.html", {"order": order})
+
+
+@login_required
+@require_http_methods(["GET"])
+def receipt_page(request, order_id):
+    order = get_object_or_404(
+        Order.objects.select_related("payment").prefetch_related("items", "receipt"),
+        pk=order_id,
+        user=request.user,
+    )
+    if order.status in (Order.STATUS_PENDING, Order.STATUS_CANCELLED):
+        messages.error(request, "A receipt is available after successful payment.")
+        return redirect("orders:purchase", order_id=order.pk)
+    if not hasattr(order, "receipt"):
+        messages.error(request, "The receipt for this order is not available.")
+        return redirect("orders:purchase", order_id=order.pk)
+    return render(request, "orders/receipt.html", {"order": order})
 
 
 @login_required
@@ -385,17 +560,23 @@ def cart(request):
         return _error("product_id must be an integer.")
     if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
         return _error("quantity must be a positive integer.")
-    try:
-        product = Product.objects.get(pk=product_id, is_active=True)
-    except Product.DoesNotExist:
-        return _error("Product not found.", 404)
-    if quantity > product.stock_quantity:
-        return _error(f"Only {product.stock_quantity} of this product are available.")
-
     with transaction.atomic():
-        item, created = CartItem.objects.get_or_create(
-            user=request.user, product=product, defaults={"quantity": quantity}
-        )
+        try:
+            product = Product.objects.select_for_update().get(
+                pk=product_id, is_active=True
+            )
+        except Product.DoesNotExist:
+            return _error("Product not found.", 404)
+        item = CartItem.objects.select_for_update().filter(
+            user=request.user, product=product
+        ).first()
+        created = item is None
+        if created:
+            if quantity > product.stock_quantity:
+                return _error(f"Only {product.stock_quantity} of this product are available.")
+            item = CartItem.objects.create(
+                user=request.user, product=product, quantity=quantity
+            )
         if not created:
             new_quantity = item.quantity + quantity
             if new_quantity > product.stock_quantity:
@@ -408,9 +589,8 @@ def cart(request):
 @login_required
 @require_http_methods(["PATCH", "DELETE"])
 def cart_item(request, item_id):
-    item = get_object_or_404(CartItem, pk=item_id, user=request.user)
     if request.method == "DELETE":
-        item.delete()
+        get_object_or_404(CartItem, pk=item_id, user=request.user).delete()
         return JsonResponse({"deleted": True})
 
     try:
@@ -420,10 +600,17 @@ def cart_item(request, item_id):
     quantity = payload.get("quantity")
     if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
         return _error("quantity must be a positive integer.")
-    if quantity > item.product.stock_quantity:
-        return _error(f"Only {item.product.stock_quantity} of this product are available.")
-    item.quantity = quantity
-    item.save(update_fields=["quantity", "updated_at"])
+    with transaction.atomic():
+        item = get_object_or_404(
+            CartItem.objects.select_for_update().select_related("product"),
+            pk=item_id,
+            user=request.user,
+        )
+        product = Product.objects.select_for_update().get(pk=item.product_id)
+        if quantity > product.stock_quantity:
+            return _error(f"Only {product.stock_quantity} of this product are available.")
+        item.quantity = quantity
+        item.save(update_fields=["quantity", "updated_at"])
     return JsonResponse({"cart_item_id": item.pk, "quantity": item.quantity})
 
 

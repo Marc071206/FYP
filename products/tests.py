@@ -1,8 +1,12 @@
 import json
+import tempfile
 from decimal import Decimal
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase
+from django.test import override_settings
 
 from .models import Brand, Category, PriceHistory, Product, Review
 
@@ -74,6 +78,33 @@ class ProductFeatureTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.product.name)
         self.assertContains(response, "All categories")
+        self.assertContains(response, "5 stars &amp; up")
+        self.assertContains(response, 'data-compare-base="/products/compare/"')
+
+    def test_shop_minimum_rating_filter_and_pagination_preserve_query(self):
+        Review.objects.create(
+            product=self.product,
+            user=self.user,
+            rating=5,
+            is_approved=True,
+        )
+        for index in range(13):
+            Product.objects.create(
+                name=f"Extra GPU {index:02}",
+                brand=self.brand,
+                category=self.category,
+                price=Decimal("100.00"),
+                stock_quantity=10,
+            )
+
+        filtered = self.client.get("/products/?rating=4&in_stock=1")
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(filtered.context["page_obj"].paginator.count, 1)
+
+        paged = self.client.get("/products/?category=GPU&page=2&sort=price_low")
+        self.assertEqual(paged.status_code, 200)
+        self.assertEqual(paged.context["page_obj"].number, 2)
+        self.assertContains(paged, "category=GPU")
 
     def test_product_detail_page_renders_review_and_purchase_controls(self):
         response = self.client.get(f"/products/{self.product.pk}/")
@@ -82,6 +113,7 @@ class ProductFeatureTests(TestCase):
         self.assertContains(response, "Add to cart")
         self.assertContains(response, "Buy now")
         self.assertContains(response, "No approved reviews yet")
+        self.assertContains(response, "img/product-placeholder.svg")
 
     def test_browser_review_requires_moderation(self):
         self.client.force_login(self.user)
@@ -134,3 +166,60 @@ class ProductFeatureTests(TestCase):
             response.json()["specification_differences"]["memory"],
             {str(self.product.pk): "8 GB", str(other.pk): "16 GB"},
         )
+
+    def test_seed_demo_data_is_idempotent_and_keeps_images_local(self):
+        original_username = self.user.username
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                call_command("seed_demo_data", stdout=None)
+                call_command("seed_demo_data", stdout=None)
+
+                demo_products = Product.objects.filter(
+                    category__name__in=[
+                        "Laptops",
+                        "Graphics Cards",
+                        "Processors",
+                        "Memory",
+                        "Storage",
+                        "Peripherals",
+                    ]
+                )
+                self.assertEqual(demo_products.count(), 24)
+                self.assertEqual(
+                    Category.objects.filter(
+                        name__in=[
+                            "Laptops",
+                            "Graphics Cards",
+                            "Processors",
+                            "Memory",
+                            "Storage",
+                            "Peripherals",
+                        ]
+                    ).count(),
+                    6,
+                )
+                self.assertEqual(
+                    Brand.objects.filter(
+                        name__in=[
+                            "ASUS",
+                            "MSI",
+                            "Lenovo",
+                            "Acer",
+                            "Intel",
+                            "AMD",
+                            "NVIDIA",
+                            "Corsair",
+                        ]
+                    ).count(),
+                    8,
+                )
+                sample = demo_products.exclude(image="").first()
+                self.assertTrue(Path(media_root, sample.image.name).is_file())
+                self.assertEqual(
+                    Review.objects.filter(
+                        user__username="techstore_demo_reviewer"
+                    ).count(),
+                    5,
+                )
+                self.user.refresh_from_db()
+                self.assertEqual(self.user.username, original_username)

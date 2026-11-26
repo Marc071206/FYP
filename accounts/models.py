@@ -1,4 +1,3 @@
-
 from decimal import Decimal, ROUND_FLOOR
 
 from django.contrib.auth.models import AbstractUser
@@ -21,28 +20,15 @@ class User(AbstractUser):
         ("platinum", "Platinum"),
     ]
 
-    role = models.CharField(
-        max_length=10,
-        choices=ROLE_CHOICES,
-        default="customer"
-    )
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default="customer")
 
-    phone = models.CharField(
-        max_length=20,
-        blank=True
-    )
+    phone = models.CharField(max_length=20, blank=True)
 
     membership_level = models.CharField(
-        max_length=10,
-        choices=LEVEL_CHOICES,
-        default="bronze"
+        max_length=10, choices=LEVEL_CHOICES, default="bronze"
     )
 
-    total_spending = models.DecimalField(
-        max_digits=12,
-        decimal_places=2,
-        default=0
-    )
+    total_spending = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     points = models.PositiveIntegerField(default=0)
 
@@ -87,9 +73,7 @@ class User(AbstractUser):
         if spending <= 0:
             return 0
 
-        earned_points = int(
-            spending.to_integral_value(rounding=ROUND_FLOOR)
-        )
+        earned_points = int(spending.to_integral_value(rounding=ROUND_FLOOR))
 
         self.points += earned_points
         self.save(update_fields=["points"])
@@ -130,20 +114,11 @@ class Voucher(models.Model):
     Created and managed by Admin.
     """
 
-    code = models.CharField(
-        max_length=30,
-        unique=True
-    )
+    code = models.CharField(max_length=30, unique=True)
 
-    description = models.CharField(
-        max_length=200,
-        blank=True
-    )
+    description = models.CharField(max_length=200, blank=True)
 
-    discount_amount = models.DecimalField(
-        max_digits=8,
-        decimal_places=2
-    )
+    discount_amount = models.DecimalField(max_digits=8, decimal_places=2)
 
     points_cost = models.PositiveIntegerField(default=0)
 
@@ -170,36 +145,24 @@ class UserVoucher(models.Model):
         (STATUS_USED, "Used"),
     ]
 
-    user = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="my_vouchers"
-    )
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="my_vouchers")
 
     voucher = models.ForeignKey(
-        Voucher,
-        on_delete=models.PROTECT,
-        related_name="redemptions"
+        Voucher, on_delete=models.PROTECT, related_name="redemptions"
     )
 
     status = models.CharField(
-        max_length=10,
-        choices=STATUS_CHOICES,
-        default=STATUS_AVAILABLE
+        max_length=10, choices=STATUS_CHOICES, default=STATUS_AVAILABLE
     )
 
     redeemed_at = models.DateTimeField(auto_now_add=True)
 
-    used_at = models.DateTimeField(
-        null=True,
-        blank=True
-    )
+    used_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["user", "voucher"],
-                name="unique_user_voucher"
+                fields=["user", "voucher"], name="unique_user_voucher"
             )
         ]
 

@@ -7,7 +7,13 @@ from .models import CartItem, DeliveryAddress, Order, OrderItem, PaymentRecord, 
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
-    readonly_fields = ("product", "product_name", "quantity", "unit_price", "line_total")
+    readonly_fields = (
+        "product",
+        "product_name",
+        "quantity",
+        "unit_price",
+        "line_total",
+    )
     can_delete = False
 
 

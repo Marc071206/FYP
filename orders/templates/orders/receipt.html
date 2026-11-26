@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+{% block title %}Receipt {{ order.receipt.receipt_number }} | TECHSTORE{% endblock %}
+{% block content %}
+<section class="receipt-page">
+  <div class="print-actions"><a class="button secondary" href="{% url 'orders:purchase' order.id %}">← Order details</a> <button class="button" type="button" onclick="window.print()">Print receipt</button></div>
+  <article class="receipt-paper">
+    <header>
+      <div><a class="brand site-brand" href="{% url 'home' %}">TECH<span>STORE</span><i>.</i></a><p>Technology, thoughtfully chosen.</p></div>
+      <div><h1>Receipt</h1><p><strong>{{ order.receipt.receipt_number }}</strong></p><p>{{ order.receipt.issued_at|date:"N j, Y · P" }}</p></div>
+    </header>
+    <section>
+      <h2>Order #{{ order.id }}</h2>
+      <p>Customer: {{ order.user.get_full_name|default:order.user.username }}<br>Payment status: {{ order.payment.get_status_display }}</p>
+      {% if order.address_snapshot %}<p>Delivery to: {{ order.address_snapshot.recipient_name }}, {{ order.address_snapshot.address_line }}, {{ order.address_snapshot.city }}, {{ order.address_snapshot.state }} {{ order.address_snapshot.postcode }}, {{ order.address_snapshot.country }}</p>{% endif %}
+    </section>
+    <table class="receipt-table">
+      <thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead>
+      <tbody>{% for item in order.items.all %}<tr><td>{{ item.product_name }}</td><td>{{ item.quantity }}</td><td>RM {{ item.unit_price|floatformat:2 }}</td><td>RM {{ item.line_total|floatformat:2 }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <div class="checkout-total-row"><span>Subtotal</span><strong>RM {{ order.subtotal|floatformat:2 }}</strong></div>
+    <div class="checkout-total-row"><span>Discount</span><strong>− RM {{ order.discount_amount|floatformat:2 }}</strong></div>
+    <div class="checkout-total-row"><span>Shipping</span><strong>Complimentary</strong></div>
+    <div class="checkout-total-row summary-total"><span>Total paid</span><strong>RM {{ order.total|floatformat:2 }}</strong></div>
+    <p class="ui-muted">This receipt is for a simulated payment in the TECHSTORE demo.</p>
+  </article>
+</section>
+{% endblock %}
