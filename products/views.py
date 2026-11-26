@@ -4,9 +4,59 @@ from decimal import Decimal, InvalidOperation
 from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Q
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .models import Product, Review
+
+
+def shop(request):
+    products = Product.objects.filter(is_active=True).select_related("brand", "category")
+    categories = products.values_list("category__name", flat=True).distinct()
+    brands = products.values_list("brand__name", flat=True).distinct()
+
+    query = request.GET.get("q", "").strip()
+    if query:
+        products = products.filter(
+            Q(name__icontains=query)
+            | Q(brand__name__icontains=query)
+            | Q(category__name__icontains=query)
+        )
+    category = request.GET.get("category")
+    brand = request.GET.get("brand")
+    if category:
+        products = products.filter(category__name__iexact=category)
+    if brand:
+        products = products.filter(brand__name__iexact=brand)
+
+    return render(
+        request,
+        "products/product_list.html",
+        {
+            "products": products,
+            "categories": categories,
+            "brands": brands,
+        },
+    )
+
+
+def shop_detail(request, product_id):
+    product = Product.objects.select_related("brand", "category").prefetch_related(
+        "images", "reviews"
+    ).filter(pk=product_id, is_active=True).first()
+    if product is None:
+        from django.http import Http404
+        raise Http404("Product not found.")
+
+    related_products = Product.objects.filter(
+        is_active=True,
+        category=product.category,
+    ).exclude(pk=product.pk).select_related("brand", "category")[:4]
+    return render(
+        request,
+        "products/product_detail.html",
+        {"product": product, "related_products": related_products},
+    )
 
 
 def _product_data(product):

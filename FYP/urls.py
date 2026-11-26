@@ -8,5 +8,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("products/", include("products.urls")),
+    path("api/products/", include("products.api_urls")),
+    path("orders/", include("orders.urls")),
     path("pc-builder/", include("pcbuilder.urls")),
 ]

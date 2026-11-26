@@ -5,8 +5,6 @@ from . import views
 app_name = "products"
 
 urlpatterns = [
-    path("", views.product_list, name="list"),
-    path("compare/", views.compare_products, name="compare"),
-    path("<int:product_id>/", views.product_detail, name="detail"),
-    path("<int:product_id>/reviews/", views.submit_review, name="review"),
+    path("", views.shop, name="shop"),
+    path("<int:product_id>/", views.shop_detail, name="shop_detail"),
 ]
