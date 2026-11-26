@@ -1,0 +1,168 @@
+{% extends "core/base.html" %}
+
+{% block title %}Warranty & Support Center | TECHSTORE{% endblock %}
+
+{% block extra_css %}
+<style>
+  .m6-container { max-width: 1120px; margin: 2.5rem auto; padding: 0 1.5rem; }
+  .m6-subnav { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 2rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; }
+  .m6-subnav a { padding: 0.55rem 1.15rem; border-radius: 999px; font-weight: 600; font-size: 0.92rem; text-decoration: none; color: #374151; background: #f3f4f6; }
+  .m6-subnav a.active { background: #111827; color: #ffffff; }
+  .m6-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem; }
+  .m6-header h1 { font-size: 2rem; font-weight: 800; color: #111827; margin: 0 0 0.35rem; }
+  .m6-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .stat-box { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 1.25rem; }
+  .stat-label { font-size: 0.82rem; font-weight: 600; color: #6b7280; text-transform: uppercase; }
+  .stat-val { font-size: 1.8rem; font-weight: 800; color: #111827; margin-top: 0.3rem; }
+  .section-title { font-size: 1.2rem; font-weight: 700; color: #111827; margin: 2rem 0 1rem; }
+  .sync-banner { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 1.25rem; margin-bottom: 2rem; }
+  .sync-item { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid #dbeafe; flex-wrap: wrap; }
+  .sync-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .warranty-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.25rem; }
+  .w-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1.35rem; display: flex; flex-direction: column; justify-content: space-between; }
+  .badge { display: inline-block; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+  .badge-active { background: #dcfce7; color: #166534; }
+  .badge-expired { background: #fee2e2; color: #991b1b; }
+  .badge-pending { background: #fef3c7; color: #92400e; }
+  .badge-done { background: #dbeafe; color: #1e40af; }
+  .btn-dark { display: inline-block; background: #111827; color: #fff; padding: 0.6rem 1.1rem; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 0.88rem; }
+  .btn-outline { display: inline-block; border: 1px solid #d1d5db; color: #111827; background: #fff; padding: 0.55rem 1rem; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 0.86rem; }
+  .claims-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
+  .claims-table th, .claims-table td { padding: 0.9rem 1rem; text-align: left; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; }
+  .claims-table th { background: #f9fafb; font-weight: 700; color: #374151; }
+  .alert-msg { padding: 0.85rem 1.1rem; border-radius: 10px; margin-bottom: 1.25rem; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; font-weight: 500; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="m6-container">
+  <nav class="m6-subnav" aria-label="Warranty Center">
+    <a href="{% url 'warranty:dashboard' %}" class="active">My Warranties & Claims</a>
+    <a href="{% url 'warranty:register' %}">Register a Device</a>
+    <a href="{% url 'warranty:lookup' %}">Warranty Status Lookup</a>
+  </nav>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert-msg">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="m6-header">
+    <div>
+      <h1>Warranty & After-Sales Hub</h1>
+      <p style="color: #6b7280; margin: 0;">Track active device coverage, register serial numbers, and manage repair claims.</p>
+    </div>
+    <a href="{% url 'warranty:register' %}" class="btn-dark">+ Register New Device</a>
+  </div>
+
+  <div class="m6-stats">
+    <div class="stat-box">
+      <div class="stat-label">Active Warranties</div>
+      <div class="stat-val">{{ active_count }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Total Registered</div>
+      <div class="stat-val">{{ warranties|length }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Open Service Claims</div>
+      <div class="stat-val">{{ open_claims_count }}</div>
+    </div>
+  </div>
+
+  {% if unregistered_items %}
+    <div class="sync-banner">
+      <strong style="color: #1e3a8a; font-size: 0.95rem;">Unregistered TECHSTORE Purchases Found</strong>
+      <p style="margin: 0.25rem 0 0.75rem; font-size: 0.88rem; color: #1e40af;">Activate your official warranty by linking your device serial number:</p>
+      {% for item in unregistered_items %}
+        <div class="sync-item">
+          <div>
+            <strong>{{ item.product_name }}</strong>
+            <span style="font-size: 0.84rem; color: #374151;"> · Order #{{ item.order.id }} ({{ item.order.created_at|date:"d M Y" }})</span>
+          </div>
+          <a href="{% url 'warranty:register' %}?order_item={{ item.id }}" class="btn-dark">Activate Warranty</a>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <h2 class="section-title">Registered Devices</h2>
+  {% if warranties %}
+    <div class="warranty-grid">
+      {% for w in warranties %}
+        <div class="w-card">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+              <span style="font-family: monospace; font-weight: 700; color: #4b5563;">{{ w.warranty_code }}</span>
+              {% if w.is_valid %}
+                <span class="badge badge-active">Active ({{ w.days_remaining }} days left)</span>
+              {% else %}
+                <span class="badge badge-expired">{{ w.get_status_display }}</span>
+              {% endif %}
+            </div>
+            <h3 style="margin: 0 0 0.4rem; font-size: 1.08rem; color: #111827;">{{ w.product.name }}</h3>
+            <p style="margin: 0 0 0.3rem; font-size: 0.86rem; color: #4b5563;">Serial No: <strong>{{ w.serial_number }}</strong></p>
+            <p style="margin: 0 0 1rem; font-size: 0.85rem; color: #6b7280;">
+              Coverage: {{ w.purchase_date|date:"d M Y" }} — {{ w.expiry_date|date:"d M Y" }} ({{ w.warranty_months }} mos)
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.6rem; align-items: center;">
+            {% if w.is_valid %}
+              <a href="{% url 'warranty:submit_claim' w.id %}" class="btn-dark">Submit Claim</a>
+            {% endif %}
+            {% if w.receipt_proof %}
+              <a href="{{ w.receipt_proof.url }}" target="_blank" class="btn-outline">View Proof</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div style="background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 2rem; text-align: center;">
+      <p style="color: #6b7280; margin: 0 0 1rem;">You have not registered any device warranties yet.</p>
+      <a href="{% url 'warranty:register' %}" class="btn-dark">Register Your First Device</a>
+    </div>
+  {% endif %}
+
+  <h2 class="section-title">Repair & Replacement Claims</h2>
+  {% if claims %}
+    <div style="overflow-x: auto;">
+      <table class="claims-table">
+        <thead>
+          <tr>
+            <th>Claim ID</th>
+            <th>Device</th>
+            <th>Issue Type</th>
+            <th>Submitted</th>
+            <th>Status</th>
+            <th>Service Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in claims %}
+            <tr>
+              <td style="font-family: monospace; font-weight: 700;">{{ c.claim_number }}</td>
+              <td>{{ c.warranty.product.name }}<br><span style="font-size: 0.8rem; color: #6b7280;">SN: {{ c.warranty.serial_number }}</span></td>
+              <td>{{ c.get_issue_type_display }}</td>
+              <td>{{ c.submitted_at|date:"d M Y" }}</td>
+              <td>
+                {% if c.status == 'completed' %}
+                  <span class="badge badge-done">{{ c.get_status_display }}</span>
+                {% elif c.status == 'rejected' %}
+                  <span class="badge badge-expired">{{ c.get_status_display }}</span>
+                {% else %}
+                  <span class="badge badge-pending">{{ c.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td style="color: #4b5563;">{{ c.admin_notes|default:"Awaiting technician update" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color: #6b7280; font-size: 0.92rem;">No warranty claims submitted.</p>
+  {% endif %}
+</div>
+{% endblock %}

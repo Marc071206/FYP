@@ -1,0 +1,186 @@
+{% extends "core/base.html" %}
+
+{% block title %}Smart Device Finder | TECHSTORE{% endblock %}
+
+{% block extra_css %}
+<style>
+  .m3-container { max-width: 1200px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; font-family: 'DM Sans', sans-serif; }
+  .m3-subnav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; }
+  .m3-tab { padding: 0.55rem 1.1rem; border-radius: 999px; font-size: 0.9rem; font-weight: 600; text-decoration: none; color: #374151; background: #f3f4f6; transition: all 0.2s; }
+  .m3-tab:hover { background: #e5e7eb; }
+  .m3-tab.active { background: #111827; color: #ffffff; }
+  .m3-hero { margin-bottom: 2rem; }
+  .m3-hero h1 { font-family: 'Manrope', sans-serif; font-size: 2rem; font-weight: 800; color: #111827; margin: 0 0 0.5rem; }
+  .m3-hero p { color: #6b7280; margin: 0; font-size: 1rem; }
+  .finder-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1.5rem; margin-bottom: 2.25rem; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
+  .finder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end; }
+  .finder-field label { display: block; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #4b5563; margin-bottom: 0.45rem; }
+  .finder-field select, .finder-field input { width: 100%; padding: 0.65rem 0.85rem; border: 1px solid #d1d5db; border-radius: 10px; font-size: 0.95rem; font-family: inherit; background: #fff; box-sizing: border-box; }
+  .finder-actions { display: flex; gap: 0.65rem; flex-wrap: wrap; }
+  .btn-primary { background: #111827; color: #fff; border: none; padding: 0.7rem 1.35rem; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.92rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn-primary:hover { background: #1f2937; }
+  .btn-secondary { background: #f3f4f6; color: #111827; border: 1px solid #e5e7eb; padding: 0.65rem 1.1rem; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.9rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn-secondary:hover { background: #e5e7eb; }
+  .results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+  .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.5rem; }
+  .product-rec-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s, box-shadow 0.2s; }
+  .product-rec-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(0,0,0,0.06); }
+  .rec-top { padding: 1.25rem; }
+  .match-badge-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; }
+  .match-score { background: #ecfdf5; color: #065f46; font-weight: 700; font-size: 0.78rem; padding: 0.3rem 0.65rem; border-radius: 999px; }
+  .category-tag { font-size: 0.78rem; color: #6b7280; font-weight: 600; }
+  .rec-img { width: 100%; height: 170px; object-fit: cover; border-radius: 10px; background: #f9fafb; margin-bottom: 1rem; }
+  .rec-placeholder { width: 100%; height: 170px; border-radius: 10px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; color: #9ca3af; font-weight: 600; margin-bottom: 1rem; }
+  .rec-title { font-family: 'Manrope', sans-serif; font-size: 1.12rem; font-weight: 700; color: #111827; margin: 0 0 0.25rem; }
+  .rec-brand { font-size: 0.85rem; color: #6b7280; margin-bottom: 0.75rem; }
+  .rec-price { font-size: 1.25rem; font-weight: 800; color: #111827; margin-bottom: 0.85rem; }
+  .reason-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.85rem; }
+  .reason-pill { background: #eff6ff; color: #1e40af; font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.55rem; border-radius: 6px; }
+  .spec-list { font-size: 0.8rem; color: #4b5563; margin: 0; padding-left: 1.1rem; }
+  .rec-footer { padding: 1rem 1.25rem; border-top: 1px solid #f3f4f6; display: flex; gap: 0.5rem; align-items: center; background: #fafafa; }
+  .wish-btn { background: #fff; border: 1px solid #d1d5db; color: #111827; padding: 0.55rem 0.85rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .wish-btn.saved { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+  .alert-banner { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 0.85rem 1.1rem; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.92rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="m3-container">
+  <nav class="m3-subnav" aria-label="Smart Shopping Navigation">
+    <a class="m3-tab active" href="{% url 'discovery:finder' %}">Personalised Device Finder</a>
+    <a class="m3-tab" href="{% url 'discovery:wishlist' %}">My Wishlist{% if wishlist_count %} ({{ wishlist_count }}){% endif %}</a>
+    <a class="m3-tab" href="{% url 'discovery:price_history_index' %}">Price History Charts</a>
+  </nav>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert-banner">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="m3-hero">
+    <h1>Personalised Device Finder</h1>
+    <p>Tell us how you work, game, or create — we will rank the best hardware in your budget.</p>
+  </div>
+
+  <form method="get" action="{% url 'discovery:finder' %}" class="finder-card">
+    <div class="finder-grid">
+      <div class="finder-field">
+        <label for="use_case">Primary Use Case</label>
+        <select id="use_case" name="use_case">
+          <option value="">Any Purpose</option>
+          {% for key, info in use_cases.items %}
+            <option value="{{ key }}" {% if selected_use_case == key %}selected{% endif %}>{{ info.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="finder-field">
+        <label for="category">Device Category</label>
+        <select id="category" name="category">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="finder-field">
+        <label for="brand">Preferred Brand</label>
+        <select id="brand" name="brand">
+          <option value="">Any Brand</option>
+          {% for b in brands %}
+            <option value="{{ b.id }}" {% if selected_brand == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="finder-field">
+        <label for="max_budget">Max Budget (RM)</label>
+        <input type="number" step="0.01" min="1" id="max_budget" name="max_budget" value="{{ max_budget }}" placeholder="e.g. 3500">
+      </div>
+
+      <div class="finder-field">
+        <label for="in_stock">Availability</label>
+        <select id="in_stock" name="in_stock">
+          <option value="">Show All</option>
+          <option value="1" {% if in_stock_only %}selected{% endif %}>In Stock Only</option>
+        </select>
+      </div>
+
+      <div class="finder-actions">
+        <button type="submit" class="btn-primary">Find My Device</button>
+        {% if has_searched %}
+          <a href="{% url 'discovery:finder' %}" class="btn-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <div class="results-header">
+    <h2 style="font-family: 'Manrope', sans-serif; font-size: 1.25rem; margin: 0;">
+      {% if has_searched %}Top Recommended Matches ({{ recommendations|length }}){% else %}Featured Catalog Picks ({{ recommendations|length }}){% endif %}
+    </h2>
+  </div>
+
+  {% if recommendations %}
+    <div class="results-grid">
+      {% for item in recommendations %}
+        <article class="product-rec-card">
+          <div class="rec-top">
+            <div class="match-badge-row">
+              <span class="match-score">{{ item.score }}% Match</span>
+              <span class="category-tag">{{ item.product.category.name }}</span>
+            </div>
+
+            {% if item.product.image %}
+              <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="rec-img">
+            {% else %}
+              <div class="rec-placeholder">{{ item.product.brand.name }}</div>
+            {% endif %}
+
+            <h3 class="rec-title">{{ item.product.name }}</h3>
+            <div class="rec-brand">by {{ item.product.brand.name }} · {{ item.product.warranty_months }}m Warranty</div>
+            <div class="rec-price">RM {{ item.product.price }}</div>
+
+            <div class="reason-list">
+              {% for reason in item.reasons %}
+                <span class="reason-pill">{{ reason }}</span>
+              {% endfor %}
+            </div>
+
+            {% if item.spec_highlights %}
+              <ul class="spec-list">
+                {% for spec in item.spec_highlights %}
+                  <li>{{ spec }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+
+          <div class="rec-footer">
+            <a href="{% url 'discovery:price_history' item.product.id %}" class="btn-secondary" style="flex: 1;">Price Chart</a>
+            {% if request.user.is_authenticated %}
+              <form method="post" action="{% url 'discovery:toggle_wishlist' item.product.id %}" style="margin: 0;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="wish-btn {% if item.is_wishlisted %}saved{% endif %}">
+                  {% if item.is_wishlisted %}♥ Saved{% else %}♡ Wishlist{% endif %}
+                </button>
+              </form>
+            {% else %}
+              <a href="{% url 'login' %}" class="wish-btn" style="text-decoration: none;">♡ Save</a>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="finder-card" style="text-align: center; padding: 3rem;">
+      <h3>No exact devices matched your filters</h3>
+      <p style="color: #6b7280;">Try increasing your maximum budget or selecting "Any Brand" to view more options.</p>
+      <a href="{% url 'discovery:finder' %}" class="btn-primary">Clear Filters</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

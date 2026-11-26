@@ -1,0 +1,51 @@
+{% extends "core/base.html" %}
+
+{% block title %}Submit Warranty Claim | TECHSTORE{% endblock %}
+
+{% block extra_css %}
+<style>
+  .m6-container { max-width: 720px; margin: 2.5rem auto; padding: 0 1.5rem; }
+  .form-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 2rem; }
+  .form-group { margin-bottom: 1.25rem; }
+  .form-group label { display: block; font-size: 0.88rem; font-weight: 700; color: #374151; margin-bottom: 0.45rem; }
+  .form-group select, .form-group textarea, .form-group input { width: 100%; padding: 0.75rem 0.85rem; border: 1px solid #d1d5db; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; font-family: inherit; }
+  .btn-submit { background: #111827; color: #ffffff; border: none; padding: 0.8rem 1.6rem; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="m6-container">
+  <p style="margin-bottom: 1rem;"><a href="{% url 'warranty:dashboard' %}" style="color: #4b5563; text-decoration: none; font-weight: 600;">← Back to Warranty Center</a></p>
+
+  <div class="form-card">
+    <h1 style="margin: 0 0 0.4rem; font-size: 1.65rem; font-weight: 800; color: #111827;">Submit Warranty Claim</h1>
+    <p style="color: #6b7280; margin: 0 0 1.5rem; font-size: 0.92rem;">
+      Device: <strong>{{ warranty.product.name }}</strong> · Warranty Code: <strong>{{ warranty.warranty_code }}</strong> (Valid until {{ warranty.expiry_date|date:"d M Y" }})
+    </p>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="issue_type">Issue Category</label>
+        <select name="issue_type" id="issue_type">
+          {% for code, label in issue_choices %}
+            <option value="{{ code }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Detailed Problem Description</label>
+        <textarea name="description" id="description" rows="5" placeholder="Describe the fault, error symptoms, and when it started..." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="evidence_image">Photo of Defect / Issue (Optional)</label>
+        <input type="file" name="evidence_image" id="evidence_image" accept="image/*">
+      </div>
+
+      <button type="submit" class="btn-submit">Submit Claim Request</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
