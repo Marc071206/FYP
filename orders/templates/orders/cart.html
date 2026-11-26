@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+{% block title %}Your Cart | TECHSTORE{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero"><div class="eyebrow">YOUR CART</div><h1>Ready when <em>you are.</em></h1></section>
+<section class="section-block">
+  {% if items %}
+    {% for item in items %}
+      <article class="feature-card">
+        <h2><a href="{% url 'products:shop_detail' item.product_id %}">{{ item.product.name }}</a></h2>
+        <p>RM {{ item.product.price|floatformat:2 }} each · Line total RM {{ item.line_total|floatformat:2 }} · {{ item.product.stock_quantity }} in stock</p>
+        <form method="post" action="{% url 'orders:cart-item-page' item.id %}">
+          {% csrf_token %}<label for="quantity-{{ item.id }}">Quantity</label>
+          <input id="quantity-{{ item.id }}" type="number" name="quantity" min="1" max="{{ item.product.stock_quantity }}" value="{{ item.quantity }}">
+          <button class="button button-dark" type="submit">Update quantity</button>
+        </form>
+        <form method="post" action="{% url 'orders:cart-item-page' item.id %}">
+          {% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit">Remove</button>
+        </form>
+      </article>
+    {% endfor %}
+    <h2>Subtotal: RM {{ subtotal|floatformat:2 }}</h2>
+    <a class="button button-dark" href="{% url 'orders:checkout-page' %}">Proceed to checkout</a>
+  {% else %}
+    <p>Your cart is empty.</p><a class="button button-dark" href="{% url 'products:shop' %}">Browse products</a>
+  {% endif %}
+</section>
+{% endblock %}

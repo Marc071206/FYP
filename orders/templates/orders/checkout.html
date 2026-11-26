@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block title %}Checkout | TECHSTORE{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero"><div class="eyebrow">SECURE CHECKOUT</div><h1>Delivery and <em>payment.</em></h1></section>
+<section class="section-block">
+  {% if not addresses %}
+    <p>Add a delivery address before placing your order.</p>
+    <a class="button button-dark" href="{% url 'orders:address-book' %}">Manage addresses</a>
+  {% else %}
+    {% if buy_now_product %}<p>Buy now: {{ buy_now_product.name }} · Quantity {{ quantity }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {% if buy_now_product %}<input type="hidden" name="product_id" value="{{ buy_now_product.id }}"><input type="hidden" name="quantity" value="{{ quantity }}">{% endif %}
+      <label for="address">Delivery address</label>
+      <select id="address" name="address_id" required>
+        {% for address in addresses %}
+          <option value="{{ address.id }}">{{ address.recipient_name }} — {{ address.address_line }}, {{ address.city }}, {{ address.state }} {{ address.postcode }}</option>
+        {% endfor %}
+      </select>
+      <label for="voucher">Voucher</label>
+      <select id="voucher" name="voucher_code">
+        <option value="">No voucher</option>
+        {% for redemption in vouchers %}
+          <option value="{{ redemption.voucher.code }}">{{ redemption.voucher.code }} — RM {{ redemption.voucher.discount_amount|floatformat:2 }} off</option>
+        {% endfor %}
+      </select>
+      <button class="button button-dark" type="submit">Place pending order</button>
+    </form>
+  {% endif %}
+  <p><a class="text-link" href="{% url 'orders:address-book' %}">Add or manage delivery addresses</a></p>
+</section>
+{% endblock %}

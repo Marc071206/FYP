@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block title %}Order #{{ order.id }} | TECHSTORE{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero"><div class="eyebrow">ORDER #{{ order.id }}</div><h1>{{ order.get_status_display }}<em>.</em></h1></section>
+<section class="section-block">
+  <h2>Items</h2>
+  {% for item in order.items.all %}<p>{{ item.quantity }} × {{ item.product_name }} — RM {{ item.line_total|floatformat:2 }}</p>{% endfor %}
+  <p>Subtotal RM {{ order.subtotal|floatformat:2 }} · Discount RM {{ order.discount_amount|floatformat:2 }} · <strong>Total RM {{ order.total|floatformat:2 }}</strong></p>
+  {% if order.address_snapshot %}<h2>Delivery address</h2><p>{{ order.address_snapshot.recipient_name }}, {{ order.address_snapshot.address_line }}, {{ order.address_snapshot.city }}, {{ order.address_snapshot.state }} {{ order.address_snapshot.postcode }}, {{ order.address_snapshot.country }}</p>{% endif %}
+  <p>Payment: {{ order.payment.get_status_display }} · Points awarded: {{ order.points_awarded }}</p>
+  {% if order.receipt %}<p>Receipt: {{ order.receipt.receipt_number }} · Issued {{ order.receipt.issued_at|date:"N j, Y, P" }}</p>{% endif %}
+  {% if order.status == "pending" %}
+    <form method="post">{% csrf_token %}<button class="button button-dark" type="submit">Pay now (simulated)</button></form>
+  {% endif %}
+  {% if order.status == "pending" or order.status == "paid" %}
+    <form method="post" action="{% url 'orders:cancel-page' order.id %}">{% csrf_token %}<button type="submit">Cancel order</button></form>
+  {% endif %}
+  <p><a class="text-link" href="{% url 'orders:history' %}">Back to order history</a></p>
+</section>
+{% endblock %}

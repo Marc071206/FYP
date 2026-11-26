@@ -1,10 +1,14 @@
 import json
+from decimal import Decimal
 
+from accounts.models import UserVoucher
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from products.models import Product
@@ -76,6 +80,275 @@ def _order_data(order, include_items=True):
             for item in order.items.all()
         ]
     return data
+
+
+@login_required
+@require_POST
+def cart_add(request):
+    try:
+        product_id = int(request.POST.get("product_id", ""))
+        quantity = int(request.POST.get("quantity", "1"))
+    except (TypeError, ValueError):
+        messages.error(request, "Choose a valid product and quantity.")
+        return redirect("products:shop")
+    if product_id < 1:
+        messages.error(request, "Choose a valid product.")
+        return redirect("products:shop")
+    if quantity < 1:
+        messages.error(request, "Quantity must be at least one.")
+        return redirect("products:shop_detail", product_id=product_id)
+
+    with transaction.atomic():
+        product = get_object_or_404(
+            Product.objects.select_for_update(),
+            pk=product_id,
+            is_active=True,
+        )
+        item = CartItem.objects.select_for_update().filter(
+            user=request.user, product=product
+        ).first()
+        new_quantity = quantity + (item.quantity if item else 0)
+        if new_quantity > product.stock_quantity:
+            messages.error(
+                request,
+                f"Only {product.stock_quantity} of {product.name} are available.",
+            )
+            return redirect("products:shop_detail", product_id=product.pk)
+        if item:
+            item.quantity = new_quantity
+            item.save(update_fields=["quantity", "updated_at"])
+        else:
+            CartItem.objects.create(
+                user=request.user, product=product, quantity=quantity
+            )
+    messages.success(request, "Product added to your cart.")
+    return redirect("orders:cart-page")
+
+
+@login_required
+@require_http_methods(["GET"])
+def cart_page(request):
+    items = list(
+        CartItem.objects.filter(user=request.user)
+        .select_related("product", "product__brand", "product__category")
+    )
+    for item in items:
+        item.line_total = item.product.price * item.quantity
+    subtotal = sum(
+        (item.product.price * item.quantity for item in items),
+        start=Decimal("0.00"),
+    )
+    return render(
+        request,
+        "orders/cart.html",
+        {"items": items, "subtotal": subtotal},
+    )
+
+
+@login_required
+@require_POST
+def cart_item_page(request, item_id):
+    item = get_object_or_404(
+        CartItem.objects.select_related("product"),
+        pk=item_id,
+        user=request.user,
+    )
+    if request.POST.get("action") == "delete":
+        item.delete()
+        messages.success(request, "Cart item removed.")
+        return redirect("orders:cart-page")
+    try:
+        quantity = int(request.POST.get("quantity", ""))
+    except (TypeError, ValueError):
+        messages.error(request, "Enter a valid quantity.")
+        return redirect("orders:cart-page")
+    if quantity < 1:
+        messages.error(request, "Quantity must be at least one.")
+    elif quantity > item.product.stock_quantity:
+        messages.error(
+            request,
+            f"Only {item.product.stock_quantity} of {item.product.name} are available.",
+        )
+    else:
+        item.quantity = quantity
+        item.save(update_fields=["quantity", "updated_at"])
+        messages.success(request, "Cart quantity updated.")
+    return redirect("orders:cart-page")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def checkout_page(request):
+    product_id = request.GET.get("product_id") or request.POST.get("product_id")
+    quantity = request.GET.get("quantity", "1") if request.method == "GET" else request.POST.get("quantity", "1")
+    selected_items = None
+    buy_now_product = None
+    if product_id:
+        try:
+            product_id = int(product_id)
+            quantity = int(quantity)
+        except (TypeError, ValueError):
+            messages.error(request, "Choose a valid product and quantity.")
+            return redirect("products:shop")
+        if quantity < 1:
+            messages.error(request, "Quantity must be at least one.")
+            return redirect("products:shop_detail", product_id=product_id)
+        try:
+            buy_now_product = Product.objects.get(pk=product_id, is_active=True)
+        except Product.DoesNotExist:
+            messages.error(request, "This product is no longer available.")
+            return redirect("products:shop")
+        selected_items = [{"product_id": product_id, "quantity": quantity}]
+
+    if request.method == "POST":
+        try:
+            address_id = int(request.POST.get("address_id", ""))
+        except (TypeError, ValueError):
+            messages.error(request, "Choose a delivery address.")
+        else:
+            try:
+                order = create_order(
+                    request.user,
+                    address_id,
+                    voucher_code=request.POST.get("voucher_code") or None,
+                    selected_items=selected_items,
+                )
+            except ValidationError as exc:
+                messages.error(request, "; ".join(exc.messages))
+            else:
+                return redirect("orders:purchase", order_id=order.pk)
+
+    addresses = DeliveryAddress.objects.filter(user=request.user)
+    if not addresses.exists():
+        messages.info(request, "Add a delivery address before checking out.")
+    vouchers = UserVoucher.objects.filter(
+        user=request.user,
+        status=UserVoucher.STATUS_AVAILABLE,
+        voucher__is_active=True,
+        voucher__expiry_date__gte=timezone.localdate(),
+    ).select_related("voucher")
+    return render(
+        request,
+        "orders/checkout.html",
+        {
+            "addresses": addresses,
+            "vouchers": vouchers,
+            "buy_now_product": buy_now_product,
+            "quantity": quantity,
+        },
+    )
+
+
+@login_required
+@require_http_methods(["GET"])
+def order_history_page(request):
+    orders = (
+        Order.objects.filter(user=request.user)
+        .select_related("payment")
+        .prefetch_related("items", "receipt")
+    )
+    return render(request, "orders/order_history.html", {"orders": orders})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def purchase_page(request, order_id):
+    order = get_object_or_404(
+        Order.objects.select_related("payment", "address").prefetch_related(
+            "items", "receipt"
+        ),
+        pk=order_id,
+        user=request.user,
+    )
+    if request.method == "POST":
+        if order.status != Order.STATUS_PENDING:
+            messages.error(request, "This order is no longer awaiting payment.")
+        else:
+            try:
+                order = simulate_payment(request.user, order.pk, succeeded=True)
+            except ValidationError as exc:
+                messages.error(request, "; ".join(exc.messages))
+            else:
+                messages.success(request, "Payment completed successfully.")
+        return redirect("orders:purchase", order_id=order.pk)
+    return render(request, "orders/purchase.html", {"order": order})
+
+
+@login_required
+@require_POST
+def cancel_order_page(request, order_id):
+    try:
+        cancel_order(request.user, order_id)
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    else:
+        messages.success(request, "Your order has been cancelled.")
+    return redirect("orders:purchase", order_id=order_id)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def address_book(request):
+    if request.method == "POST":
+        address_id = request.POST.get("address_id")
+        fields = (
+            "recipient_name",
+            "phone",
+            "address_line",
+            "city",
+            "state",
+            "postcode",
+        )
+        values = {field: request.POST.get(field, "").strip() for field in fields}
+        if any(not value for value in values.values()):
+            messages.error(request, "Complete all required delivery address fields.")
+        else:
+            country = request.POST.get("country", "Malaysia").strip() or "Malaysia"
+            is_default = request.POST.get("is_default") == "on"
+            if address_id:
+                address = get_object_or_404(
+                    DeliveryAddress, pk=address_id, user=request.user
+                )
+                address_fields = {**values, "country": country, "is_default": is_default}
+                if is_default:
+                    DeliveryAddress.objects.filter(user=request.user).exclude(
+                        pk=address.pk
+                    ).update(is_default=False)
+                for field, value in address_fields.items():
+                    setattr(address, field, value)
+                address.save()
+                messages.success(request, "Delivery address updated.")
+            else:
+                has_addresses = DeliveryAddress.objects.filter(user=request.user).exists()
+                if is_default:
+                    DeliveryAddress.objects.filter(user=request.user).update(
+                        is_default=False
+                    )
+                DeliveryAddress.objects.create(
+                    user=request.user,
+                    **values,
+                    country=country,
+                    is_default=is_default or not has_addresses,
+                )
+                messages.success(request, "Delivery address saved.")
+            return redirect("orders:address-book")
+    addresses = DeliveryAddress.objects.filter(user=request.user)
+    return render(request, "orders/address_book.html", {"addresses": addresses})
+
+
+@login_required
+@require_POST
+def delete_address_page(request, address_id):
+    address = get_object_or_404(DeliveryAddress, pk=address_id, user=request.user)
+    was_default = address.is_default
+    address.delete()
+    if was_default:
+        replacement = DeliveryAddress.objects.filter(user=request.user).first()
+        if replacement:
+            replacement.is_default = True
+            replacement.save(update_fields=["is_default"])
+    messages.success(request, "Delivery address deleted.")
+    return redirect("orders:address-book")
 
 
 @login_required

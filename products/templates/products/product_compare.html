@@ -1,0 +1,28 @@
+{% extends "core/base.html" %}
+{% block title %}Compare Products | TECHSTORE{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero">
+  <div class="eyebrow">SMART PRODUCT COMPARISON</div>
+  <h1>Choose with <em>confidence.</em></h1>
+  <p>Compare specifications, customer ratings and prices side by side.</p>
+</section>
+<section class="section-block">
+  <p><strong>Smart pick: {{ smart_pick.name }}</strong> — balances approved customer rating (60%) and price competitiveness (40%).</p>
+  <p>Lowest price: {{ lowest_price.name }} · Highest rated: {{ highest_rated.name }}</p>
+  <div class="shop-results">
+    <table>
+      <thead><tr><th>Specification</th>{% for product in products %}<th>{{ product.name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        <tr><th>Price</th>{% for product in products %}<td>RM {{ product.price|floatformat:2 }}</td>{% endfor %}</tr>
+        <tr><th>Brand</th>{% for product in products %}<td>{{ product.brand.name }}</td>{% endfor %}</tr>
+        <tr><th>Category</th>{% for product in products %}<td>{{ product.category.name }}</td>{% endfor %}</tr>
+        <tr><th>Availability</th>{% for product in products %}<td>{% if product.stock_quantity %}In stock ({{ product.stock_quantity }}){% else %}Out of stock{% endif %}</td>{% endfor %}</tr>
+        <tr><th>Warranty</th>{% for product in products %}<td>{{ product.warranty_months }} months</td>{% endfor %}</tr>
+        <tr><th>Average rating</th>{% for product in products %}<td>{{ product.approved_average|default:"Not rated"|floatformat:1 }}</td>{% endfor %}</tr>
+        {% for row in specification_differences %}<tr><th>{{ row.name }}</th>{% for value in row.values %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p><a class="text-link" href="{% url 'products:shop' %}">← Back to shop</a></p>
+</section>
+{% endblock %}

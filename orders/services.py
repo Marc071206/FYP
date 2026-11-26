@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from accounts.models import Voucher
+from accounts.models import UserVoucher, Voucher
 from products.models import InventoryAlert, Product
 
 from .models import (
@@ -24,13 +24,21 @@ def _validate_voucher(user, code):
     if not code:
         return None
     try:
-        voucher = Voucher.objects.select_for_update().get(code=code)
+        voucher = Voucher.objects.get(code=code)
     except Voucher.DoesNotExist as exc:
         raise ValidationError({"voucher": "Voucher not found."}) from exc
-    if voucher.status != "available" or voucher.expiry_date < timezone.localdate():
+    if not voucher.is_active or voucher.expiry_date < timezone.localdate():
         raise ValidationError({"voucher": "Voucher is unavailable or expired."})
-    if voucher.owner_id and voucher.owner_id != user.pk:
-        raise ValidationError({"voucher": "This voucher belongs to another account."})
+    try:
+        UserVoucher.objects.select_for_update().get(
+            user=user,
+            voucher=voucher,
+            status=UserVoucher.STATUS_AVAILABLE,
+        )
+    except UserVoucher.DoesNotExist as exc:
+        raise ValidationError(
+            {"voucher": "This voucher is not available in your account."}
+        ) from exc
     if voucher.discount_amount <= 0:
         raise ValidationError({"voucher": "Voucher discount must be greater than zero."})
     return voucher
@@ -58,7 +66,13 @@ def create_order(user, address_id, voucher_code=None, selected_items=None):
                 raise ValidationError({"items": "Each item must contain product_id and quantity."})
             product_id = item.get("product_id")
             quantity = item.get("quantity")
-            if not isinstance(product_id, int) or not isinstance(quantity, int) or quantity < 1:
+            if (
+                isinstance(product_id, bool)
+                or not isinstance(product_id, int)
+                or isinstance(quantity, bool)
+                or not isinstance(quantity, int)
+                or quantity < 1
+            ):
                 raise ValidationError({"items": "Product IDs and positive quantities are required."})
             try:
                 product = Product.objects.get(pk=product_id, is_active=True)
@@ -183,12 +197,20 @@ def simulate_payment(user, order_id, succeeded):
     order.points_awarded = int(order.total)
     order.save(update_fields=["status", "points_awarded", "updated_at"])
     if voucher:
-        voucher.status = "used"
-        voucher.save(update_fields=["status"])
+        redemption = UserVoucher.objects.select_for_update().get(
+            user=user,
+            voucher=voucher,
+            status=UserVoucher.STATUS_AVAILABLE,
+        )
+        redemption.status = UserVoucher.STATUS_USED
+        redemption.used_at = timezone.now()
+        redemption.save(update_fields=["status", "used_at"])
 
-    user.points = F("points") + order.points_awarded
-    user.total_spending = F("total_spending") + order.total
-    user.save(update_fields=["points", "total_spending"])
+    locked_user = get_user_model().objects.select_for_update().get(pk=user.pk)
+    locked_user.points += order.points_awarded
+    locked_user.total_spending += order.total
+    locked_user.save(update_fields=["points", "total_spending"])
+    locked_user.update_membership_level()
     for item in locked_items:
         cart_item = CartItem.objects.select_for_update().filter(
             user=user,
@@ -241,7 +263,17 @@ def cancel_order(user, order_id):
         payment.status = PaymentRecord.STATUS_REFUNDED
         payment.save(update_fields=["status", "updated_at"])
         if order.voucher_id:
-            Voucher.objects.filter(pk=order.voucher_id, status="used").update(status="available")
+            UserVoucher.objects.filter(
+                user=order.user,
+                voucher_id=order.voucher_id,
+                status=UserVoucher.STATUS_USED,
+            ).update(status=UserVoucher.STATUS_AVAILABLE, used_at=None)
+        locked_user.update_membership_level()
+    else:
+        PaymentRecord.objects.filter(order=order).update(
+            status=PaymentRecord.STATUS_FAILED,
+            updated_at=timezone.now(),
+        )
 
     order.status = Order.STATUS_CANCELLED
     order.save(update_fields=["status", "updated_at"])

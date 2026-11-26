@@ -163,9 +163,11 @@ class UserVoucher(models.Model):
     Created when a customer redeems a voucher.
     """
 
+    STATUS_AVAILABLE = "available"
+    STATUS_USED = "used"
     STATUS_CHOICES = [
-        ("available", "Available"),
-        ("used", "Used"),
+        (STATUS_AVAILABLE, "Available"),
+        (STATUS_USED, "Used"),
     ]
 
     user = models.ForeignKey(
@@ -183,7 +185,7 @@ class UserVoucher(models.Model):
     status = models.CharField(
         max_length=10,
         choices=STATUS_CHOICES,
-        default="available"
+        default=STATUS_AVAILABLE
     )
 
     redeemed_at = models.DateTimeField(auto_now_add=True)

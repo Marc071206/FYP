@@ -19,14 +19,19 @@
     </form>
   </aside>
   <div class="shop-results"><div class="results-heading"><span>{{ products|length }} product{{ products|length|pluralize }} found</span><span>Thoughtfully selected technology</span></div>
+    {% if filter_error %}<p role="alert">{{ filter_error }}</p>{% endif %}
     {% if products %}
+    <form method="get" action="{% url 'products:compare' %}">
     <div class="product-grid shop-product-grid">{% for product in products %}
       <article class="product-card">
         <a class="product-image-wrap" href="{% url 'products:shop_detail' product.id %}">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<div class="product-image-placeholder"><span>{{ product.category.name|upper }}</span><b>{{ product.brand.name }}</b></div>{% endif %}<span class="product-image-action">View details ↗</span></a>
         <div class="product-meta"><span>{{ product.brand.name }}</span><span>{{ product.category.name }}</span></div><h3><a href="{% url 'products:shop_detail' product.id %}">{{ product.name }}</a></h3>
         <div class="product-card-bottom"><strong>RM {{ product.price|floatformat:2 }}</strong><a href="{% url 'products:shop_detail' product.id %}">↗</a></div>
+        <label><input type="checkbox" name="ids" value="{{ product.id }}"> Compare</label>
       </article>
     {% endfor %}</div>
+    <button class="button button-dark" type="submit">Compare selected (2–4)</button>
+    </form>
     {% else %}<div class="empty-products">No products match your filters. Try changing your search or clearing the filters.</div>{% endif %}
   </div>
 </section>

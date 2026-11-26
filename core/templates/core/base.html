@@ -21,6 +21,8 @@
       <a href="{% url 'products:shop' %}">Shop</a>
       <a href="{% url 'pcbuilder:my_builds' %}">PC Builder</a>
       {% if request.user.is_authenticated %}
+        <a href="{% url 'orders:cart-page' %}">Cart</a>
+        <a href="{% url 'orders:history' %}">Orders</a>
         <a href="{% url 'dashboard' %}">My Account</a>
       {% else %}
         <a href="{% url 'login' %}">Sign in</a>
@@ -33,7 +35,10 @@
       {% endif %}
     </div>
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  <main>
+    {% if messages %}<div class="section-block" role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
   <footer class="footer">
     <div class="footer-main">
       <div class="footer-brand">
@@ -41,7 +46,7 @@
         <p>Thoughtfully selected technology for work, play and everything in between.</p>
       </div>
       <div><h4>Explore</h4><a href="{% url 'products:shop' %}">Shop all</a><a href="{% url 'pcbuilder:my_builds' %}">PC Builder</a></div>
-      <div><h4>Your account</h4><a href="{% url 'dashboard' %}">Dashboard</a><a href="{% url 'profile' %}">Profile</a></div>
+      <div><h4>Your account</h4><a href="{% url 'dashboard' %}">Dashboard</a><a href="{% url 'profile' %}">Profile</a><a href="{% url 'orders:address-book' %}">Delivery addresses</a></div>
       <div><h4>Support</h4><a href="{% url 'home' %}#membership">Membership</a><a href="{% url 'home' %}#top">Back to top ↑</a></div>
     </div>
     <div class="footer-bottom"><span>© {% now "Y" %} TECHSTORE. All rights reserved.</span><span>Technology, thoughtfully chosen.</span></div>

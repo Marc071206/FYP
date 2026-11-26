@@ -68,6 +68,50 @@ class ProductFeatureTests(TestCase):
         self.assertEqual(len(response.json()["products"]), 1)
         self.assertEqual(response.json()["products"][0]["id"], self.product.pk)
 
+    def test_shop_page_supplies_filter_context_and_renders(self):
+        response = self.client.get("/products/?q=Example&category=GPU&max_price=100")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.product.name)
+        self.assertContains(response, "All categories")
+
+    def test_product_detail_page_renders_review_and_purchase_controls(self):
+        response = self.client.get(f"/products/{self.product.pk}/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Add to cart")
+        self.assertContains(response, "Buy now")
+        self.assertContains(response, "No approved reviews yet")
+
+    def test_browser_review_requires_moderation(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            f"/products/{self.product.pk}/reviews/",
+            {"rating": "5", "title": "Great", "comment": "Works well"},
+        )
+
+        self.assertRedirects(response, f"/products/{self.product.pk}/")
+        review = Review.objects.get(product=self.product, user=self.user)
+        self.assertFalse(review.is_approved)
+
+    def test_comparison_page_renders_smart_pick(self):
+        other = Product.objects.create(
+            name="Other GPU",
+            brand=self.brand,
+            category=self.category,
+            price=Decimal("80.00"),
+            stock_quantity=4,
+        )
+
+        response = self.client.get(
+            "/products/compare/",
+            {"ids": [self.product.pk, other.pk]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Smart pick:")
+        self.assertContains(response, "Example GPU")
+
     def test_smart_comparison_returns_a_pick_and_spec_differences(self):
         other = Product.objects.create(
             name="Other GPU",

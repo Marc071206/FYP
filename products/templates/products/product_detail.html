@@ -3,12 +3,42 @@
 {% block content %}
 <div class="breadcrumb"><a href="{% url 'home' %}">Home</a><span>/</span><a href="{% url 'products:shop' %}">Shop</a><span>/</span><span>{{ product.name }}</span></div>
 <section class="detail-layout">
-  <div class="detail-image">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<div class="product-image-placeholder detail-placeholder"><span>{{ product.category.name|upper }}</span><b>{{ product.brand.name }}</b></div>{% endif %}</div>
+  <div class="detail-image">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<div class="product-image-placeholder detail-placeholder"><span>{{ product.category.name|upper }}</span><b>{{ product.brand.name }}</b></div>{% endif %}
+    {% for item in product.images.all %}<img src="{{ item.image.url }}" alt="{{ item.alt_text|default:product.name }}">{% endfor %}
+  </div>
   <div class="detail-info"><div class="eyebrow">{{ product.brand.name }} / {{ product.category.name }}</div><h1>{{ product.name }}</h1><div class="detail-price">RM {{ product.price|floatformat:2 }}</div><p class="detail-description">{{ product.description|default:"A thoughtfully selected product, ready to become part of your setup." }}</p>
+    <p>{% if average_rating %}{{ average_rating|floatformat:1 }} / 5 · {{ review_count }} approved review{{ review_count|pluralize }}{% else %}No approved reviews yet{% endif %}</p>
     <div class="detail-facts"><div><span>Warranty</span><b>{{ product.warranty_months }} months</b></div><div><span>Availability</span><b>{% if product.stock_quantity > 0 %}In stock{% else %}Currently unavailable{% endif %}</b></div></div>
+    {% if product.stock_quantity > 0 %}
+    <form method="post" action="{% url 'orders:cart-add' %}">
+      {% csrf_token %}<input type="hidden" name="product_id" value="{{ product.id }}">
+      <label for="cart-quantity">Quantity</label><input id="cart-quantity" type="number" name="quantity" min="1" max="{{ product.stock_quantity }}" value="1">
+      <button class="button button-dark" type="submit">Add to cart</button>
+    </form>
+    <form method="get" action="{% url 'orders:checkout-page' %}">
+      <input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="quantity" value="1">
+      <button class="button button-dark" type="submit">Buy now</button>
+    </form>
+    {% endif %}
     <div class="detail-actions"><a class="button button-dark" href="{% url 'pcbuilder:my_builds' %}">Explore PC Builder <span>↗</span></a><a class="text-link" href="{% url 'products:shop' %}">Continue shopping →</a></div>
     {% if product.specifications %}<div class="specification-block"><h3>Specifications</h3>{% for key, value in product.specifications.items %}<div class="spec-row"><span>{{ key }}</span><b>{{ value }}</b></div>{% endfor %}</div>{% endif %}
   </div>
+</section>
+<section class="section-block">
+  <div class="section-heading"><div><div class="eyebrow">CUSTOMER FEEDBACK</div><h2>Product reviews<span>.</span></h2></div></div>
+  {% for review in reviews %}
+    <article class="feature-card"><strong>{{ review.rating }}/5 · {{ review.title|default:"Review" }}</strong><p>{{ review.comment }}</p><small>{{ review.user.username }} · {{ review.created_at|date:"N j, Y" }}</small></article>
+  {% empty %}<p>No approved reviews yet.</p>{% endfor %}
+  {% if request.user.is_authenticated %}
+    <form method="post" action="{% url 'products:submit-review' product.id %}">
+      {% csrf_token %}<h3>{% if user_review %}Update your review{% else %}Write a review{% endif %}</h3>
+      <label for="review-rating">Rating</label><select id="review-rating" name="rating" required>{% for value in "12345" %}<option value="{{ value }}" {% if user_review.rating|stringformat:"s" == value %}selected{% endif %}>{{ value }} / 5</option>{% endfor %}</select>
+      <label for="review-title">Title</label><input id="review-title" name="title" maxlength="150" value="{{ user_review.title }}">
+      <label for="review-comment">Review</label><textarea id="review-comment" name="comment" rows="4">{{ user_review.comment }}</textarea>
+      <button class="button button-dark" type="submit">Submit for moderation</button>
+    </form>
+    {% if user_review %}<form method="post" action="{% url 'products:submit-review' product.id %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit">Delete my review</button></form>{% endif %}
+  {% else %}<p><a href="{% url 'login' %}?next={{ request.path }}">Sign in</a> to review this product.</p>{% endif %}
 </section>
 {% if related_products %}<section class="section-block related-section"><div class="section-heading"><div><div class="eyebrow">YOU MAY ALSO LIKE</div><h2>More to explore<span>.</span></h2></div><a class="text-link" href="{% url 'products:shop' %}">View all <span>→</span></a></div><div class="product-grid">{% for item in related_products %}<article class="product-card"><a class="product-image-wrap" href="{% url 'products:shop_detail' item.id %}">{% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }}">{% else %}<div class="product-image-placeholder"><span>{{ item.category.name|upper }}</span><b>{{ item.brand.name }}</b></div>{% endif %}</a><div class="product-meta"><span>{{ item.brand.name }}</span><span>{{ item.category.name }}</span></div><h3><a href="{% url 'products:shop_detail' item.id %}">{{ item.name }}</a></h3><div class="product-card-bottom"><strong>RM {{ item.price|floatformat:2 }}</strong><a href="{% url 'products:shop_detail' item.id %}">↗</a></div></article>{% endfor %}</div></section>{% endif %}
 {% endblock %}

@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django import forms
 
 from .models import CartItem, DeliveryAddress, Order, OrderItem, PaymentRecord, Receipt
 
@@ -10,8 +11,29 @@ class OrderItemInline(admin.TabularInline):
     can_delete = False
 
 
+class OrderAdminForm(forms.ModelForm):
+    class Meta:
+        model = Order
+        fields = "__all__"
+
+    def clean_status(self):
+        status = self.cleaned_data["status"]
+        allowed_next = {
+            Order.STATUS_PAID: Order.STATUS_PROCESSING,
+            Order.STATUS_PROCESSING: Order.STATUS_SHIPPED,
+            Order.STATUS_SHIPPED: Order.STATUS_DELIVERED,
+        }
+        if self.instance.pk and status != self.instance.status:
+            if allowed_next.get(self.instance.status) != status:
+                raise forms.ValidationError(
+                    f"Cannot change order status from {self.instance.status} to {status}."
+                )
+        return status
+
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
+    form = OrderAdminForm
     list_display = ("id", "user", "status", "total", "created_at")
     list_filter = ("status", "created_at")
     search_fields = ("id", "user__username")
@@ -19,7 +41,6 @@ class OrderAdmin(admin.ModelAdmin):
         "user",
         "address",
         "voucher",
-        "status",
         "subtotal",
         "discount_amount",
         "total",
