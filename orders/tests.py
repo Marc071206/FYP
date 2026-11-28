@@ -1,9 +1,12 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.utils import timezone
 
+from accounts.models import UserVoucher, Voucher
 from products.models import Brand, Category, Product
 
 from .models import CartItem, DeliveryAddress, Order, PaymentRecord, Receipt
@@ -74,6 +77,7 @@ class OrderPaymentFlowTests(TestCase):
         order = create_order(self.user, self.address.pk)
         simulate_payment(self.user, order.pk, succeeded=True)
         cancel_order(self.user, order.pk)
+        cancel_order(self.user, order.pk)
 
         self.product.refresh_from_db()
         self.user.refresh_from_db()
@@ -95,6 +99,201 @@ class OrderPaymentFlowTests(TestCase):
         cancel_order(self.user, order.pk)
         alert.refresh_from_db()
         self.assertIsNotNone(alert.resolved_at)
+
+    def test_redeemed_voucher_is_consumed_only_after_payment(self):
+        voucher = Voucher.objects.create(
+            code="SAVE50",
+            discount_amount=Decimal("50.00"),
+            expiry_date=timezone.localdate() + timedelta(days=10),
+        )
+        redemption = UserVoucher.objects.create(user=self.user, voucher=voucher)
+
+        order = create_order(self.user, self.address.pk, voucher_code=voucher.code)
+
+        redemption.refresh_from_db()
+        self.assertEqual(order.discount_amount, Decimal("50.00"))
+        self.assertEqual(redemption.status, UserVoucher.STATUS_AVAILABLE)
+
+        simulate_payment(self.user, order.pk, succeeded=True)
+
+        redemption.refresh_from_db()
+        self.assertEqual(redemption.status, UserVoucher.STATUS_USED)
+        self.assertIsNotNone(redemption.used_at)
+
+    def test_paid_order_cancellation_restores_voucher_redemption(self):
+        voucher = Voucher.objects.create(
+            code="RESTORE50",
+            discount_amount=Decimal("50.00"),
+            expiry_date=timezone.localdate() + timedelta(days=10),
+        )
+        redemption = UserVoucher.objects.create(user=self.user, voucher=voucher)
+        order = create_order(self.user, self.address.pk, voucher_code=voucher.code)
+        simulate_payment(self.user, order.pk, succeeded=True)
+
+        cancel_order(self.user, order.pk)
+
+        redemption.refresh_from_db()
+        self.assertEqual(redemption.status, UserVoucher.STATUS_AVAILABLE)
+        self.assertIsNone(redemption.used_at)
+
+    def test_unredeemed_voucher_cannot_be_applied_to_an_order(self):
+        voucher = Voucher.objects.create(
+            code="NOTMINE",
+            discount_amount=Decimal("50.00"),
+            expiry_date=timezone.localdate() + timedelta(days=10),
+        )
+
+        with self.assertRaises(ValidationError):
+            create_order(self.user, self.address.pk, voucher_code=voucher.code)
+
+    def test_voucher_is_revalidated_at_payment(self):
+        voucher = Voucher.objects.create(
+            code="RECHECK",
+            discount_amount=Decimal("25.00"),
+            expiry_date=timezone.localdate() + timedelta(days=10),
+        )
+        redemption = UserVoucher.objects.create(user=self.user, voucher=voucher)
+        order = create_order(self.user, self.address.pk, voucher_code=voucher.code)
+        redemption.status = UserVoucher.STATUS_USED
+        redemption.save(update_fields=["status"])
+
+        with self.assertRaises(ValidationError):
+            simulate_payment(self.user, order.pk, succeeded=True)
+
+        self.product.refresh_from_db()
+        order.refresh_from_db()
+        self.assertEqual(self.product.stock_quantity, 8)
+        self.assertEqual(order.status, Order.STATUS_PENDING)
+
+    def test_pending_order_cancellation_closes_payment_record(self):
+        order = create_order(self.user, self.address.pk)
+
+        cancel_order(self.user, order.pk)
+
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.STATUS_CANCELLED)
+        self.assertEqual(order.payment.status, PaymentRecord.STATUS_FAILED)
+
+    def test_web_cart_and_checkout_payment_flow(self):
+        self.client.force_login(self.user)
+        add_response = self.client.post(
+            "/orders/bag/add/",
+            {"product_id": self.product.pk, "quantity": 1},
+        )
+        self.assertRedirects(add_response, "/orders/bag/")
+        self.assertContains(self.client.get("/orders/bag/"), self.product.name)
+
+        checkout_response = self.client.post(
+            "/orders/checkout-page/",
+            {"address_id": self.address.pk},
+        )
+        self.assertEqual(checkout_response.status_code, 302)
+        order = Order.objects.get(user=self.user)
+        self.assertRedirects(checkout_response, f"/orders/purchase/{order.pk}/")
+
+        payment_response = self.client.post(f"/orders/purchase/{order.pk}/")
+        self.assertRedirects(payment_response, f"/orders/purchase/{order.pk}/")
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.STATUS_PAID)
+        self.assertTrue(Receipt.objects.filter(order=order).exists())
+        receipt_response = self.client.get(f"/orders/purchase/{order.pk}/receipt/")
+        self.assertEqual(receipt_response.status_code, 200)
+        self.assertContains(receipt_response, order.receipt.receipt_number)
+
+    def test_web_checkout_uses_only_selected_cart_items(self):
+        other_product = Product.objects.create(
+            name="Second Example CPU",
+            brand=self.product.brand,
+            category=self.product.category,
+            price=Decimal("100.00"),
+            stock_quantity=4,
+        )
+        other_item = CartItem.objects.create(
+            user=self.user, product=other_product, quantity=1
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            "/orders/checkout-page/",
+            {
+                "address_id": self.address.pk,
+                "item_id": str(other_item.pk),
+            },
+        )
+
+        order = Order.objects.get(user=self.user)
+        self.assertRedirects(response, f"/orders/purchase/{order.pk}/")
+        self.assertEqual(order.items.count(), 1)
+        self.assertEqual(order.items.get().product_id, other_product.pk)
+
+    def test_web_voucher_application_and_simulated_payment_method(self):
+        voucher = Voucher.objects.create(
+            code="CART25",
+            discount_amount=Decimal("25.00"),
+            expiry_date=timezone.localdate() + timedelta(days=10),
+        )
+        redemption = UserVoucher.objects.create(user=self.user, voucher=voucher)
+        self.client.force_login(self.user)
+
+        apply_response = self.client.post(
+            "/orders/bag/voucher/", {"voucher_code": voucher.code}
+        )
+        self.assertRedirects(apply_response, "/orders/bag/")
+        self.assertEqual(self.client.session["cart_voucher_code"], voucher.code)
+        checkout_response = self.client.post(
+            "/orders/checkout-page/", {"address_id": self.address.pk}
+        )
+
+        order = Order.objects.get(user=self.user)
+        self.assertRedirects(checkout_response, f"/orders/purchase/{order.pk}/")
+        self.assertEqual(order.discount_amount, Decimal("25.00"))
+        payment_response = self.client.post(
+            f"/orders/purchase/{order.pk}/", {"payment_method": "online_banking"}
+        )
+        self.assertRedirects(payment_response, f"/orders/purchase/{order.pk}/")
+
+        order.refresh_from_db()
+        redemption.refresh_from_db()
+        self.assertEqual(order.payment.provider, "simulated-online-banking")
+        self.assertEqual(redemption.status, UserVoucher.STATUS_USED)
+
+    def test_web_buy_now_uses_the_selected_product_only(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            "/orders/checkout-page/",
+            {
+                "product_id": self.product.pk,
+                "quantity": 1,
+                "address_id": self.address.pk,
+            },
+        )
+
+        order = Order.objects.get(user=self.user)
+        self.assertRedirects(response, f"/orders/purchase/{order.pk}/")
+        self.assertEqual(order.items.count(), 1)
+        self.assertEqual(order.items.get().quantity, 1)
+
+    def test_web_address_book_creates_and_deletes_user_address(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            "/orders/address-book/",
+            {
+                "recipient_name": "Second address",
+                "phone": "0123456789",
+                "address_line": "2 Example Street",
+                "city": "Kuala Lumpur",
+                "state": "Wilayah Persekutuan",
+                "postcode": "50000",
+                "country": "Malaysia",
+            },
+        )
+        self.assertRedirects(response, "/orders/address-book/")
+        address = DeliveryAddress.objects.get(recipient_name="Second address")
+
+        response = self.client.post(f"/orders/address-book/{address.pk}/delete/")
+
+        self.assertRedirects(response, "/orders/address-book/")
+        self.assertFalse(DeliveryAddress.objects.filter(pk=address.pk).exists())
 
     def test_paid_order_keeps_address_snapshot_when_address_is_deleted(self):
         order = create_order(self.user, self.address.pk)

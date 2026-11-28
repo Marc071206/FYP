@@ -1,0 +1,42 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Compare Products | TECHSTORE{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero">
+  <div class="eyebrow">SMART PRODUCT COMPARISON</div>
+  <h1>Choose with <em>confidence.</em></h1>
+  <p>Compare specifications, customer ratings, warranty and prices side by side.</p>
+</section>
+<section class="section-block">
+  <div class="promo-strip"><div><h2>Smart pick: {{ smart_pick.name }}</h2><p>A balanced recommendation based on customer ratings and price competitiveness.</p></div><a class="button secondary" href="{% url 'products:shop' %}">Back to shop</a></div>
+  <div class="compare-table-wrap">
+    <table class="compare-table">
+      <thead>
+        <tr><th>Compare</th>
+          {% for product in products %}
+            <th>
+              {% if product.image %}<img class="compare-product-image" src="{{ product.image.url }}" alt="{{ product.name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img class="compare-product-image" src="{% static 'img/product-placeholder.svg' %}" alt="{{ product.name }}">{% endif %}
+              <p><a href="{% url 'products:shop_detail' product.id %}">{{ product.name }}</a></p>
+              <button class="button secondary" type="button" data-compare-id="{{ product.id }}" data-compare-name="{{ product.name }}">Add to tray</button>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th>Price</th>{% for product in products %}<td class="{% if product.is_lowest_price %}best-value{% endif %}">RM {{ product.price|floatformat:2 }}{% if product.is_lowest_price %}<small> · Lowest</small>{% endif %}</td>{% endfor %}</tr>
+        <tr><th>Rating</th>{% for product in products %}<td class="{% if product.is_highest_rated and product.approved_average %}best-value{% endif %}">{% if product.approved_average %}★ {{ product.approved_average|floatformat:1 }} / 5{% else %}Not rated{% endif %}{% if product.is_highest_rated and product.approved_average %}<small> · Highest</small>{% endif %}</td>{% endfor %}</tr>
+        <tr><th>Warranty</th>{% for product in products %}<td class="{% if product.is_longest_warranty %}best-value{% endif %}">{{ product.warranty_months }} months{% if product.is_longest_warranty %}<small> · Longest</small>{% endif %}</td>{% endfor %}</tr>
+        <tr><th>Brand</th>{% for product in products %}<td>{{ product.brand.name }}</td>{% endfor %}</tr>
+        <tr><th>Category</th>{% for product in products %}<td>{{ product.category.name }}</td>{% endfor %}</tr>
+        <tr><th>Availability</th>{% for product in products %}<td>{% if product.stock_quantity %}In stock ({{ product.stock_quantity }}){% else %}Out of stock{% endif %}</td>{% endfor %}</tr>
+        {% for row in specification_rows %}<tr><th>{{ row.name }}</th>{% for cell in row.values %}<td>{{ cell.value }}</td>{% endfor %}</tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<aside class="compare-tray" data-compare-tray aria-label="Product comparison">
+  <div><strong>Compare products</strong><div class="compare-tray-items" data-compare-items></div></div>
+  <div class="compare-tray-actions"><span data-compare-count>0/4</span><a class="button is-disabled" data-compare-link data-compare-base="{% url 'products:compare' %}" aria-disabled="true" tabindex="-1" href="{% url 'products:compare' %}">Compare now</a><button type="button" class="button secondary" data-compare-clear>Clear</button></div>
+</aside>
+<script src="{% static 'js/shop.js' %}" defer></script>
+{% endblock %}

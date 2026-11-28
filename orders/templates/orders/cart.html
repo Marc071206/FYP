@@ -1,0 +1,70 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Your Cart | TECHSTORE{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero">
+  <div class="eyebrow">YOUR SHOPPING CART</div>
+  <h1>Ready when <em>you are.</em></h1>
+  <p>Review your items and choose what you would like to check out.</p>
+</section>
+
+<section class="cart-page">
+  {% if items %}
+    <div class="cart-layout">
+      <div class="cart-panel">
+        <label class="cart-select-all"><input type="checkbox" data-cart-select-all checked> Select all items <span>({{ items|length }})</span></label>
+        <div class="cart-list">
+          {% for item in items %}
+            <article class="cart-row">
+              <input type="checkbox" form="checkout-form" name="item_id" value="{{ item.id }}" data-cart-select data-unit-price="{{ item.product.price }}" data-quantity="{{ item.quantity }}" checked aria-label="Select {{ item.product.name }}">
+              {% if item.product.image %}<img class="cart-row-image" src="{{ item.product.image.url }}" alt="{{ item.product.name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img class="cart-row-image" src="{% static 'img/product-placeholder.svg' %}" alt="{{ item.product.name }}">{% endif %}
+              <div>
+                <h3><a href="{% url 'products:shop_detail' item.product_id %}">{{ item.product.name }}</a></h3>
+                <p>{{ item.product.brand.name }} · RM {{ item.product.price|floatformat:2 }} each</p>
+                {% if item.product.stock_quantity == 0 %}<span class="stock-badge out">Out of stock</span>
+                {% elif item.quantity > item.product.stock_quantity %}<span class="stock-badge low">Stock changed · only {{ item.product.stock_quantity }} left</span>
+                {% elif item.product.is_low_stock %}<span class="stock-badge low">Low stock · {{ item.product.stock_quantity }} left</span>
+                {% else %}<span class="stock-badge available">{{ item.product.stock_quantity }} available</span>{% endif %}
+              </div>
+              <div class="cart-row-controls">
+                <form class="cart-quantity-form" method="post" action="{% url 'orders:cart-item-page' item.id %}">
+                  {% csrf_token %}
+                  {% if item.product.stock_quantity %}<label class="sr-only" for="quantity-{{ item.id }}">Quantity</label><input id="quantity-{{ item.id }}" type="number" name="quantity" min="1" max="{{ item.product.stock_quantity }}" value="{{ item.quantity }}" required><button class="button secondary" type="submit">Update</button>
+                  {% else %}<span>Qty {{ item.quantity }}</span><button class="button secondary" type="button" disabled>Update</button>{% endif %}
+                </form>
+                <form class="cart-remove-form" method="post" action="{% url 'orders:cart-item-page' item.id %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit">Remove</button></form>
+              </div>
+              <strong class="cart-line-total">RM {{ item.line_total|floatformat:2 }}</strong>
+            </article>
+          {% endfor %}
+        </div>
+      </div>
+
+      <aside class="cart-summary-panel">
+        <h2>Order summary</h2>
+        {% if stock_changed %}<p class="stock-warning">Some quantities exceed current stock. Update them before checkout.</p>{% endif %}
+        <div class="summary-row"><span>Cart subtotal</span><strong>RM {{ subtotal|floatformat:2 }}</strong></div>
+        <div class="summary-row"><span>Selected items</span><strong data-selected-total>RM {{ subtotal|floatformat:2 }}</strong></div>
+        {% if applied_voucher %}<div class="summary-row"><span>Estimated voucher discount</span><strong>− RM {{ voucher_discount|floatformat:2 }}</strong></div>{% endif %}
+        <div class="summary-row"><span>Shipping</span><strong>Complimentary</strong></div>
+        <div class="summary-row"><span>Voucher</span><strong>{% if applied_voucher %}{{ applied_voucher.voucher.code }}{% else %}Not applied{% endif %}</strong></div>
+        <div class="summary-row summary-total"><span>Estimated total</span><strong>RM {{ estimated_total|floatformat:2 }}</strong></div>
+        <form class="voucher-form" method="post" action="{% url 'orders:apply-cart-voucher' %}">
+          {% csrf_token %}<label class="sr-only" for="voucher-code">Voucher code</label>
+          <input id="voucher-code" name="voucher_code" value="{{ voucher_code }}" placeholder="Enter voucher code">
+          <button class="button secondary" type="submit">Apply</button>
+        </form>
+        <form id="checkout-form" method="post" action="{% url 'orders:checkout-page' %}" data-submit-loading>
+          {% csrf_token %}
+          <p class="summary-row">Choose items above; your voucher will be checked again at payment.</p>
+          <button class="button" type="submit" data-cart-checkout>Checkout selected</button>
+        </form>
+        <p class="ui-muted">Shipping is complimentary. Final totals and stock are confirmed at checkout.</p>
+      </aside>
+    </div>
+  {% else %}
+    <div class="empty-state"><h2>Your cart is waiting for something good</h2><p>Explore the collection and add your favourite tech.</p><a class="button" href="{% url 'products:shop' %}">Browse products</a></div>
+  {% endif %}
+</section>
+<script src="{% static 'js/shop.js' %}" defer></script>
+{% endblock %}

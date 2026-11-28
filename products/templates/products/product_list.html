@@ -1,33 +1,131 @@
 {% extends "core/base.html" %}
+{% load static %}
 {% block title %}Shop | TECHSTORE{% endblock %}
 {% block content %}
-<section class="page-hero compact-hero"><div class="eyebrow">THE TECH COLLECTION</div><h1>Find your next <em>favourite.</em></h1><p>Explore devices and components selected for performance, creativity and everyday use.</p></section>
-<section class="shop-layout">
-  <aside class="shop-sidebar">
-    <form method="get" class="filter-form">
-      <label class="filter-label" for="shop-search">Search products</label>
-      <input id="shop-search" type="search" name="q" value="{{ search_query }}" placeholder="Search by name or brand">
-      <label class="filter-label" for="category">Category</label>
-      <select id="category" name="category"><option value="">All categories</option>{% for item in categories %}<option value="{{ item.name }}" {% if selected_category == item.name %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
-      <label class="filter-label" for="brand">Brand</label>
-      <select id="brand" name="brand"><option value="">All brands</option>{% for item in brands %}<option value="{{ item.name }}" {% if selected_brand == item.name %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
-      <div class="filter-price"><div><label class="filter-label" for="min-price">Min price (RM)</label><input id="min-price" type="number" min="0" step="0.01" name="min_price" value="{{ min_price }}"></div><div><label class="filter-label" for="max-price">Max price (RM)</label><input id="max-price" type="number" min="0" step="0.01" name="max_price" value="{{ max_price }}"></div></div>
-      <label class="filter-label" for="sort">Sort by</label>
-      <select id="sort" name="sort"><option value="featured" {% if selected_sort == "featured" %}selected{% endif %}>Featured</option><option value="price_low" {% if selected_sort == "price_low" %}selected{% endif %}>Price: low to high</option><option value="price_high" {% if selected_sort == "price_high" %}selected{% endif %}>Price: high to low</option><option value="name" {% if selected_sort == "name" %}selected{% endif %}>Name</option></select>
-      <button class="button button-dark filter-submit" type="submit">Apply filters</button>
-      <a class="filter-reset" href="{% url 'products:shop' %}">Clear filters</a>
-    </form>
-  </aside>
-  <div class="shop-results"><div class="results-heading"><span>{{ products|length }} product{{ products|length|pluralize }} found</span><span>Thoughtfully selected technology</span></div>
-    {% if products %}
-    <div class="product-grid shop-product-grid">{% for product in products %}
-      <article class="product-card">
-        <a class="product-image-wrap" href="{% url 'products:shop_detail' product.id %}">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<div class="product-image-placeholder"><span>{{ product.category.name|upper }}</span><b>{{ product.brand.name }}</b></div>{% endif %}<span class="product-image-action">View details ↗</span></a>
-        <div class="product-meta"><span>{{ product.brand.name }}</span><span>{{ product.category.name }}</span></div><h3><a href="{% url 'products:shop_detail' product.id %}">{{ product.name }}</a></h3>
-        <div class="product-card-bottom"><strong>RM {{ product.price|floatformat:2 }}</strong><a href="{% url 'products:shop_detail' product.id %}">↗</a></div>
-      </article>
-    {% endfor %}</div>
-    {% else %}<div class="empty-products">No products match your filters. Try changing your search or clearing the filters.</div>{% endif %}
+<section class="page-hero compact-hero">
+  <div class="eyebrow">THE TECH COLLECTION</div>
+  <h1>Find your next <em>favourite.</em></h1>
+  <p>Explore trusted components and devices selected for performance, creativity and everyday use.</p>
+</section>
+
+<section class="section-block" aria-label="Shop categories">
+  <div class="section-heading"><div><div class="eyebrow">SHOP BY CATEGORY</div><h2>Explore the collection<span>.</span></h2></div></div>
+  <div class="category-strip">
+    {% for item in categories %}
+      <a class="category-tile" href="{% url 'products:shop' %}?category={{ item.name|urlencode }}">
+        <span class="category-icon" aria-hidden="true">{% if "laptop" in item.name|lower %}▣{% elif "graphics" in item.name|lower %}◈{% elif "processor" in item.name|lower %}▦{% elif "memory" in item.name|lower %}▤{% elif "storage" in item.name|lower %}▰{% else %}⌨{% endif %}</span>
+        <span>{{ item.name }}</span>
+      </a>
+    {% endfor %}
   </div>
 </section>
+
+<section class="shop-layout" aria-label="Products">
+  <aside class="shop-sidebar">
+    <form method="get" class="filter-form">
+      <h2>Refine your search</h2>
+      <label class="filter-label" for="shop-search">Search products</label>
+      <input id="shop-search" type="search" name="q" value="{{ search_query }}" placeholder="Name, brand or component">
+      <label class="filter-label" for="category">Category</label>
+      <select id="category" name="category">
+        <option value="">All categories</option>
+        {% for item in categories %}<option value="{{ item.name }}" {% if selected_category == item.name %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+      </select>
+      <label class="filter-label" for="brand">Brand</label>
+      <select id="brand" name="brand">
+        <option value="">All brands</option>
+        {% for item in brands %}<option value="{{ item.name }}" {% if selected_brand == item.name %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+      </select>
+      <div class="filter-price">
+        <div><label class="filter-label" for="min-price">Min (RM)</label><input id="min-price" type="number" min="0" step="0.01" name="min_price" value="{{ min_price }}" placeholder="0"></div>
+        <div><label class="filter-label" for="max-price">Max (RM)</label><input id="max-price" type="number" min="0" step="0.01" name="max_price" value="{{ max_price }}" placeholder="Any"></div>
+      </div>
+      <label class="filter-label" for="rating">Minimum rating</label>
+      <select id="rating" name="rating">
+        <option value="">Any rating</option>
+        {% for rating in "54321" %}<option value="{{ rating }}" {% if selected_rating == rating %}selected{% endif %}>{{ rating }} stars &amp; up</option>{% endfor %}
+      </select>
+      <label class="check-line"><input type="checkbox" name="in_stock" value="1" {% if in_stock %}checked{% endif %}> In stock only</label>
+      <button class="button filter-submit" type="submit">Apply filters</button>
+      <a class="filter-reset" href="{% url 'products:shop' %}">Clear all filters</a>
+    </form>
+  </aside>
+
+  <div class="shop-results">
+    <div class="results-heading">
+      <span><strong>{{ page_obj.paginator.count }}</strong> product{{ page_obj.paginator.count|pluralize }} found</span>
+      <span>Prices in Malaysian Ringgit</span>
+    </div>
+    {% if filter_error %}<p class="stock-warning" role="alert">{{ filter_error }}</p>{% endif %}
+    <form method="get" class="shop-toolbar">
+      <input type="hidden" name="q" value="{{ search_query }}">
+      <input type="hidden" name="category" value="{{ selected_category }}">
+      <input type="hidden" name="brand" value="{{ selected_brand }}">
+      <input type="hidden" name="min_price" value="{{ min_price }}">
+      <input type="hidden" name="max_price" value="{{ max_price }}">
+      <input type="hidden" name="rating" value="{{ selected_rating }}">
+      {% if in_stock %}<input type="hidden" name="in_stock" value="1">{% endif %}
+      <label for="sort">Sort products</label>
+      <select id="sort" name="sort">
+        <option value="relevance" {% if selected_sort == "relevance" or selected_sort == "featured" %}selected{% endif %}>Relevance</option>
+        <option value="newest" {% if selected_sort == "newest" %}selected{% endif %}>Newest</option>
+        <option value="price_low" {% if selected_sort == "price_low" %}selected{% endif %}>Price: low to high</option>
+        <option value="price_high" {% if selected_sort == "price_high" %}selected{% endif %}>Price: high to low</option>
+        <option value="top_rated" {% if selected_sort == "top_rated" %}selected{% endif %}>Top rated</option>
+        <option value="best_selling" {% if selected_sort == "best_selling" %}selected{% endif %}>Best selling</option>
+      </select>
+      <button type="submit" class="button secondary">Sort</button>
+    </form>
+
+    {% if products %}
+      <div class="product-grid shop-product-grid">
+        {% for product in products %}
+          <article class="product-card">
+            <a class="product-image-wrap" href="{% url 'products:shop_detail' product.id %}">
+              {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img src="{% static 'img/product-placeholder.svg' %}" alt="{{ product.name }}">{% endif %}
+              {% if product.discount_percent %}<span class="discount-badge image-discount">-{{ product.discount_percent }}%</span>{% endif %}
+              <span class="product-image-action">View details ↗</span>
+            </a>
+            <div class="product-card-content">
+              <div class="product-meta"><span>{{ product.brand.name }}</span><span>{{ product.category.name }}</span></div>
+              <h3><a href="{% url 'products:shop_detail' product.id %}">{{ product.name }}</a></h3>
+              <div class="product-price-row">
+                <strong class="product-price">RM {{ product.price|floatformat:2 }}</strong>
+                {% if product.discount_percent %}<span class="old-price">RM {{ product.previous_price_value|floatformat:2 }}</span>{% endif %}
+              </div>
+              <div class="product-rating"><strong>{% if product.average_rating_value %}★ {{ product.average_rating_value|floatformat:1 }}{% else %}☆ New{% endif %}</strong> · {{ product.approved_review_count }} review{{ product.approved_review_count|pluralize }}</div>
+              <div class="product-sold">{{ product.sold_count }} sold</div>
+              {% if product.stock_quantity == 0 %}<span class="stock-badge out">Out of stock</span>{% elif product.is_low_stock %}<span class="stock-badge low">Low stock · {{ product.stock_quantity }} left</span>{% else %}<span class="stock-badge available">In stock</span>{% endif %}
+              <div class="product-card-actions">
+                {% if product.stock_quantity %}
+                  <form method="post" action="{% url 'orders:cart-add' %}">
+                    {% csrf_token %}<input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="quantity" value="1">
+                    <button class="button" type="submit">Add to cart</button>
+                  </form>
+                {% else %}<button class="button" type="button" disabled>Out of stock</button>{% endif %}
+                <button class="icon-action" type="button" data-wishlist="{{ product.id }}" aria-label="Save {{ product.name }}" aria-pressed="false">♡</button>
+                <button class="icon-action" type="button" data-compare-id="{{ product.id }}" data-compare-name="{{ product.name }}" aria-label="Add {{ product.name }} to comparison">⇄</button>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="pagination" aria-label="Product pages">
+          {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}" aria-label="Previous page">‹</a>{% endif %}
+          <span class="current">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}" aria-label="Next page">›</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-products"><h2>No products match those filters</h2><p>Try adjusting your search or clearing the filters.</p><a class="button secondary" href="{% url 'products:shop' %}">Browse all products</a></div>
+    {% endif %}
+  </div>
+</section>
+
+<aside class="compare-tray" data-compare-tray aria-label="Product comparison">
+  <div><strong>Compare products</strong><div class="compare-tray-items" data-compare-items></div></div>
+  <div class="compare-tray-actions"><span data-compare-count>0/4</span><a class="button is-disabled" data-compare-link data-compare-base="{% url 'products:compare' %}" aria-disabled="true" tabindex="-1" href="{% url 'products:compare' %}">Compare now</a><button type="button" class="button secondary" data-compare-clear>Clear</button></div>
+</aside>
+<script src="{% static 'js/shop.js' %}" defer></script>
 {% endblock %}

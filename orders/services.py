@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from accounts.models import Voucher
+from accounts.models import UserVoucher, Voucher
 from products.models import InventoryAlert, Product
 
 from .models import (
@@ -20,17 +20,25 @@ from .models import (
 )
 
 
-def _validate_voucher(user, code):
+def validate_voucher(user, code):
     if not code:
         return None
     try:
-        voucher = Voucher.objects.select_for_update().get(code=code)
+        voucher = Voucher.objects.get(code=code)
     except Voucher.DoesNotExist as exc:
         raise ValidationError({"voucher": "Voucher not found."}) from exc
-    if voucher.status != "available" or voucher.expiry_date < timezone.localdate():
+    if not voucher.is_active or voucher.expiry_date < timezone.localdate():
         raise ValidationError({"voucher": "Voucher is unavailable or expired."})
-    if voucher.owner_id and voucher.owner_id != user.pk:
-        raise ValidationError({"voucher": "This voucher belongs to another account."})
+    try:
+        UserVoucher.objects.select_for_update().get(
+            user=user,
+            voucher=voucher,
+            status=UserVoucher.STATUS_AVAILABLE,
+        )
+    except UserVoucher.DoesNotExist as exc:
+        raise ValidationError(
+            {"voucher": "This voucher is not available in your account."}
+        ) from exc
     if voucher.discount_amount <= 0:
         raise ValidationError({"voucher": "Voucher discount must be greater than zero."})
     return voucher
@@ -43,7 +51,7 @@ def create_order(user, address_id, voucher_code=None, selected_items=None):
     except DeliveryAddress.DoesNotExist as exc:
         raise ValidationError({"address": "Choose one of your saved delivery addresses."}) from exc
 
-    voucher = _validate_voucher(user, voucher_code)
+    voucher = validate_voucher(user, voucher_code)
     if selected_items is None:
         cart_items = list(
             CartItem.objects.filter(user=user).select_related("product").order_by("id")
@@ -58,7 +66,13 @@ def create_order(user, address_id, voucher_code=None, selected_items=None):
                 raise ValidationError({"items": "Each item must contain product_id and quantity."})
             product_id = item.get("product_id")
             quantity = item.get("quantity")
-            if not isinstance(product_id, int) or not isinstance(quantity, int) or quantity < 1:
+            if (
+                isinstance(product_id, bool)
+                or not isinstance(product_id, int)
+                or isinstance(quantity, bool)
+                or not isinstance(quantity, int)
+                or quantity < 1
+            ):
                 raise ValidationError({"items": "Product IDs and positive quantities are required."})
             try:
                 product = Product.objects.get(pk=product_id, is_active=True)
@@ -69,15 +83,27 @@ def create_order(user, address_id, voucher_code=None, selected_items=None):
     if not requested:
         raise ValidationError({"cart": "Your cart is empty."})
 
-    consolidated = {}
+    requested_quantities = {}
     for product, quantity in requested:
         if not product.is_active:
             raise ValidationError({"items": f"{product.name} is unavailable."})
-        consolidated[product.pk] = (product, consolidated.get(product.pk, (None, 0))[1] + quantity)
+        requested_quantities[product.pk] = (
+            requested_quantities.get(product.pk, 0) + quantity
+        )
+
+    products = {
+        product.pk: product
+        for product in Product.objects.select_for_update()
+        .filter(pk__in=requested_quantities, is_active=True)
+        .order_by("pk")
+    }
+    if len(products) != len(requested_quantities):
+        raise ValidationError({"items": "One or more products are unavailable."})
 
     subtotal = Decimal("0.00")
     order_lines = []
-    for product, quantity in consolidated.values():
+    for product_id, quantity in requested_quantities.items():
+        product = products[product_id]
         if quantity > product.stock_quantity:
             raise ValidationError({"stock": f"Only {product.stock_quantity} of {product.name} are available."})
         line_total = product.price * quantity
@@ -136,7 +162,15 @@ def _update_inventory_alert(product):
 
 
 @transaction.atomic
-def simulate_payment(user, order_id, succeeded):
+def simulate_payment(user, order_id, succeeded, payment_method=None):
+    payment_providers = {
+        "card": "simulated-card",
+        "online_banking": "simulated-online-banking",
+        "e_wallet": "simulated-e-wallet",
+    }
+    if payment_method is not None and payment_method not in payment_providers:
+        raise ValidationError({"payment_method": "Choose a supported simulated payment method."})
+
     try:
         order = Order.objects.select_for_update().get(pk=order_id, user=user)
     except Order.DoesNotExist as exc:
@@ -168,7 +202,7 @@ def simulate_payment(user, order_id, succeeded):
 
     voucher = None
     if order.voucher_id:
-        voucher = _validate_voucher(user, order.voucher.code)
+        voucher = validate_voucher(user, order.voucher.code)
 
     for item in locked_items:
         product = products[item.product_id]
@@ -177,18 +211,30 @@ def simulate_payment(user, order_id, succeeded):
         _update_inventory_alert(product)
 
     payment.status = PaymentRecord.STATUS_SUCCEEDED
+    if payment_method:
+        payment.provider = payment_providers[payment_method]
     payment.transaction_id = f"SIM-{uuid4().hex}"
-    payment.save(update_fields=["status", "transaction_id", "updated_at"])
+    payment.save(
+        update_fields=["status", "provider", "transaction_id", "updated_at"]
+    )
     order.status = Order.STATUS_PAID
     order.points_awarded = int(order.total)
     order.save(update_fields=["status", "points_awarded", "updated_at"])
     if voucher:
-        voucher.status = "used"
-        voucher.save(update_fields=["status"])
+        redemption = UserVoucher.objects.select_for_update().get(
+            user=user,
+            voucher=voucher,
+            status=UserVoucher.STATUS_AVAILABLE,
+        )
+        redemption.status = UserVoucher.STATUS_USED
+        redemption.used_at = timezone.now()
+        redemption.save(update_fields=["status", "used_at"])
 
-    user.points = F("points") + order.points_awarded
-    user.total_spending = F("total_spending") + order.total
-    user.save(update_fields=["points", "total_spending"])
+    locked_user = get_user_model().objects.select_for_update().get(pk=user.pk)
+    locked_user.points += order.points_awarded
+    locked_user.total_spending += order.total
+    locked_user.save(update_fields=["points", "total_spending"])
+    locked_user.update_membership_level()
     for item in locked_items:
         cart_item = CartItem.objects.select_for_update().filter(
             user=user,
@@ -211,6 +257,8 @@ def cancel_order(user, order_id):
     except Order.DoesNotExist as exc:
         raise ValidationError({"order": "Order not found."}) from exc
 
+    if order.status == Order.STATUS_CANCELLED:
+        return order
     if order.status not in (Order.STATUS_PENDING, Order.STATUS_PAID):
         raise ValidationError({"order": "Only pending or paid orders can be cancelled."})
 
@@ -241,7 +289,17 @@ def cancel_order(user, order_id):
         payment.status = PaymentRecord.STATUS_REFUNDED
         payment.save(update_fields=["status", "updated_at"])
         if order.voucher_id:
-            Voucher.objects.filter(pk=order.voucher_id, status="used").update(status="available")
+            UserVoucher.objects.filter(
+                user=order.user,
+                voucher_id=order.voucher_id,
+                status=UserVoucher.STATUS_USED,
+            ).update(status=UserVoucher.STATUS_AVAILABLE, used_at=None)
+        locked_user.update_membership_level()
+    else:
+        PaymentRecord.objects.filter(order=order).update(
+            status=PaymentRecord.STATUS_FAILED,
+            updated_at=timezone.now(),
+        )
 
     order.status = Order.STATUS_CANCELLED
     order.save(update_fields=["status", "updated_at"])

@@ -1,5 +1,6 @@
 
 from django.contrib import admin
+from django.utils.html import format_html
 
 from .models import (
     Brand,
@@ -17,6 +18,17 @@ from pcbuilder.models import HardwareSpecification
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
     extra = 1
+    fields = ("preview", "image", "alt_text", "position")
+    readonly_fields = ("preview",)
+
+    @admin.display(description="Preview")
+    def preview(self, obj):
+        if not obj or not obj.image or not obj.image.storage.exists(obj.image.name):
+            return "No image"
+        return format_html(
+            '<img src="{}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:6px;">',
+            obj.image.url,
+        )
 
 
 class HardwareSpecificationInline(admin.StackedInline):
@@ -29,24 +41,52 @@ class HardwareSpecificationInline(admin.StackedInline):
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
+        "image_preview",
         "name",
         "brand",
         "category",
         "price",
         "stock_quantity",
-        "is_low_stock",
+        "low_stock_status",
         "warranty_months",
         "is_active",
     )
 
-    list_filter = ("category", "brand", "is_active")
+    list_filter = ("category", "brand", "is_active", "stock_quantity")
     search_fields = ("name", "brand__name", "description")
     list_editable = ("price", "stock_quantity", "is_active")
+    readonly_fields = ("image_preview",)
 
     inlines = [
         ProductImageInline,
         HardwareSpecificationInline,
     ]
+
+    @admin.display(description="Image")
+    def image_preview(self, obj):
+        if (
+            not obj
+            or not obj.image
+            or not obj.image.storage.exists(obj.image.name)
+        ):
+            return "No image"
+        return format_html(
+            '<img src="{}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:6px;">',
+            obj.image.url,
+        )
+
+    @admin.display(description="Stock status", ordering="stock_quantity")
+    def low_stock_status(self, obj):
+        if obj.stock_quantity == 0:
+            return format_html(
+                '<strong style="color:#b42318;">Out of stock</strong>'
+            )
+        if obj.is_low_stock:
+            return format_html(
+                '<strong style="color:#b54708;">Low stock ({})</strong>',
+                obj.stock_quantity,
+            )
+        return format_html('<span style="color:#15803d;">In stock</span>')
 
 
 @admin.register(Review)

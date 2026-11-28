@@ -1,14 +1,119 @@
 {% extends "core/base.html" %}
+{% load static %}
 {% block title %}{{ product.name }} | TECHSTORE{% endblock %}
 {% block content %}
-<div class="breadcrumb"><a href="{% url 'home' %}">Home</a><span>/</span><a href="{% url 'products:shop' %}">Shop</a><span>/</span><span>{{ product.name }}</span></div>
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'home' %}">Home</a><span>/</span><a href="{% url 'products:shop' %}">Shop</a><span>/</span>
+  <a href="{% url 'products:shop' %}?category={{ product.category.name|urlencode }}">{{ product.category.name }}</a><span>/</span>
+  <span>{{ product.brand.name }}</span><span>/</span><span>{{ product.name }}</span>
+</nav>
+
 <section class="detail-layout">
-  <div class="detail-image">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<div class="product-image-placeholder detail-placeholder"><span>{{ product.category.name|upper }}</span><b>{{ product.brand.name }}</b></div>{% endif %}</div>
-  <div class="detail-info"><div class="eyebrow">{{ product.brand.name }} / {{ product.category.name }}</div><h1>{{ product.name }}</h1><div class="detail-price">RM {{ product.price|floatformat:2 }}</div><p class="detail-description">{{ product.description|default:"A thoughtfully selected product, ready to become part of your setup." }}</p>
-    <div class="detail-facts"><div><span>Warranty</span><b>{{ product.warranty_months }} months</b></div><div><span>Availability</span><b>{% if product.stock_quantity > 0 %}In stock{% else %}Currently unavailable{% endif %}</b></div></div>
-    <div class="detail-actions"><a class="button button-dark" href="{% url 'pcbuilder:my_builds' %}">Explore PC Builder <span>↗</span></a><a class="text-link" href="{% url 'products:shop' %}">Continue shopping →</a></div>
-    {% if product.specifications %}<div class="specification-block"><h3>Specifications</h3>{% for key, value in product.specifications.items %}<div class="spec-row"><span>{{ key }}</span><b>{{ value }}</b></div>{% endfor %}</div>{% endif %}
+  <div class="detail-gallery">
+    {% if product.image %}<img class="detail-main-image" data-gallery-main src="{{ product.image.url }}" alt="{{ product.name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">
+    {% else %}<img class="detail-main-image" data-gallery-main src="{% static 'img/product-placeholder.svg' %}" alt="{{ product.name }}">{% endif %}
+    {% if product.images.all %}
+      <div class="thumbnail-strip" aria-label="Product image gallery">
+        {% if product.image %}<button class="thumbnail-button" type="button" data-gallery-image="{{ product.image.url }}" data-gallery-alt="{{ product.name }}" aria-current="true"><img src="{{ product.image.url }}" alt="" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"></button>{% endif %}
+        {% for image in product.images.all %}
+          <button class="thumbnail-button" type="button" data-gallery-image="{{ image.image.url }}" data-gallery-alt="{{ image.alt_text|default:product.name }}" aria-current="false"><img src="{{ image.image.url }}" alt="" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"></button>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="detail-panel">
+    <div class="eyebrow">{{ product.brand.name }} · {{ product.category.name }}</div>
+    <h1>{{ product.name }}</h1>
+    <div class="detail-price">RM {{ product.price|floatformat:2 }}</div>
+    {% if average_rating %}<p class="product-rating"><strong>★ {{ average_rating|floatformat:1 }} / 5</strong> · {{ review_count }} customer review{{ review_count|pluralize }}</p>{% else %}<p class="product-rating">☆ Not yet rated · Be the first to review</p>{% endif %}
+    <p class="detail-description">{{ product.description|default:"A thoughtfully selected product, ready to become part of your setup." }}</p>
+    <div class="detail-facts">
+      <div><span>Warranty</span><b>{{ product.warranty_months }} months</b></div>
+      <div><span>Availability</span><b>{% if product.stock_quantity > 0 %}{{ product.stock_quantity }} in stock{% else %}Currently unavailable{% endif %}</b></div>
+    </div>
+    {% if product.stock_quantity > 0 %}
+      {% if product.is_low_stock %}<p class="stock-warning">Low stock — only {{ product.stock_quantity }} left.</p>{% endif %}
+      <form class="detail-buy-form" method="post" action="{% url 'orders:cart-add' %}">
+        {% csrf_token %}<input type="hidden" name="product_id" value="{{ product.id }}">
+        <label for="cart-quantity">Quantity (max {{ product.stock_quantity }})</label>
+        <input id="cart-quantity" type="number" name="quantity" min="1" max="{{ product.stock_quantity }}" value="1" required>
+        <button class="button" type="submit">Add to cart</button>
+        <a class="button secondary buy-now-button" data-buy-now-link href="{% url 'orders:checkout-page' %}?product_id={{ product.id }}&amp;quantity=1">Buy now</a>
+      </form>
+    {% else %}
+      <div class="detail-buy-form"><button class="button" type="button" disabled>Add to cart</button><button class="button secondary" type="button" disabled>Buy now</button></div>
+    {% endif %}
+    <div class="detail-actions">
+      <button class="button secondary" type="button" data-compare-id="{{ product.id }}" data-compare-name="{{ product.name }}">⇄ Add to compare</button>
+      <a class="text-link" href="{% url 'products:shop' %}">Continue shopping →</a>
+    </div>
+    {% if product.specifications %}
+      <div class="specification-block">
+        <h2>Specifications</h2>
+        {% for key, value in product.specifications.items %}<div class="spec-row"><span>{{ key }}</span><b>{{ value }}</b></div>{% endfor %}
+      </div>
+    {% endif %}
+    <div class="detail-subsection">
+      <h2>Price history</h2>
+      {% if product.price_history.all %}
+        <ul class="price-history-list">{% for history in product.price_history.all %}<li><span>{{ history.changed_at|date:"N j, Y" }}</span><span>RM {{ history.old_price|floatformat:2 }} → RM {{ history.new_price|floatformat:2 }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="ui-muted">No previous price changes are recorded for this item.</p>{% endif %}
+    </div>
   </div>
 </section>
-{% if related_products %}<section class="section-block related-section"><div class="section-heading"><div><div class="eyebrow">YOU MAY ALSO LIKE</div><h2>More to explore<span>.</span></h2></div><a class="text-link" href="{% url 'products:shop' %}">View all <span>→</span></a></div><div class="product-grid">{% for item in related_products %}<article class="product-card"><a class="product-image-wrap" href="{% url 'products:shop_detail' item.id %}">{% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }}">{% else %}<div class="product-image-placeholder"><span>{{ item.category.name|upper }}</span><b>{{ item.brand.name }}</b></div>{% endif %}</a><div class="product-meta"><span>{{ item.brand.name }}</span><span>{{ item.category.name }}</span></div><h3><a href="{% url 'products:shop_detail' item.id %}">{{ item.name }}</a></h3><div class="product-card-bottom"><strong>RM {{ item.price|floatformat:2 }}</strong><a href="{% url 'products:shop_detail' item.id %}">↗</a></div></article>{% endfor %}</div></section>{% endif %}
+
+<section class="section-block">
+  <div class="section-heading"><div><div class="eyebrow">CUSTOMER FEEDBACK</div><h2>Product reviews<span>.</span></h2></div></div>
+  <div class="review-panel">
+    <div class="rating-summary">
+      <div class="rating-score">{% if average_rating %}{{ average_rating|floatformat:1 }}{% else %}—{% endif %}<small>out of 5 · {{ review_count }} review{{ review_count|pluralize }}</small></div>
+      <div class="rating-bars">
+        {% for row in rating_breakdown %}
+          <div class="rating-bar-row"><span>{{ row.rating }} stars</span><div class="rating-bar"><span style="width: {{ row.percent }}%"></span></div><span>{{ row.count }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="review-list">
+      {% for review in reviews %}
+        <article class="review-item">
+          <strong>★ {{ review.rating }}/5{% if review.title %} · {{ review.title }}{% endif %}</strong>
+          <p>{{ review.comment|default:"The customer left a rating." }}</p>
+          <small>{{ review.user.username }} · {{ review.created_at|date:"N j, Y" }}</small>
+        </article>
+      {% empty %}<p class="empty-state">No approved reviews yet. Your feedback helps other shoppers.</p>{% endfor %}
+    </div>
+    {% if request.user.is_authenticated %}
+      <form class="review-form" method="post" action="{% url 'products:submit-review' product.id %}">
+        {% csrf_token %}<h3>{% if user_review %}Edit your review{% else %}Write a review{% endif %}</h3>
+        <label for="review-rating">Your rating</label>
+        <select id="review-rating" name="rating" required>{% for value in "12345" %}<option value="{{ value }}" {% if user_review.rating|stringformat:"s" == value %}selected{% endif %}>{{ value }} / 5</option>{% endfor %}</select>
+        <label for="review-title">Title (optional)</label><input id="review-title" name="title" maxlength="150" value="{{ user_review.title }}">
+        <label for="review-comment">Your review</label><textarea id="review-comment" name="comment" rows="4" placeholder="Share your experience">{{ user_review.comment }}</textarea>
+        <button class="button" type="submit">Submit for moderation</button>
+      </form>
+      {% if user_review %}<form method="post" action="{% url 'products:submit-review' product.id %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="button secondary" type="submit">Delete my review</button></form>{% endif %}
+    {% else %}<p><a href="{% url 'login' %}?next={{ request.path }}">Sign in</a> to write or manage your review.</p>{% endif %}
+  </div>
+</section>
+
+{% if related_products %}
+  <section class="section-block related-section">
+    <div class="section-heading"><div><div class="eyebrow">YOU MAY ALSO LIKE</div><h2>More to explore<span>.</span></h2></div><a class="text-link" href="{% url 'products:shop' %}">View all →</a></div>
+    <div class="product-grid">
+      {% for item in related_products %}
+        <article class="product-card">
+          <a class="product-image-wrap" href="{% url 'products:shop_detail' item.id %}">{% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img src="{% static 'img/product-placeholder.svg' %}" alt="{{ item.name }}">{% endif %}</a>
+          <div class="product-card-content"><div class="product-meta"><span>{{ item.brand.name }}</span><span>{{ item.category.name }}</span></div><h3><a href="{% url 'products:shop_detail' item.id %}">{{ item.name }}</a></h3><strong class="product-price">RM {{ item.price|floatformat:2 }}</strong><div class="product-card-actions"><a class="button" href="{% url 'products:shop_detail' item.id %}">View product</a><button class="icon-action" type="button" data-compare-id="{{ item.id }}" data-compare-name="{{ item.name }}" aria-label="Add {{ item.name }} to comparison">⇄</button></div></div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+<aside class="compare-tray" data-compare-tray aria-label="Product comparison">
+  <div><strong>Compare products</strong><div class="compare-tray-items" data-compare-items></div></div>
+  <div class="compare-tray-actions"><span data-compare-count>0/4</span><a class="button is-disabled" data-compare-link data-compare-base="{% url 'products:compare' %}" aria-disabled="true" tabindex="-1" href="{% url 'products:compare' %}">Compare now</a><button type="button" class="button secondary" data-compare-clear>Clear</button></div>
+</aside>
+<script src="{% static 'js/shop.js' %}" defer></script>
 {% endblock %}
