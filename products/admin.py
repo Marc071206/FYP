@@ -25,6 +25,7 @@ class ProductImageInline(admin.TabularInline):
     def preview(self, obj):
         if not obj or not obj.image or not obj.image.storage.exists(obj.image.name):
             return "No image"
+
         return format_html(
             '<img src="{}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:6px;">',
             obj.image.url,
@@ -70,6 +71,7 @@ class ProductAdmin(admin.ModelAdmin):
             or not obj.image.storage.exists(obj.image.name)
         ):
             return "No image"
+
         return format_html(
             '<img src="{}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:6px;">',
             obj.image.url,
@@ -79,14 +81,20 @@ class ProductAdmin(admin.ModelAdmin):
     def low_stock_status(self, obj):
         if obj.stock_quantity == 0:
             return format_html(
-                '<strong style="color:#b42318;">Out of stock</strong>'
+                '<strong style="color:#b42318;">{}</strong>',
+                "Out of stock",
             )
+
         if obj.is_low_stock:
             return format_html(
                 '<strong style="color:#b54708;">Low stock ({})</strong>',
                 obj.stock_quantity,
             )
-        return format_html('<span style="color:#15803d;">In stock</span>')
+
+        return format_html(
+            '<span style="color:#15803d;">{}</span>',
+            "In stock",
+        )
 
 
 @admin.register(Review)

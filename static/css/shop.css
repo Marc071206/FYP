@@ -1129,6 +1129,33 @@ button[disabled],
     resize: vertical;
 }
 
+/* Keep review text readable on the light review panel. */
+.review-panel,
+.review-panel h3,
+.review-panel p,
+.review-panel small,
+.review-panel label,
+.review-panel .rating-bar-row,
+.review-panel .empty-state,
+.review-panel .review-item,
+.review-panel .review-item strong,
+.review-panel .review-item small {
+    color: #000000 !important;
+}
+
+.review-panel input,
+.review-panel select,
+.review-panel textarea,
+.review-panel select option {
+    color: #000000 !important;
+}
+
+.review-panel input::placeholder,
+.review-panel textarea::placeholder {
+    color: #000000 !important;
+    opacity: 1;
+}
+
 .compare-table-wrap {
     overflow-x: auto;
     border: 1px solid var(--line);
@@ -1895,4 +1922,32 @@ button[disabled],
         border: 0;
         box-shadow: none;
     }
+}
+
+
+/* TECHSTORE Premium Hybrid palette overrides */
+:root {
+    --shop-accent: #47517a;
+    --shop-success: #237a57;
+    --shop-danger: #b54758;
+    --shop-warning: #9a6b2f;
+}
+.announcement-bar {
+    background: #1e2233;
+    color: #e5e7ef;
+}
+.announcement-bar span { color: #b9c1df; }
+.page-hero {
+    background: linear-gradient(118deg, #0c0f19 0%, #1e2233 58%, #47517a 100%);
+}
+.header-search { border-color: rgba(255,255,255,.22); }
+.header-search button {
+    background: #47517a;
+}
+.header-search button:hover { background: #343e65; }
+.main-header .site-nav-links .nav-cta {
+    background: #47517a;
+}
+.main-header .site-nav-links .nav-cta:hover {
+    background: #343e65;
 }

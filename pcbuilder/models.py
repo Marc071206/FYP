@@ -38,6 +38,8 @@ class HardwareSpecification(models.Model):
     # GPU
     gpu_length_mm = models.PositiveIntegerField(null=True, blank=True)
 
+    # Physical thickness of the graphics card (for example, 2.5 slots).
+    # This is separate from the motherboard's count of available PCIe slots.
     gpu_slot_usage = models.DecimalField(
         max_digits=4,
         decimal_places=1,
@@ -45,7 +47,7 @@ class HardwareSpecification(models.Model):
         blank=True
     )
 
-    # PCIe
+    # Number of PCIe slots available for graphics cards.
     pcie_slots = models.PositiveIntegerField(null=True, blank=True)
 
     # Storage

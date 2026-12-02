@@ -1,49 +1,20 @@
-
-<!DOCTYPE html>
-<html lang="en">
-{% load static %}
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deactivate Account</title>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-<body>
-<nav class="site-nav">
-  <a class="site-brand" href="/">TECH<span>STORE</span></a>
-  <div class="site-nav-links">
-    <a href="/">Home</a>
-    <a href="/pc-builder/">PC Builder</a>
-    {% if request.user.is_authenticated %}
-      <a href="{% url 'dashboard' %}">My Account</a>
-      <a href="{% url 'profile' %}">Profile</a>
-    {% else %}
-      <a href="{% url 'login' %}">Login</a>
-      <a class="nav-cta" href="{% url 'register' %}">Create Account</a>
-    {% endif %}
-  </div>
-</nav>
-
-
-    <h1>Deactivate Your Account</h1>
-
-    <p>
-        Are you sure you want to deactivate your account?
-    </p>
-
-    <p>
-        After deactivation, you will no longer be able to log in.
-        Your account information will remain in the database.
-    </p>
-
-    <form method="POST">
-        {% csrf_token %}
-        <button type="submit">Yes, Deactivate My Account</button>
+{% extends "core/base.html" %}
+{% block title %}Deactivate Account | TECHSTORE{% endblock %}
+{% block content %}
+<section class="page-hero compact-hero">
+  <div class="eyebrow">ACCOUNT SECURITY</div>
+  <h1>Deactivate your <em>account.</em></h1>
+  <p>This action will prevent you from logging in. Your account information will remain in the database.</p>
+</section>
+<section class="section-block" style="max-width:760px;margin:0 auto 4rem;">
+  <div class="form-card" style="padding:2rem;">
+    <h2>Are you sure?</h2>
+    <p>To avoid accidental deactivation, press and hold the confirmation button until its progress completes.</p>
+    <form method="POST" data-hold-confirm data-hold-message="Keep holding to deactivate your account">
+      {% csrf_token %}
+      <button type="submit" class="hold-confirm-button">Hold to deactivate</button>
+      <a class="button secondary" href="{% url 'dashboard' %}">Cancel and return</a>
     </form>
-
-    <p>
-        <a href="{% url 'dashboard' %}">Cancel and Return to Dashboard</a>
-    </p>
-
-</body>
-</html>
+  </div>
+</section>
+{% endblock %}

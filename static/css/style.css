@@ -454,3 +454,279 @@ form label {
         width: calc(100% - 32px);
     }
 }
+
+
+/* =========================================================
+   TECHSTORE SHARED SHELL — consistent across every module
+========================================================= */
+html, body { width: 100%; min-height: 100%; }
+body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--bg, #f4f7fb) !important;
+    color: var(--ink, #101828);
+    font-family: "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system,
+        "Segoe UI", Arial, sans-serif !important;
+}
+.site-nav {
+    width: 100% !important;
+    min-height: 70px !important;
+    margin: 0 0 34px !important;
+    padding: 0 max(24px, calc((100% - 1160px) / 2)) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 24px !important;
+    flex-wrap: nowrap;
+    background: #101d35 !important;
+    color: #fff !important;
+    border-radius: 0 !important;
+    box-shadow: 0 8px 24px rgba(16, 29, 53, .13) !important;
+}
+.site-brand {
+    flex: 0 0 auto;
+    color: #fff !important;
+    font-family: "Manrope", sans-serif !important;
+    font-size: 18px !important;
+    font-weight: 850 !important;
+    letter-spacing: 1.4px !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+}
+.site-brand span { color: #60a5fa !important; }
+.site-nav-links {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: clamp(12px, 1.7vw, 24px) !important;
+    flex-wrap: wrap;
+}
+.site-nav-links a {
+    color: #e5edff !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+}
+.site-nav-links a:hover { color: #93c5fd !important; }
+.site-nav .nav-cta {
+    padding: 9px 15px !important;
+    border-radius: 9px !important;
+    background: #2563eb !important;
+    color: #fff !important;
+}
+.site-nav .cart-count {
+    display: inline-flex; min-width: 18px; height: 18px;
+    align-items: center; justify-content: center; margin-left: 3px;
+    padding: 0 5px; border-radius: 999px; background: #2563eb;
+    color: #fff; font-size: 11px;
+}
+main { min-height: 55vh; }
+@media (max-width: 850px) {
+    .site-nav {
+        min-height: auto !important; padding: 16px 22px !important;
+        align-items: flex-start !important; flex-direction: column !important;
+        gap: 12px !important;
+    }
+    .site-nav-links { width: 100%; justify-content: flex-start !important; gap: 12px 18px !important; }
+}
+@media (max-width: 520px) {
+    .site-nav { padding: 14px 16px !important; }
+    .site-nav-links a { font-size: 12px !important; }
+}
+
+
+/* Shared footer for every TECHSTORE page */
+.site-footer, .footer {
+    margin-top: 64px;
+    padding: 42px max(24px, calc((100% - 1160px) / 2)) 18px;
+    background: #101d35;
+    color: #dbe6f7;
+}
+.footer-main {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 32px;
+    max-width: 1160px;
+    margin: 0 auto 32px;
+}
+.footer-brand .brand { color: #fff; font-weight: 850; letter-spacing: 1.3px; }
+.footer-brand .brand span { color: #60a5fa; }
+.footer-brand p { max-width: 320px; color: #aab8ce; font-size: 13px; }
+.footer-main h4 { margin: 0 0 12px; color: #fff; font-size: 13px; }
+.footer-main > div:not(.footer-brand) a { display: block; margin: 8px 0; color: #c5d2e5; font-size: 13px; }
+.footer-main a:hover { color: #93c5fd; }
+.footer-bottom { display: flex; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.14); color: #9eacc2; font-size: 12px; }
+@media (max-width: 700px) {
+    .footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+    .footer-bottom { flex-direction: column; }
+}
+
+
+/* Footer: full-width rows for Your account links */
+.footer-main > div:nth-child(3) {
+    min-width: 0;
+}
+.footer-main > div:nth-child(3) a {
+    display: flex !important;
+    align-items: center;
+    width: 100%;
+    min-height: 38px;
+    box-sizing: border-box;
+    margin: 0 !important;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+    color: #dbe6f7 !important;
+    line-height: 1.4;
+    text-decoration: none;
+}
+.footer-main > div:nth-child(3) a:last-child {
+    border-bottom: 0;
+}
+.footer-main > div:nth-child(3) a:hover {
+    padding-left: 6px;
+    color: #93c5fd !important;
+}
+@media (max-width: 700px) {
+    .footer-main > div:nth-child(3) a {
+        min-height: 42px;
+    }
+}
+
+
+/* =========================================================
+   TECHSTORE PREMIUM HYBRID THEME — Blue Grey / Dark Navy
+   Light product surfaces + dark technology brand elements
+========================================================= */
+:root {
+    --ink: #171a27;
+    --muted: #7a7f93;
+    --navy: #0c0f19;
+    --blue: #47517a;
+    --blue2: #343e65;
+    --line: #e3e5ed;
+    --surface: #ffffff;
+    --bg: #f4f5f8;
+    --shadow: 0 16px 42px rgba(12, 15, 25, .09);
+    --ts-dark: #0c0f19;
+    --ts-panel: #1e2233;
+    --ts-accent: #47517a;
+    --ts-muted: #7a7f93;
+    --ts-soft: #eef0f5;
+}
+
+body {
+    background: #f4f5f8 !important;
+    color: #171a27 !important;
+}
+
+a { color: #47517a; }
+a:hover { color: #343e65; }
+
+/* Dark, understated global navigation */
+.site-nav {
+    background: #0c0f19 !important;
+    box-shadow: 0 10px 30px rgba(12, 15, 25, .16) !important;
+}
+.site-brand span { color: #aeb6d2 !important; }
+.site-nav-links a { color: #e5e7ef !important; }
+.site-nav-links a:hover { color: #b9c1df !important; }
+.site-nav .nav-cta {
+    background: #47517a !important;
+    border: 1px solid rgba(255,255,255,.12) !important;
+}
+.site-nav .nav-cta:hover { background: #343e65 !important; }
+.site-nav .cart-count { background: #7a7f93 !important; }
+
+/* Consistent blue-grey action buttons */
+.btn,
+button[type="submit"],
+button.primary,
+.button,
+.home-btn,
+input[type="submit"] {
+    background: #47517a !important;
+    border-color: #47517a !important;
+    color: #fff !important;
+}
+.btn:hover,
+button[type="submit"]:hover,
+button.primary:hover,
+.button:hover,
+.home-btn:hover,
+input[type="submit"]:hover {
+    background: #343e65 !important;
+    border-color: #343e65 !important;
+}
+.home-btn.secondary {
+    background: rgba(255,255,255,.08) !important;
+    border-color: rgba(255,255,255,.45) !important;
+    color: #fff !important;
+}
+
+/* Hero areas carry the dark premium identity */
+.home-hero,
+.page-hero {
+    background: linear-gradient(118deg, #0c0f19 0%, #1e2233 58%, #47517a 100%) !important;
+    color: #fff !important;
+    border-color: rgba(255,255,255,.08) !important;
+    box-shadow: 0 18px 46px rgba(12,15,25,.16) !important;
+}
+.home-hero h1,
+.home-hero h2,
+.home-hero p,
+.page-hero h1,
+.page-hero h2,
+.page-hero p { color: #fff !important; }
+
+/* Light surfaces keep shopping content easy to scan */
+.card,
+.product-card,
+.panel,
+.form-card,
+.account-card,
+.dashboard-card,
+.summary-card,
+.compare-card,
+.build-card,
+.wishlist-card {
+    border-color: #e3e5ed;
+    box-shadow: 0 10px 30px rgba(12,15,25,.055);
+}
+input, select, textarea {
+    border-color: #d9dce6;
+    background: #fff;
+    color: #171a27;
+}
+input:focus, select:focus, textarea:focus {
+    border-color: #7a7f93 !important;
+    box-shadow: 0 0 0 3px rgba(71,81,122,.13) !important;
+}
+:focus-visible {
+    outline-color: #7a7f93 !important;
+}
+
+/* Footer follows the reference palette */
+.site-footer, .footer {
+    background: #0c0f19 !important;
+    color: #dfe2ec !important;
+}
+.footer-brand .brand span,
+.footer .brand span { color: #aeb6d2 !important; }
+.footer-main h4 { color: #fff !important; }
+.footer-main a { color: #c4c8d6 !important; }
+.footer-main a:hover { color: #b9c1df !important; }
+.footer-bottom { border-color: rgba(255,255,255,.13) !important; }
+
+/* Subtle table and status styling */
+table th {
+    background: #1e2233;
+    color: #fff;
+}
+table td { border-color: #e7e8ef; }
+.badge, .tag, .status-badge {
+    border-radius: 999px;
+}
+@media (max-width: 700px) {
+    .home-hero, .page-hero { border-radius: 16px !important; }
+}

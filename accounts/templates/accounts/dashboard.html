@@ -1,250 +1,86 @@
-
-<!DOCTYPE html>
-<html lang="en">
+{% extends "core/base.html" %}
 {% load static %}
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>My Dashboard</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f5f5f5;
-            margin: 0;
-            padding: 30px 20px;
-        }
-
-        .dashboard-container {
-            max-width: 650px;
-            margin: 30px auto;
-            padding: 30px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-        }
-
-        h1 {
-            margin-top: 0;
-        }
-
-        h2 {
-            margin-top: 25px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #eee;
-        }
-
-        .account-info p {
-            margin: 12px 0;
-        }
-
-        .membership-card {
-            margin-top: 20px;
-            padding: 20px;
-            background: #f8f9fc;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-        }
-
-        .membership-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .membership-level {
-            font-size: 22px;
-            font-weight: bold;
-        }
-
-        .discount {
-            color: #2878d0;
-            font-weight: bold;
-        }
-
-        .spending-info {
-            margin-top: 20px;
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-        }
-
-        .progress-bar {
-            width: 100%;
-            height: 12px;
-            margin-top: 12px;
-            background: #e5e7eb;
-            border-radius: 20px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: #2878d0;
-            border-radius: 20px;
-            transition: width 0.3s ease;
-        }
-
-        .progress-text {
-            margin-top: 10px;
-            color: #666;
-            font-size: 14px;
-        }
-
-        .points-info {
-            margin-top: 20px;
-            padding: 15px;
-            background: #f8f9fc;
-            border-radius: 8px;
-        }
-
-        button {
-            margin-top: 25px;
-            padding: 12px 22px;
-            background: #2878d0;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 15px;
-        }
-
-        button:hover {
-            background: #1d5fa8;
-        }
-    </style>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-
-<body>
-<nav class="site-nav">
-  <a class="site-brand" href="/">TECH<span>STORE</span></a>
-  <div class="site-nav-links">
-    <a href="/">Home</a>
-    <a href="/pc-builder/">PC Builder</a>
-    {% if request.user.is_authenticated %}
-      <a href="{% url 'dashboard' %}">My Account</a>
-      <a href="{% url 'profile' %}">Profile</a>
-    {% else %}
-      <a href="{% url 'login' %}">Login</a>
-      <a class="nav-cta" href="{% url 'register' %}">Create Account</a>
-    {% endif %}
-  </div>
-</nav>
-
-
-    <div class="dashboard-container">
-
+{% block title %}My Dashboard | TECHSTORE{% endblock %}
+{% block content %}
+<div class="editorial-page editorial-page--dashboard">
+  <div class="dashboard-container">
+    <div class="dashboard-header">
+      <div>
+        <p class="dashboard-kicker">ACCOUNT OVERVIEW</p>
         <h1>Welcome, {{ request.user.username }}!</h1>
-
-        <!-- Account Information -->
-        <h2>My Account</h2>
-
-        <div class="account-info">
-            <p>Email: {{ request.user.email }}</p>
-
-            <p>
-                Phone:
-                {{ request.user.phone|default:"Not provided" }}
-            </p>
-
-            <p>
-                Total Spending:
-                RM {{ request.user.total_spending|floatformat:2 }}
-            </p>
-        </div>
-
-        <!-- Membership Information -->
-        <h2>My Membership</h2>
-
-        <div class="membership-card">
-
-            <div class="membership-header">
-                <span class="membership-level">
-                    {{ request.user.membership_level|title }} Member
-                </span>
-
-                <span class="discount">
-                    {{ request.user.get_membership_discount }}% Discount
-                </span>
-            </div>
-
-            <div class="spending-info">
-                <span>Current Spending</span>
-
-                <strong>
-                    RM {{ request.user.total_spending|floatformat:2 }}
-                </strong>
-            </div>
-
-            {% if request.user.get_next_membership_requirement %}
-
-                {% with current=request.user.total_spending next=request.user.get_next_membership_requirement %}
-                    <div class="progress-bar">
-                        <div
-                            class="progress-fill"
-                            style="width: {% widthratio current next 100 %}%;"
-                        ></div>
-                    </div>
-
-                    <p class="progress-text">
-                        Spend another
-                        <strong>
-                            RM {{ request.user.get_spending_to_next_level|floatformat:2 }}
-                        </strong>
-                        to reach the next membership level!
-                    </p>
-                {% endwith %}
-
-            {% else %}
-
-                <p class="progress-text">
-                    Congratulations! You have reached the highest membership level.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-        <!-- Points -->
-        <h2>My Points</h2>
-
-        <div class="points-info">
-            <strong>{{ request.user.points }}</strong> Points
-        </div>
-
-        <!-- Voucher Navigation -->
-        <h2>My Vouchers</h2>
-
-    <div class="points-info">
-    <p>Use your points to redeem exclusive discounts!</p>
-
-    <a href="{% url 'available_vouchers' %}"
-       style="color: #2878d0; font-weight: bold; text-decoration: none;">
-        Browse Available Vouchers →
-    </a>
-
-    <br><br>
-
-    <a href="{% url 'my_vouchers' %}"
-       style="color: #2878d0; font-weight: bold; text-decoration: none;">
-        View My Vouchers →
-    </a>
-</div>
-
-        <!-- Logout -->
-        <form method="POST" action="{% url 'logout' %}">
-            {% csrf_token %}
-
-            <button type="submit">
-                Logout
-            </button>
-        </form>
-
+        <p class="dashboard-intro">Manage your membership, points and vouchers in one place.</p>
+      </div>
+      <a class="dashboard-profile-link" href="{% url 'profile' %}">Edit profile →</a>
     </div>
 
-</body>
-</html>
+    <section class="dashboard-section account-section">
+      <div class="dashboard-section-heading">
+        <p class="dashboard-kicker">PERSONAL DETAILS</p>
+        <h2>My Account</h2>
+      </div>
+      <div class="account-info">
+        <div><span>Email</span><strong>{{ request.user.email|default:"Not provided" }}</strong></div>
+        <div><span>Phone</span><strong>{{ request.user.phone|default:"Not provided" }}</strong></div>
+        <div><span>Total spending</span><strong>RM {{ request.user.total_spending|floatformat:2 }}</strong></div>
+      </div>
+    </section>
+
+    <section class="dashboard-section">
+      <div class="dashboard-section-heading">
+        <p class="dashboard-kicker">REWARDS STATUS</p>
+        <h2>My Membership</h2>
+      </div>
+      <div class="membership-card">
+        <div class="membership-header">
+          <span class="membership-level">{{ request.user.membership_level|title }} Member</span>
+          <span class="discount">{{ request.user.get_membership_discount }}% Discount</span>
+        </div>
+        <div class="spending-info">
+          <span>Current spending</span>
+          <strong>RM {{ request.user.total_spending|floatformat:2 }}</strong>
+        </div>
+        {% if request.user.get_next_membership_requirement %}
+          {% with current=request.user.total_spending next=request.user.get_next_membership_requirement %}
+            <div class="progress-bar"><div class="progress-fill" style="width: {% widthratio current next 100 %}%;"></div></div>
+            <p class="progress-text">Spend another <strong>RM {{ request.user.get_spending_to_next_level|floatformat:2 }}</strong> to reach the next membership level.</p>
+          {% endwith %}
+        {% else %}
+          <p class="progress-text">Congratulations! You have reached the highest membership level.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <div class="dashboard-rewards-grid">
+      <section class="dashboard-section points-section">
+        <div class="dashboard-section-heading">
+          <p class="dashboard-kicker">YOUR BALANCE</p>
+          <h2>My Points</h2>
+        </div>
+        <div class="points-info points-highlight"><strong>{{ request.user.points }}</strong><span>Points available</span></div>
+      </section>
+
+      <section class="dashboard-section vouchers-section">
+        <div class="dashboard-section-heading">
+          <p class="dashboard-kicker">REDEEM REWARDS</p>
+          <h2>My Vouchers</h2>
+        </div>
+        <div class="points-info">
+          <p>Use your points to redeem exclusive discounts.</p>
+          <div class="voucher-links">
+            <a href="{% url 'available_vouchers' %}">Browse available vouchers →</a>
+            <a href="{% url 'my_vouchers' %}">View my vouchers →</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="dashboard-footer">
+      <span>Need to leave your account?</span>
+      <form method="POST" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Logout</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

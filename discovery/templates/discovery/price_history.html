@@ -53,7 +53,7 @@
         <form method="post" action="{% url 'discovery:toggle_wishlist' product.id %}" style="margin: 0;">
           {% csrf_token %}
           <input type="hidden" name="next" value="{% url 'discovery:price_history' product.id %}">
-          <button type="submit" class="btn-dark" style="background: {% if is_wishlisted %}#dc2626{% else %}#111827{% endif %};">
+          <button type="submit" class="btn-dark" data-like-burst style="background: {% if is_wishlisted %}#dc2626{% else %}#111827{% endif %};">
             {% if is_wishlisted %}♥ Saved in Wishlist{% else %}♡ Track Price in Wishlist{% endif %}
           </button>
         </form>

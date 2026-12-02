@@ -1,452 +1,8 @@
-
-<!DOCTYPE html>
-<html lang="en">
+{% extends "core/base.html" %}
 {% load static %}
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My PC Builds</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            padding: 40px 20px;
-            background: #f4f6fa;
-            font-family: Arial, sans-serif;
-            color: #222;
-        }
-
-        .container {
-            max-width: 1000px;
-            margin: auto;
-        }
-
-        h1 {
-            margin-bottom: 8px;
-        }
-
-        .subtitle {
-            color: #777;
-            margin-bottom: 30px;
-        }
-
-        /* =====================================
-           Toast Notification
-        ===================================== */
-
-        .messages-container {
-            position: fixed;
-            top: 25px;
-            right: 25px;
-            z-index: 2000;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            width: min(380px, calc(100vw - 40px));
-            pointer-events: none;
-        }
-
-        .message {
-            padding: 15px 18px;
-            border-radius: 10px;
-            font-size: 14px;
-            line-height: 1.5;
-            font-weight: 500;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.12);
-            opacity: 0;
-            transform: translateX(30px);
-            transition: opacity 0.35s ease, transform 0.35s ease;
-            pointer-events: auto;
-        }
-
-        .message.show {
-            opacity: 1;
-            transform: translateX(0);
-        }
-
-        .message.hide {
-            opacity: 0;
-            transform: translateX(30px);
-        }
-
-        .message.success {
-            background: #dcfce7;
-            color: #166534;
-            border-left: 5px solid #22c55e;
-        }
-
-        .message.error {
-            background: #fee2e2;
-            color: #991b1b;
-            border-left: 5px solid #ef4444;
-        }
-
-        .message.warning {
-            background: #fef3c7;
-            color: #92400e;
-            border-left: 5px solid #f59e0b;
-        }
-
-        .message.info {
-            background: #dbeafe;
-            color: #1e40af;
-            border-left: 5px solid #3b82f6;
-        }
-
-        /* =====================================
-           Create Form
-        ===================================== */
-
-        .create-form {
-            background: white;
-            padding: 25px;
-            margin-bottom: 25px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
-        }
-
-        .create-form h2 {
-            margin-top: 0;
-            margin-bottom: 20px;
-        }
-
-        .create-form label {
-            display: block;
-            margin-bottom: 10px;
-            font-weight: bold;
-        }
-
-        .create-form input {
-            width: 100%;
-            padding: 13px;
-            border: 1px solid #ddd;
-            border-radius: 7px;
-            font-size: 15px;
-            margin-bottom: 15px;
-        }
-
-        input:focus {
-            outline: none;
-            border-color: #2563eb;
-        }
-
-        .form-help {
-            color: #777;
-            font-size: 12px;
-            margin-top: -8px;
-            margin-bottom: 15px;
-        }
-
-        button {
-            border: none;
-            padding: 11px 20px;
-            border-radius: 7px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: bold;
-            transition: 0.2s;
-        }
-
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .create-btn {
-            background: #2563eb;
-            color: white;
-        }
-
-        .create-btn:hover {
-            background: #1d4ed8;
-        }
-
-        /* =====================================
-           Build Card
-        ===================================== */
-
-        .build-card {
-            background: white;
-            padding: 25px;
-            margin-bottom: 18px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
-        }
-
-        .build-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-
-        .build-card h2 {
-            margin: 0;
-        }
-
-        .build-card h2 a {
-            color: #222;
-            text-decoration: none;
-            transition: color 0.2s;
-        }
-
-        .build-card h2 a:hover {
-            color: #2563eb;
-        }
-
-        .build-id {
-            display: inline-block;
-            padding: 6px 11px;
-            background: #eff6ff;
-            color: #2563eb;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: bold;
-            letter-spacing: 0.4px;
-            white-space: nowrap;
-        }
-
-        .build-info {
-            color: #666;
-            margin: 12px 0;
-        }
-
-        .price {
-            font-size: 20px;
-            font-weight: bold;
-            color: #2563eb;
-            margin: 15px 0;
-        }
-
-        /* =====================================
-           Budget Information
-        ===================================== */
-
-        .budget-section {
-            background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 9px;
-            padding: 17px;
-            margin: 18px 0;
-        }
-
-        .budget-section h3 {
-            margin: 0 0 15px;
-            font-size: 16px;
-        }
-
-        .budget-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            padding: 9px 0;
-            font-size: 14px;
-        }
-
-        .budget-row span:first-child {
-            color: #666;
-        }
-
-        .budget-progress {
-            height: 10px;
-            width: 100%;
-            background: #e5e7eb;
-            border-radius: 20px;
-            overflow: hidden;
-            margin: 10px 0;
-        }
-
-        .budget-progress-fill {
-            height: 100%;
-            background: #16a34a;
-            border-radius: 20px;
-        }
-
-        .budget-progress-fill.over {
-            background: #ef4444;
-        }
-
-        .budget-status {
-            margin-top: 10px;
-            padding: 10px 12px;
-            border-radius: 7px;
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .budget-status.normal {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .budget-status.over {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        /* =====================================
-           Build Actions
-        ===================================== */
-
-        .build-actions {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-top: 15px;
-        }
-
-        .view-btn {
-            display: inline-block;
-            padding: 11px 18px;
-            background: #2563eb;
-            color: white;
-            border-radius: 7px;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: bold;
-            transition: 0.2s;
-        }
-
-        .view-btn:hover {
-            background: #1d4ed8;
-        }
-
-        .edit-btn {
-            background: #eff6ff;
-            color: #2563eb;
-        }
-
-        .edit-btn:hover {
-            background: #dbeafe;
-        }
-
-        .delete-btn {
-            background: #fff1f2;
-            color: #dc2626;
-        }
-
-        .delete-btn:hover {
-            background: #ffe4e6;
-        }
-
-        /* =====================================
-           Edit Form
-        ===================================== */
-
-        .edit-section {
-            margin-top: 18px;
-            padding-top: 15px;
-            border-top: 1px solid #eee;
-        }
-
-        .edit-section summary {
-            color: #2563eb;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 14px;
-        }
-
-        .edit-form {
-            display: flex;
-            gap: 10px;
-            margin-top: 15px;
-            flex-wrap: wrap;
-        }
-
-        .edit-form input {
-            flex: 1;
-            min-width: 180px;
-            padding: 11px;
-            border: 1px solid #ddd;
-            border-radius: 7px;
-            font-size: 14px;
-        }
-
-        .save-btn {
-            background: #2563eb;
-            color: white;
-        }
-
-        .save-btn:hover {
-            background: #1d4ed8;
-        }
-
-        .delete-form {
-            margin: 0;
-        }
-
-        /* =====================================
-           Empty State
-        ===================================== */
-
-        .empty-state {
-            background: white;
-            padding: 50px 20px;
-            text-align: center;
-            border-radius: 12px;
-            color: #777;
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 25px 15px;
-            }
-
-            .build-card {
-                padding: 20px;
-            }
-
-            .build-actions {
-                align-items: stretch;
-            }
-
-            .build-actions > * {
-                flex: 1;
-                text-align: center;
-            }
-
-            .messages-container {
-                top: 15px;
-                right: 15px;
-                width: calc(100vw - 30px);
-            }
-
-            .edit-form {
-                flex-direction: column;
-            }
-
-            .edit-form input {
-                width: 100%;
-            }
-        }
-    </style>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-
-<body>
-<nav class="site-nav">
-  <a class="site-brand" href="/">TECH<span>STORE</span></a>
-  <div class="site-nav-links">
-    <a href="/">Home</a>
-    <a href="/pc-builder/">PC Builder</a>
-    {% if request.user.is_authenticated %}
-      <a href="{% url 'dashboard' %}">My Account</a>
-      <a href="{% url 'profile' %}">Profile</a>
-    {% else %}
-      <a href="{% url 'login' %}">Login</a>
-      <a class="nav-cta" href="{% url 'register' %}">Create Account</a>
-    {% endif %}
-  </div>
-</nav>
-
-
+{% block title %}My PC Builds | TECHSTORE{% endblock %}
+{% block content %}
+<div class="editorial-page editorial-page--my-builds">
 <div class="container">
 
     <h1>My PC Builds</h1>
@@ -454,7 +10,6 @@
     <p class="subtitle">
         Manage and organize your custom PC configurations.
     </p>
-
 
     <!-- Toast Messages -->
 
@@ -467,7 +22,6 @@
             {% endfor %}
         </div>
     {% endif %}
-
 
     <!-- Create New Build -->
 
@@ -516,7 +70,6 @@
 
     </div>
 
-
     <!-- PC Build List -->
 
     {% if builds %}
@@ -539,16 +92,13 @@
 
                 </div>
 
-
                 <p class="build-info">
                     Components: {{ build.component_count }}
                 </p>
 
-
                 <p class="price">
                     RM {{ build.total_price|floatformat:2 }}
                 </p>
-
 
                 <!-- Budget Information -->
 
@@ -621,12 +171,10 @@
 
                 </div>
 
-
                 <p class="build-info">
                     Last updated:
                     {{ build.updated_at|date:"d M Y, h:i A" }}
                 </p>
-
 
                 <!-- Action Buttons -->
 
@@ -639,7 +187,6 @@
                         View Build
                     </a>
 
-
                     <button
                         type="button"
                         class="edit-btn"
@@ -648,11 +195,10 @@
                         Edit Build
                     </button>
 
-
                     <form
                         method="POST"
                         class="delete-form"
-                        onsubmit="return confirm('Are you sure you want to delete this PC build? This action cannot be undone.');"
+                        data-hold-confirm data-hold-message="Keep holding to delete this build"
                     >
                         {% csrf_token %}
 
@@ -668,14 +214,13 @@
                             value="{{ build.id }}"
                         >
 
-                        <button type="submit" class="delete-btn">
-                            Delete Build
+                        <button type="submit" class="delete-btn hold-confirm-button">
+                            Hold to Delete Build
                         </button>
 
                     </form>
 
                 </div>
-
 
                 <!-- Edit Build Name and Budget -->
 
@@ -749,7 +294,6 @@
 
 </div>
 
-
 <script>
 
     // =====================================
@@ -789,7 +333,6 @@
 
     });
 
-
     // =====================================
     // Toggle Edit Form
     // =====================================
@@ -805,6 +348,5 @@
     }
 
 </script>
-
-</body>
-</html>
+</div>
+{% endblock %}

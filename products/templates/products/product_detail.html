@@ -34,7 +34,7 @@
     </div>
     {% if product.stock_quantity > 0 %}
       {% if product.is_low_stock %}<p class="stock-warning">Low stock — only {{ product.stock_quantity }} left.</p>{% endif %}
-      <form class="detail-buy-form" method="post" action="{% url 'orders:cart-add' %}">
+      <form class="detail-buy-form" method="post" action="{% url 'orders:cart-add' %}" data-cart-fly>
         {% csrf_token %}<input type="hidden" name="product_id" value="{{ product.id }}">
         <label for="cart-quantity">Quantity (max {{ product.stock_quantity }})</label>
         <input id="cart-quantity" type="number" name="quantity" min="1" max="{{ product.stock_quantity }}" value="1" required>
@@ -92,7 +92,7 @@
         <label for="review-comment">Your review</label><textarea id="review-comment" name="comment" rows="4" placeholder="Share your experience">{{ user_review.comment }}</textarea>
         <button class="button" type="submit">Submit for moderation</button>
       </form>
-      {% if user_review %}<form method="post" action="{% url 'products:submit-review' product.id %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="button secondary" type="submit">Delete my review</button></form>{% endif %}
+      {% if user_review %}<form method="post" action="{% url 'products:submit-review' product.id %}" data-hold-confirm data-hold-message="Keep holding to delete your review">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="button secondary hold-confirm-button" type="submit">Hold to Delete Review</button></form>{% endif %}
     {% else %}<p><a href="{% url 'login' %}?next={{ request.path }}">Sign in</a> to write or manage your review.</p>{% endif %}
   </div>
 </section>

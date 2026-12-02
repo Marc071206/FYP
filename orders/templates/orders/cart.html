@@ -12,7 +12,13 @@
   {% if items %}
     <div class="cart-layout">
       <div class="cart-panel">
-        <label class="cart-select-all"><input type="checkbox" data-cart-select-all checked> Select all items <span>({{ items|length }})</span></label>
+        <label class="cart-select-all">
+          <span class="cart-select-controls">
+            <span class="cart-select-label">Select all items</span>
+            <input type="checkbox" data-cart-select-all checked>
+            <span class="cart-select-count">({{ items|length }})</span>
+          </span>
+        </label>
         <div class="cart-list">
           {% for item in items %}
             <article class="cart-row">
@@ -32,7 +38,7 @@
                   {% if item.product.stock_quantity %}<label class="sr-only" for="quantity-{{ item.id }}">Quantity</label><input id="quantity-{{ item.id }}" type="number" name="quantity" min="1" max="{{ item.product.stock_quantity }}" value="{{ item.quantity }}" required><button class="button secondary" type="submit">Update</button>
                   {% else %}<span>Qty {{ item.quantity }}</span><button class="button secondary" type="button" disabled>Update</button>{% endif %}
                 </form>
-                <form class="cart-remove-form" method="post" action="{% url 'orders:cart-item-page' item.id %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit">Remove</button></form>
+                <form class="cart-remove-form" method="post" action="{% url 'orders:cart-item-page' item.id %}" data-hold-confirm data-hold-message="Keep holding to remove this item">{% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit" class="hold-confirm-button">Hold to Remove</button></form>
               </div>
               <strong class="cart-line-total">RM {{ item.line_total|floatformat:2 }}</strong>
             </article>
@@ -45,6 +51,7 @@
         {% if stock_changed %}<p class="stock-warning">Some quantities exceed current stock. Update them before checkout.</p>{% endif %}
         <div class="summary-row"><span>Cart subtotal</span><strong>RM {{ subtotal|floatformat:2 }}</strong></div>
         <div class="summary-row"><span>Selected items</span><strong data-selected-total>RM {{ subtotal|floatformat:2 }}</strong></div>
+        <div class="summary-row"><span>Estimated membership discount ({{ request.user.get_membership_discount }}%)</span><strong>− RM {{ membership_discount|floatformat:2 }}</strong></div>
         {% if applied_voucher %}<div class="summary-row"><span>Estimated voucher discount</span><strong>− RM {{ voucher_discount|floatformat:2 }}</strong></div>{% endif %}
         <div class="summary-row"><span>Shipping</span><strong>Complimentary</strong></div>
         <div class="summary-row"><span>Voucher</span><strong>{% if applied_voucher %}{{ applied_voucher.voucher.code }}{% else %}Not applied{% endif %}</strong></div>

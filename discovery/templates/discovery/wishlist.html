@@ -86,10 +86,10 @@
 
           <div class="wish-actions">
             <a href="{% url 'discovery:price_history' item.product.id %}" class="btn-sm" style="text-align: center;">View Price History</a>
-            <form method="post" action="{% url 'discovery:toggle_wishlist' item.product.id %}" style="margin: 0;">
+            <form method="post" action="{% url 'discovery:toggle_wishlist' item.product.id %}" style="margin: 0;" data-hold-confirm data-hold-message="Keep holding to remove from wishlist">
               {% csrf_token %}
               <input type="hidden" name="next" value="{% url 'discovery:wishlist' %}">
-              <button type="submit" class="btn-sm btn-sm-danger" style="width: 100%;">Remove</button>
+              <button type="submit" class="btn-sm btn-sm-danger hold-confirm-button" style="width: 100%;">Hold to Remove</button>
             </form>
           </div>
         </div>

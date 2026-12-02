@@ -30,7 +30,8 @@
         </div>
       {% endfor %}
       <div class="checkout-total-row"><span>Subtotal</span><strong>RM {{ order.subtotal|floatformat:2 }}</strong></div>
-      <div class="checkout-total-row"><span>Voucher discount</span><strong>− RM {{ order.discount_amount|floatformat:2 }}</strong></div>
+      <div class="checkout-total-row"><span>Membership discount</span><strong>− RM {{ order.membership_discount_amount|floatformat:2 }}</strong></div>
+      <div class="checkout-total-row"><span>Voucher discount</span><strong>− RM {{ order.voucher_discount_amount|floatformat:2 }}</strong></div>
       <div class="checkout-total-row"><span>Shipping</span><strong>Complimentary</strong></div>
       <div class="checkout-total-row summary-total"><span>Total</span><strong>RM {{ order.total|floatformat:2 }}</strong></div>
       {% if order.address_snapshot %}

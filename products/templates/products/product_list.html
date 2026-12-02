@@ -98,12 +98,12 @@
               {% if product.stock_quantity == 0 %}<span class="stock-badge out">Out of stock</span>{% elif product.is_low_stock %}<span class="stock-badge low">Low stock · {{ product.stock_quantity }} left</span>{% else %}<span class="stock-badge available">In stock</span>{% endif %}
               <div class="product-card-actions">
                 {% if product.stock_quantity %}
-                  <form method="post" action="{% url 'orders:cart-add' %}">
+                  <form method="post" action="{% url 'orders:cart-add' %}" data-cart-fly>
                     {% csrf_token %}<input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="quantity" value="1">
                     <button class="button" type="submit">Add to cart</button>
                   </form>
                 {% else %}<button class="button" type="button" disabled>Out of stock</button>{% endif %}
-                <button class="icon-action" type="button" data-wishlist="{{ product.id }}" aria-label="Save {{ product.name }}" aria-pressed="false">♡</button>
+                <button class="icon-action" type="button" data-wishlist="{{ product.id }}" data-like-burst aria-label="Save {{ product.name }}" aria-pressed="false">♡</button>
                 <button class="icon-action" type="button" data-compare-id="{{ product.id }}" data-compare-name="{{ product.name }}" aria-label="Add {{ product.name }} to comparison">⇄</button>
               </div>
             </div>

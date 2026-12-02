@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
@@ -51,7 +51,9 @@ def create_order(user, address_id, voucher_code=None, selected_items=None):
     except DeliveryAddress.DoesNotExist as exc:
         raise ValidationError({"address": "Choose one of your saved delivery addresses."}) from exc
 
-    voucher = validate_voucher(user, voucher_code)
+    # Lock and read the current membership tier so the order uses a consistent rate.
+    locked_user = get_user_model().objects.select_for_update().get(pk=user.pk)
+    voucher = validate_voucher(locked_user, voucher_code)
     if selected_items is None:
         cart_items = list(
             CartItem.objects.filter(user=user).select_related("product").order_by("id")
@@ -110,14 +112,25 @@ def create_order(user, address_id, voucher_code=None, selected_items=None):
         subtotal += line_total
         order_lines.append((product, quantity, line_total))
 
-    discount = min(voucher.discount_amount, subtotal) if voucher else Decimal("0.00")
+    membership_rate = Decimal(str(locked_user.get_membership_discount()))
+    membership_discount = (subtotal * membership_rate / Decimal("100")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    remaining_after_membership = max(subtotal - membership_discount, Decimal("0.00"))
+    voucher_discount = (
+        min(voucher.discount_amount, remaining_after_membership)
+        if voucher else Decimal("0.00")
+    )
+    discount = membership_discount + voucher_discount
     order = Order.objects.create(
-        user=user,
+        user=locked_user,
         address=address,
         voucher=voucher,
         subtotal=subtotal,
         discount_amount=discount,
-        total=subtotal - discount,
+        membership_discount_amount=membership_discount,
+        voucher_discount_amount=voucher_discount,
+        total=max(subtotal - discount, Decimal("0.00")),
         address_snapshot={
             "recipient_name": address.recipient_name,
             "phone": address.phone,

@@ -80,8 +80,12 @@ def shop(request):
                 output_field=IntegerField(),
             )
         )
-    category = request.GET.get("category")
-    brand = request.GET.get("brand")
+    category = request.GET.get("category", "").strip()
+    brand = request.GET.get("brand", "").strip()
+    if category.lower() in {"all", "all categories", "none", "null", "undefined"}:
+        category = ""
+    if brand.lower() in {"all", "all brands", "none", "null", "undefined"}:
+        brand = ""
     if category:
         products = products.filter(category_id=category) if category.isdigit() else products.filter(
             category__name__iexact=category
@@ -95,6 +99,8 @@ def shop(request):
     amounts = {}
     for key, lookup in (("min_price", "gte"), ("max_price", "lte")):
         raw_value = request.GET.get(key, "").strip()
+        if raw_value.lower() in {"any", "any price", "none", "null", "undefined"}:
+            raw_value = ""
         amounts[key] = raw_value
         if raw_value:
             try:
@@ -116,6 +122,8 @@ def shop(request):
             pass
 
     rating_filter = request.GET.get("rating", "").strip()
+    if rating_filter.lower() in {"any", "any rating", "none", "null", "undefined"}:
+        rating_filter = ""
     if not filter_error and rating_filter:
         try:
             min_rating = Decimal(rating_filter)

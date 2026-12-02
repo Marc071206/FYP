@@ -49,6 +49,8 @@ class OrderAdmin(admin.ModelAdmin):
         "voucher",
         "subtotal",
         "discount_amount",
+        "membership_discount_amount",
+        "voucher_discount_amount",
         "total",
         "points_awarded",
         "created_at",

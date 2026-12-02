@@ -13,7 +13,7 @@
   {% else %}
     <div class="checkout-layout">
       <div class="checkout-panel">
-        <form class="checkout-form" method="post" data-submit-loading>
+        <form class="checkout-form" method="post" data-submit-loading data-slide-confirm>
           {% csrf_token %}
           {% if buy_now_product %}
             <input type="hidden" name="product_id" value="{{ buy_now_product.id }}">
@@ -54,7 +54,8 @@
           {% if item.quantity > item.product.stock_quantity %}<p class="stock-warning">{{ item.product.name }} now has only {{ item.product.stock_quantity }} in stock.</p>{% endif %}
         {% endfor %}
         <div class="checkout-total-row"><span>Subtotal</span><strong>RM {{ subtotal|floatformat:2 }}</strong></div>
-        <div class="checkout-total-row"><span>Voucher discount</span><strong>− RM {{ discount|floatformat:2 }}</strong></div>
+        <div class="checkout-total-row"><span>Membership discount ({{ request.user.get_membership_discount }}%)</span><strong>− RM {{ membership_discount|floatformat:2 }}</strong></div>
+        <div class="checkout-total-row"><span>Voucher discount</span><strong>− RM {{ voucher_discount|floatformat:2 }}</strong></div>
         <div class="checkout-total-row"><span>Shipping</span><strong>Complimentary</strong></div>
         <div class="checkout-total-row summary-total"><span>Total</span><strong>RM {{ total|floatformat:2 }}</strong></div>
         <p class="ui-muted">Payment is simulated. No real payment details are collected.</p>

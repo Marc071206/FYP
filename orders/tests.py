@@ -100,6 +100,42 @@ class OrderPaymentFlowTests(TestCase):
         alert.refresh_from_db()
         self.assertIsNotNone(alert.resolved_at)
 
+    def test_membership_and_voucher_discounts_stack(self):
+        self.user.membership_level = "gold"
+        self.user.save(update_fields=["membership_level"])
+        voucher = Voucher.objects.create(
+            code="GOLD50",
+            discount_amount=Decimal("50.00"),
+            expiry_date=timezone.localdate() + timedelta(days=10),
+        )
+        UserVoucher.objects.create(user=self.user, voucher=voucher)
+
+        order = create_order(self.user, self.address.pk, voucher_code=voucher.code)
+
+        self.assertEqual(order.subtotal, Decimal("500.00"))
+        self.assertEqual(order.membership_discount_amount, Decimal("25.00"))
+        self.assertEqual(order.voucher_discount_amount, Decimal("50.00"))
+        self.assertEqual(order.discount_amount, Decimal("75.00"))
+        self.assertEqual(order.total, Decimal("425.00"))
+        self.assertEqual(order.payment.amount, Decimal("425.00"))
+
+    def test_voucher_discount_cannot_make_order_total_negative(self):
+        self.user.membership_level = "platinum"
+        self.user.save(update_fields=["membership_level"])
+        voucher = Voucher.objects.create(
+            code="HUGE999",
+            discount_amount=Decimal("999.00"),
+            expiry_date=timezone.localdate() + timedelta(days=10),
+        )
+        UserVoucher.objects.create(user=self.user, voucher=voucher)
+
+        order = create_order(self.user, self.address.pk, voucher_code=voucher.code)
+
+        self.assertEqual(order.membership_discount_amount, Decimal("40.00"))
+        self.assertEqual(order.voucher_discount_amount, Decimal("460.00"))
+        self.assertEqual(order.discount_amount, Decimal("500.00"))
+        self.assertEqual(order.total, Decimal("0.00"))
+
     def test_redeemed_voucher_is_consumed_only_after_payment(self):
         voucher = Voucher.objects.create(
             code="SAVE50",

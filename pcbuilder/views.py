@@ -8,8 +8,10 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from products.models import Product
+from orders.models import CartItem
 from .models import PCBuild, BuildComponent
 from .compatibility import check_build_compatibility
 
@@ -800,3 +802,58 @@ def build_detail_view(request, build_id):
             "compatibility_report": compatibility_report,
         }
     )
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def add_build_to_cart_view(request, build_id):
+    """Add the selected build components as one build purchase to the cart."""
+    build = get_object_or_404(PCBuild, pk=build_id, user=request.user)
+    components = list(
+        build.components.select_related("product").order_by("product_id")
+    )
+
+    if not components:
+        messages.error(request, "Add at least one component before ordering this build.")
+        return redirect("pcbuilder:build_detail", build_id=build.id)
+
+    quantities = {}
+    for component in components:
+        quantities[component.product_id] = (
+            quantities.get(component.product_id, 0) + component.quantity
+        )
+
+    for product_id, quantity in quantities.items():
+        product = Product.objects.select_for_update().get(
+            pk=product_id,
+            is_active=True,
+        )
+        existing = CartItem.objects.select_for_update().filter(
+            user=request.user,
+            product=product,
+        ).first()
+        existing_quantity = existing.quantity if existing else 0
+
+        if existing_quantity + quantity > product.stock_quantity:
+            messages.error(
+                request,
+                f"Only {product.stock_quantity} of {product.name} are available.",
+            )
+            return redirect("pcbuilder:build_detail", build_id=build.id)
+
+        if existing:
+            existing.quantity = existing_quantity + quantity
+            existing.save(update_fields=["quantity", "updated_at"])
+        else:
+            CartItem.objects.create(
+                user=request.user,
+                product=product,
+                quantity=quantity,
+            )
+
+    messages.success(
+        request,
+        f"{build.name} was added to your cart as a build package.",
+    )
+    return redirect("orders:cart-page")

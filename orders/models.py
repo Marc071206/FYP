@@ -71,7 +71,10 @@ class Order(models.Model):
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
     subtotal = models.DecimalField(max_digits=12, decimal_places=2)
+    # Combined value of membership and voucher discounts.
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    membership_discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    voucher_discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2)
     points_awarded = models.PositiveIntegerField(default=0)
     address_snapshot = models.JSONField(default=dict, blank=True)

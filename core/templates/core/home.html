@@ -1,56 +1,64 @@
+{% extends "core/base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TECH STORE | Technology, made simple</title>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-<body>
-<nav class="site-nav">
-  <a class="site-brand" href="/">TECH<span>STORE</span></a>
-  <div class="site-nav-links">
-    <a href="/">Home</a>
-    <a href="{% url 'products:shop' %}">Shop</a>
-    <a href="{% url 'pcbuilder:my_builds' %}">PC Builder</a>
-    {% if request.user.is_authenticated %}
-      <a href="{% url 'orders:cart-page' %}">Cart</a>
-      <a href="{% url 'orders:history' %}">Orders</a>
-      <a href="{% url 'dashboard' %}">My Account</a>
-      <a href="{% url 'profile' %}">Profile</a>
-    {% else %}
-      <a href="{% url 'login' %}">Login</a>
-      <a class="nav-cta" href="{% url 'register' %}">Create Account</a>
-    {% endif %}
-  </div>
-</nav>
-<main class="home-wrap">
-  <section class="home-hero">
-    <div class="ui-eyebrow" style="color:#93c5fd">YOUR TECH JOURNEY STARTS HERE</div>
-    <h1>Build your setup.<br>Power your possibilities.</h1>
-    <p>Explore technology with a smarter shopping experience. Plan your ideal PC, manage your membership and get more from every purchase.</p>
-    <div class="home-actions">
-      <a class="home-btn" href="{% url 'products:shop' %}">Shop products&nbsp; →</a>
-      <a class="home-btn secondary" href="{% url 'pcbuilder:my_builds' %}">Explore PC Builder</a>
-      {% if request.user.is_authenticated %}
-        <a class="home-btn secondary" href="{% url 'dashboard' %}">My Dashboard</a>
-      {% else %}
-        <a class="home-btn secondary" href="{% url 'register' %}">Join Membership</a>
-      {% endif %}
+{% block title %}TECHSTORE — Technology, thoughtfully chosen{% endblock %}
+{% block content %}
+<div class="editorial-home">
+  <section class="editorial-hero" id="top">
+    <div class="editorial-hero__grain" aria-hidden="true"></div>
+    <div class="editorial-hero__copy">
+      <div class="editorial-kicker"><span class="editorial-kicker__line"></span> THE NEXT STANDARD IN PERSONAL TECH</div>
+      <h1>Technology,<br><em>thoughtfully</em><br>chosen.</h1>
+      <p class="editorial-hero__intro">A considered destination for the components, devices and tools that move your world forward.</p>
+      <div class="editorial-hero__actions">
+        <a class="editorial-button editorial-button--light" href="{% url 'products:shop' %}">Explore the store <span aria-hidden="true">↗</span></a>
+        <a class="editorial-text-link" href="{% url 'pcbuilder:my_builds' %}">Build your PC <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="editorial-hero__meta"><span>CURATED HARDWARE</span><span>SMARTER BUILDING</span><span>BETTER EVERYDAY TECH</span></div>
+    </div>
+    <div class="editorial-hero__art" aria-label="Abstract layered technology-inspired artwork" role="img">
+      <div class="editorial-orbit editorial-orbit--one"></div>
+      <div class="editorial-orbit editorial-orbit--two"></div>
+      <div class="editorial-orbit editorial-orbit--three"></div>
+      <div class="editorial-chip"><span>TS</span><small>ENGINEERED<br>FOR WHAT'S NEXT</small></div>
+      <div class="editorial-art-label editorial-art-label--top">PERFORMANCE / 001</div>
+      <div class="editorial-art-label editorial-art-label--bottom">DESIGN MEETS FUNCTION</div>
+    </div>
+    <div class="editorial-hero__index"><span>01</span><span class="editorial-index-line"></span><span>03</span></div>
+  </section>
+
+  <section class="editorial-intro editorial-section">
+    <div class="editorial-section-label"><span>01 / OUR APPROACH</span><span>LESS NOISE. MORE POSSIBILITY.</span></div>
+    <div class="editorial-intro__grid">
+      <h2>Good technology<br>should feel <em>effortless.</em></h2>
+      <div class="editorial-intro__body"><p>From the first component to the final click, TECHSTORE brings your technology journey into one considered space.</p><a class="editorial-underlink" href="{% url 'products:shop' %}">Discover what fits your world <span>↗</span></a></div>
     </div>
   </section>
-  <section class="home-section">
-    <div class="ui-eyebrow">A BETTER WAY TO SHOP TECH</div>
-    <h2>More than just devices.</h2>
-    <p class="ui-muted">Tools and benefits designed around your technology needs.</p>
-    <div class="feature-grid">
-      <article class="feature-card"><div class="feature-icon">⌘</div><h3>Advanced PC Builder</h3><p>Plan a custom PC, manage your budget and check hardware compatibility before you buy.</p></article>
-      <article class="feature-card"><div class="feature-icon">✦</div><h3>Member Benefits</h3><p>Earn points, unlock membership levels and enjoy exclusive discounts as you shop.</p></article>
-      <article class="feature-card"><div class="feature-icon">▣</div><h3>One Account, One Place</h3><p>Manage your profile, membership and vouchers through your personal dashboard.</p></article>
+
+  <section class="editorial-services editorial-section" id="membership">
+    <div class="editorial-section-label"><span>02 / THE TECHSTORE EXPERIENCE</span><span>BUILT AROUND YOU</span></div>
+    <div class="editorial-service-grid">
+      <a class="editorial-service editorial-service--builder" href="{% url 'pcbuilder:my_builds' %}">
+        <div class="editorial-service__top"><span>01 — CONFIGURE</span><span>↗</span></div>
+        <div class="editorial-service__graphic editorial-service__graphic--builder"><div class="builder-ring"></div><div class="builder-core">PC<br>BUILD</div><i></i></div>
+        <div><h3>Build with<br>intention.</h3><p>Plan your next PC with component selection, budget control and compatibility checking.</p><span class="editorial-service__link">Explore PC Builder&nbsp; ↗</span></div>
+      </a>
+      <a class="editorial-service editorial-service--member" href="{% if request.user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'register' %}{% endif %}">
+        <div class="editorial-service__top"><span>02 — BELONG</span><span>↗</span></div>
+        <div class="editorial-service__graphic editorial-service__graphic--member"><div class="member-star">✳</div><div class="member-orbit"></div><small>MEMBER<br>BENEFITS</small></div>
+        <div><h3>More value.<br>Every time.</h3><p>Collect points, move through membership tiers and access rewards designed for regulars.</p><span class="editorial-service__link">Discover membership&nbsp; ↗</span></div>
+      </a>
+      <a class="editorial-service editorial-service--discover" href="{% url 'discovery:finder' %}">
+        <div class="editorial-service__top"><span>03 — DISCOVER</span><span>↗</span></div>
+        <div class="editorial-service__graphic editorial-service__graphic--discover"><div class="discover-window"><span></span><span></span><span></span><b>FIND<br>YOUR<br>FIT.</b></div></div>
+        <div><h3>Find your<br>next favourite.</h3><p>Explore products and tools that make choosing the right technology simpler.</p><span class="editorial-service__link">Start discovering&nbsp; ↗</span></div>
+      </a>
     </div>
   </section>
-</main>
-<footer class="site-footer">TECH STORE · Your technology, your way.</footer>
-</body>
-</html>
+
+  <section class="editorial-cta editorial-section">
+    <div class="editorial-cta__eyebrow">THE RIGHT SETUP STARTS HERE</div>
+    <div class="editorial-cta__row"><h2>Make room for<br><em>what's possible.</em></h2><a class="editorial-button editorial-button--light" href="{% url 'products:shop' %}">Shop TECHSTORE <span>↗</span></a></div>
+    <div class="editorial-cta__foot"><span>TECHSTORE / 2026</span><span>TECHNOLOGY, THOUGHTFULLY CHOSEN.</span></div>
+  </section>
+</div>
+{% endblock %}

@@ -37,7 +37,7 @@
               {% if order.status == "pending" %}<a class="button" href="{% url 'orders:purchase' order.id %}">Pay now</a>{% endif %}
               {% if order.receipt %}<a class="button secondary" href="{% url 'orders:receipt' order.id %}">View receipt</a>{% endif %}
               {% if order.status == "pending" or order.status == "paid" %}
-                <form method="post" action="{% url 'orders:cancel-page' order.id %}">{% csrf_token %}<button class="button secondary" type="submit">Cancel</button></form>
+                <form method="post" action="{% url 'orders:cancel-page' order.id %}" data-hold-confirm data-hold-message="Keep holding to cancel this order">{% csrf_token %}<button class="button secondary hold-confirm-button" type="submit">Hold to Cancel</button></form>
               {% endif %}
             </div>
           </div>

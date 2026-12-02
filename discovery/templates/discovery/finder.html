@@ -164,7 +164,7 @@
               <form method="post" action="{% url 'discovery:toggle_wishlist' item.product.id %}" style="margin: 0;">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit" class="wish-btn {% if item.is_wishlisted %}saved{% endif %}">
+                <button type="submit" class="wish-btn {% if item.is_wishlisted %}saved{% endif %}" data-like-burst>
                   {% if item.is_wishlisted %}♥ Saved{% else %}♡ Wishlist{% endif %}
                 </button>
               </form>

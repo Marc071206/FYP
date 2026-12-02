@@ -1,646 +1,8 @@
-
-<!DOCTYPE html>
-<html lang="en">
+{% extends "core/base.html" %}
 {% load static %}
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ build.name }} - PC Builder</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            padding: 30px 20px;
-            background: #f4f6f9;
-            color: #252b36;
-            font-family: Arial, sans-serif;
-        }
-
-        .container {
-            max-width: 1100px;
-            margin: auto;
-        }
-
-        .header {
-            margin-bottom: 25px;
-        }
-
-        .header h1 {
-            margin-bottom: 8px;
-        }
-
-        .header p {
-            color: #6b7280;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-bottom: 15px;
-            color: #2563eb;
-            text-decoration: none;
-            font-weight: 600;
-        }
-
-        .card {
-            background: white;
-            padding: 25px;
-            margin-bottom: 22px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
-        }
-
-        .card h2 {
-            margin-top: 0;
-            margin-bottom: 20px;
-            font-size: 21px;
-        }
-
-        .form-group {
-            margin-bottom: 17px;
-            min-width: 0;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 7px;
-            font-weight: 600;
-        }
-
-        select,
-        input {
-            width: 100%;
-            min-height: 46px;
-            padding: 11px 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 7px;
-            font-size: 14px;
-            line-height: normal;
-            background: white;
-            color: #252b36;
-        }
-
-        select:focus,
-        input:focus {
-            outline: none;
-            border-color: #2563eb;
-        }
-
-        /* Add Component Form */
-
-        .add-form-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr 120px;
-            gap: 15px;
-            align-items: start;
-        }
-
-        .add-form-grid .form-group {
-            display: flex;
-            flex-direction: column;
-            margin-bottom: 17px;
-            min-width: 0;
-        }
-
-        /* Fix Category and Product labels */
-
-        #addComponentForm .add-form-grid label {
-            display: block;
-            height: auto !important;
-            min-height: 20px;
-            margin-bottom: 9px;
-            line-height: 1.4;
-            overflow: visible;
-        }
-
-        /* Fix dropdown text clipping */
-
-        #addComponentForm .add-form-grid select {
-            display: block;
-            width: 100%;
-            height: 50px !important;
-            min-height: 50px !important;
-            max-height: none !important;
-            padding: 0 14px !important;
-            line-height: normal !important;
-            font-size: 14px;
-            color: #252b36;
-            background-color: #fff;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            box-sizing: border-box;
-            appearance: auto;
-            -webkit-appearance: menulist;
-            overflow: visible;
-        }
-
-        #addComponentForm .add-form-grid input {
-            display: block;
-            width: 100%;
-            height: 50px;
-            min-height: 50px;
-            padding: 0 12px;
-            line-height: normal;
-            box-sizing: border-box;
-        }
-
-        .add-form-grid .field-help {
-            min-height: 14px;
-            margin-top: 6px;
-        }
-
-        button {
-            border: none;
-            border-radius: 7px;
-            padding: 11px 17px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .btn-primary {
-            background: #2563eb;
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: #1d4ed8;
-        }
-
-        .btn-update {
-            background: #2563eb;
-            color: white;
-            padding: 9px 13px;
-        }
-
-        .btn-remove {
-            background: #ef4444;
-            color: white;
-            padding: 9px 13px;
-        }
-
-        .component-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-            padding: 17px 0;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .component-item:last-child {
-            border-bottom: none;
-        }
-
-        .component-info {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .component-info h3 {
-            margin: 0 0 7px;
-            font-size: 16px;
-        }
-
-        .component-info p {
-            margin: 4px 0;
-            color: #6b7280;
-            font-size: 13px;
-        }
-
-        .component-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .quantity-form {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .quantity-form input {
-            width: 75px;
-        }
-
-        .empty-message {
-            padding: 25px;
-            text-align: center;
-            color: #6b7280;
-            background: #f9fafb;
-            border-radius: 8px;
-        }
-
-        .summary-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 0;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .summary-row:last-child {
-            border-bottom: none;
-        }
-
-        .total-price {
-            font-size: 23px;
-            font-weight: 700;
-            color: #2563eb;
-        }
-
-        /* Budget Management */
-
-        .budget-card {
-            border: 1px solid #dbeafe;
-        }
-
-        .budget-input-row {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .budget-input-row input {
-            flex: 1;
-        }
-
-        .btn-budget {
-            background: #2563eb;
-            color: white;
-            white-space: nowrap;
-        }
-
-        .budget-progress {
-            height: 12px;
-            width: 100%;
-            background: #e5e7eb;
-            border-radius: 20px;
-            overflow: hidden;
-            margin: 14px 0;
-        }
-
-        .budget-progress-fill {
-            height: 100%;
-            width: 0%;
-            background: #16a34a;
-            border-radius: 20px;
-            transition: width 0.3s ease, background 0.3s ease;
-        }
-
-        .budget-progress-fill.over {
-            background: #ef4444;
-        }
-
-        .budget-status {
-            padding: 12px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            margin-top: 12px;
-        }
-
-        .budget-status.normal {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .budget-status.over {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .status {
-            display: inline-block;
-            padding: 5px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .status-compatible {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .status-warning {
-            background: #fef3c7;
-            color: #92400e;
-        }
-
-        .status-incompatible {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        /* Toast Notification */
-
-        .messages-container {
-            position: fixed;
-            top: 25px;
-            right: 25px;
-            z-index: 2000;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            width: min(380px, calc(100vw - 40px));
-            pointer-events: none;
-        }
-
-        .message {
-            padding: 15px 18px;
-            border-radius: 10px;
-            font-size: 14px;
-            line-height: 1.5;
-            font-weight: 500;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.12);
-            opacity: 0;
-            transform: translateX(30px);
-            transition: opacity 0.35s ease, transform 0.35s ease;
-            pointer-events: auto;
-        }
-
-        .message.show {
-            opacity: 1;
-            transform: translateX(0);
-        }
-
-        .message.hide {
-            opacity: 0;
-            transform: translateX(30px);
-        }
-
-        .message.success {
-            background: #dcfce7;
-            color: #166534;
-            border-left: 5px solid #22c55e;
-        }
-
-        .message.error {
-            background: #fee2e2;
-            color: #991b1b;
-            border-left: 5px solid #ef4444;
-        }
-
-        .message.warning {
-            background: #fef3c7;
-            color: #92400e;
-            border-left: 5px solid #f59e0b;
-        }
-
-        .message.info {
-            background: #dbeafe;
-            color: #1e40af;
-            border-left: 5px solid #3b82f6;
-        }
-
-        .field-help {
-            margin-top: 6px;
-            color: #6b7280;
-            font-size: 12px;
-        }
-
-        .compatibility-button {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-
-        .compatibility-button p {
-            margin: 6px 0 0;
-            color: #6b7280;
-            font-size: 14px;
-        }
-
-        .btn-check {
-            background: #2563eb;
-            color: white;
-            padding: 12px 20px;
-        }
-
-        .btn-check:hover {
-            background: #1d4ed8;
-        }
-
-        /* Compatibility Modal */
-
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.55);
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
-
-        .modal.show {
-            display: flex;
-        }
-
-        .modal-content {
-            background: white;
-            width: 100%;
-            max-width: 750px;
-            max-height: 85vh;
-            overflow-y: auto;
-            border-radius: 14px;
-            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
-            animation: modalAppear 0.2s ease;
-        }
-
-        @keyframes modalAppear {
-            from {
-                opacity: 0;
-                transform: translateY(-15px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 22px 25px;
-            border-bottom: 1px solid #e5e7eb;
-            position: sticky;
-            top: 0;
-            background: white;
-            z-index: 2;
-        }
-
-        .modal-header h2 {
-            margin: 0;
-            font-size: 21px;
-        }
-
-        .btn-close-icon {
-            background: transparent;
-            color: #6b7280;
-            font-size: 27px;
-            padding: 0 5px;
-            line-height: 1;
-        }
-
-        .btn-close-icon:hover {
-            color: #111827;
-        }
-
-        .modal-body {
-            padding: 22px 25px;
-        }
-
-        .overall-status {
-            background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 9px;
-            padding: 17px;
-            margin-bottom: 18px;
-        }
-
-        .overall-status .summary-row {
-            padding: 0;
-            border: none;
-        }
-
-        .report-item {
-            padding: 15px 0;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .report-item:last-child {
-            border-bottom: none;
-        }
-
-        .report-item p {
-            margin-bottom: 0;
-            color: #6b7280;
-            line-height: 1.5;
-            font-size: 14px;
-        }
-
-        .report-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .modal-footer {
-            padding: 16px 25px;
-            border-top: 1px solid #e5e7eb;
-            display: flex;
-            justify-content: flex-end;
-            background: white;
-        }
-
-        .btn-modal-close {
-            background: #e5e7eb;
-            color: #374151;
-        }
-
-        .btn-modal-close:hover {
-            background: #d1d5db;
-        }
-
-        body.modal-open {
-            overflow: hidden;
-        }
-
-        @media (max-width: 750px) {
-            .add-form-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .add-form-grid label {
-                height: auto;
-            }
-
-            .component-item {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .component-actions {
-                width: 100%;
-                flex-wrap: wrap;
-            }
-
-            .compatibility-button {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .modal-content {
-                max-height: 90vh;
-            }
-
-            .modal-header,
-            .modal-body,
-            .modal-footer {
-                padding-left: 18px;
-                padding-right: 18px;
-            }
-
-            .messages-container {
-                top: 15px;
-                right: 15px;
-                width: calc(100vw - 30px);
-            }
-        }
-
-        @media (max-width: 500px) {
-            .budget-input-row {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .budget-input-row button {
-                width: 100%;
-            }
-        }
-    </style>
-
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-
-<body>
-
-<nav class="site-nav">
-    <a class="site-brand" href="/">TECH<span>STORE</span></a>
-
-    <div class="site-nav-links">
-        <a href="/">Home</a>
-        <a href="/pc-builder/">PC Builder</a>
-
-        {% if request.user.is_authenticated %}
-            <a href="{% url 'dashboard' %}">My Account</a>
-            <a href="{% url 'profile' %}">Profile</a>
-        {% else %}
-            <a href="{% url 'login' %}">Login</a>
-            <a class="nav-cta" href="{% url 'register' %}">Create Account</a>
-        {% endif %}
-    </div>
-</nav>
-
+{% block title %}{{ build.name }} - PC Builder | TECHSTORE{% endblock %}
+{% block content %}
+<div class="editorial-page editorial-page--build-detail">
 <div class="container">
 
     <div class="header">
@@ -809,7 +171,7 @@
                                 </button>
                             </form>
 
-                            <form method="POST" class="ajax-component-form">
+                            <form method="POST" class="ajax-component-form" data-hold-confirm data-hold-message="Keep holding to remove this component">
                                 {% csrf_token %}
 
                                 <input type="hidden" name="action" value="remove">
@@ -820,8 +182,8 @@
                                     value="{{ component.id }}"
                                 >
 
-                                <button type="submit" class="btn-remove">
-                                    Remove
+                                <button type="submit" class="btn-remove hold-confirm-button">
+                                    Hold to Remove
                                 </button>
                             </form>
 
@@ -937,6 +299,22 @@
 
     </div>
 
+    <!-- Build Package Purchase -->
+    <div class="card build-purchase-card">
+        <div class="compatibility-button">
+            <div>
+                <h2>Order This Build</h2>
+                <p>Add all selected components to your cart as one PC build package.</p>
+            </div>
+            <form method="POST" action="{% url 'pcbuilder:add-build-to-cart' build.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-check" {% if not components %}disabled{% endif %}>
+                    Add Build to Cart
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Compatibility Button -->
     <div class="card">
 
@@ -961,6 +339,13 @@
             </button>
 
         </div>
+
+        <div
+            class="compatibility-quick-alert"
+            id="compatibilityQuickAlert"
+            role="status"
+            aria-live="polite"
+        ></div>
 
     </div>
 
@@ -1102,7 +487,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 3000 + index * 150);
 
     });
-
 
     // =====================================
     // Category and Product Filtering
@@ -1330,7 +714,6 @@ document.addEventListener("DOMContentLoaded", function () {
         saveFormSelection();
     });
 
-
     // =====================================
     // Budget Management
     // =====================================
@@ -1434,7 +817,6 @@ document.addEventListener("DOMContentLoaded", function () {
         is_over_budget: {{ build.is_over_budget|yesno:"true,false" }}
     });
 
-
     // =====================================
     // Compatibility Report Rendering
     // =====================================
@@ -1445,6 +827,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const compatibilityResults = document.getElementById(
         "compatibilityResults"
+    );
+
+    const compatibilityQuickAlert = document.getElementById(
+        "compatibilityQuickAlert"
     );
 
     function getStatusClass(status) {
@@ -1464,6 +850,37 @@ document.addEventListener("DOMContentLoaded", function () {
         return "status-warning";
     }
 
+    function updateQuickCompatibilityAlert(status) {
+
+        const normalizedStatus = String(status || "")
+            .trim()
+            .toLowerCase();
+
+        compatibilityQuickAlert.className =
+            "compatibility-quick-alert " + getStatusClass(status);
+
+        if (normalizedStatus === "incompatible") {
+            compatibilityQuickAlert.textContent =
+                "Compatibility issues found. Please review the reasons before continuing.";
+            return;
+        }
+
+        if (normalizedStatus === "warning") {
+            compatibilityQuickAlert.textContent =
+                "Some compatibility information is incomplete. Please review the report.";
+            return;
+        }
+
+        if (normalizedStatus === "compatible") {
+            compatibilityQuickAlert.textContent =
+                "All checked components are compatible.";
+            return;
+        }
+
+        compatibilityQuickAlert.textContent =
+            "Run the compatibility check to review your selected components.";
+    }
+
     function renderCompatibilityReport(report) {
 
         if (!report || typeof report !== "object") {
@@ -1471,6 +888,8 @@ document.addEventListener("DOMContentLoaded", function () {
             compatibilityOverallStatus.textContent = "Not Checked";
             compatibilityOverallStatus.className =
                 "status status-warning";
+
+            updateQuickCompatibilityAlert("Not Checked");
 
             compatibilityResults.innerHTML = "";
 
@@ -1492,6 +911,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         compatibilityOverallStatus.className =
             "status " + getStatusClass(overallStatus);
+
+        updateQuickCompatibilityAlert(overallStatus);
 
         // Clear old compatibility results
 
@@ -1580,7 +1001,6 @@ document.addEventListener("DOMContentLoaded", function () {
         renderCompatibilityReport(null);
 
     }
-
 
     // =====================================
     // AJAX Form Submission
@@ -1751,7 +1171,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-
     // Budget Form
 
     budgetForm.addEventListener("submit", function (event) {
@@ -1761,7 +1180,6 @@ document.addEventListener("DOMContentLoaded", function () {
         submitAjaxForm(budgetForm);
 
     });
-
 
     // Update and Remove Component Forms
 
@@ -1778,7 +1196,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         }
     );
-
 
     // =====================================
     // Compatibility Modal
@@ -1833,6 +1250,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 </script>
-
-</body>
-</html>
+</div>
+{% endblock %}

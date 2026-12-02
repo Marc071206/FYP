@@ -471,60 +471,38 @@ def check_build_compatibility(build):
 
             if pcie_slots is not None:
 
-                total_gpu_slot_usage = Decimal("0")
-                slot_information_complete = True
+                # PCIe slot compatibility compares the number of GPUs with
+                # the number of motherboard slots.  A GPU's physical width
+                # (for example, 2.5 slots) is a separate case-clearance
+                # concern and must not be compared with this slot count.
+                total_gpu_count = sum(gpu.quantity for gpu in gpus)
 
-                for gpu in gpus:
+                if Decimal(total_gpu_count) > pcie_slots:
 
-                    gpu_spec = get_hardware_spec(gpu.product)
-                    slot_usage = (
-                        _as_decimal(gpu_spec.gpu_slot_usage)
-                        if gpu_spec else None
+                    add_result(
+                        "Incompatible",
+                        f"The build uses {total_gpu_count} GPU(s), but "
+                        f"the motherboard lists only {pcie_slots} "
+                        "available PCIe slot(s).",
+                        title="PCIe GPU Slots"
                     )
 
-                    if slot_usage is not None:
+                else:
 
-                        total_gpu_slot_usage += (
-                            slot_usage * gpu.quantity
-                        )
-
-                    else:
-
-                        slot_information_complete = False
-
-                        add_result(
-                            "Warning",
-                            f"GPU PCIe slot usage information is "
-                            f"missing for {gpu.product.name}.",
-                            title="PCIe Slots"
-                        )
-
-                if slot_information_complete:
-
-                    if total_gpu_slot_usage > pcie_slots:
-
-                        add_result(
-                            "Incompatible",
-                            "Total GPU slot usage exceeds "
-                            "the motherboard available PCIe slots.",
-                            title="PCIe Slots"
-                        )
-
-                    else:
-
-                        add_result(
-                            "Compatible",
-                            "Selected GPU PCIe slot usage fits "
-                            "the motherboard.",
-                            title="PCIe Slots"
-                        )
+                    add_result(
+                        "Compatible",
+                        f"The build uses {total_gpu_count} GPU(s) and "
+                        f"the motherboard has {pcie_slots} available "
+                        "PCIe slot(s).",
+                        title="PCIe GPU Slots"
+                    )
 
             else:
 
                 add_result(
                     "Warning",
                     "Motherboard PCIe slot information is missing.",
-                    title="PCIe Slots"
+                    title="PCIe GPU Slots"
                 )
 
         else:
@@ -532,7 +510,7 @@ def check_build_compatibility(build):
             add_result(
                 "Warning",
                 "Motherboard hardware specifications are missing.",
-                title="PCIe Slots"
+                title="PCIe GPU Slots"
             )
 
     elif gpus and not motherboards:
@@ -540,7 +518,7 @@ def check_build_compatibility(build):
         add_result(
             "Warning",
             "Select a motherboard to check GPU PCIe slot compatibility.",
-            title="PCIe Slots"
+            title="PCIe GPU Slots"
         )
 
     # ==================================================

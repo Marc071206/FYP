@@ -1,5 +1,5 @@
 import json
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from accounts.models import UserVoucher
 from django.contrib import messages
@@ -64,6 +64,8 @@ def _order_data(order, include_items=True):
         "status": order.status,
         "subtotal": str(order.subtotal),
         "discount_amount": str(order.discount_amount),
+        "membership_discount_amount": str(order.membership_discount_amount),
+        "voucher_discount_amount": str(order.voucher_discount_amount),
         "total": str(order.total),
         "points_awarded": order.points_awarded,
         "created_at": order.created_at.isoformat(),
@@ -156,8 +158,12 @@ def cart_page(request):
         if not applied_voucher:
             request.session.pop("cart_voucher_code", None)
             voucher_code = ""
+    membership_rate = Decimal(str(request.user.get_membership_discount()))
+    membership_discount = (subtotal * membership_rate / Decimal("100")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
     voucher_discount = (
-        min(applied_voucher.voucher.discount_amount, subtotal)
+        min(applied_voucher.voucher.discount_amount, max(subtotal - membership_discount, Decimal("0.00")))
         if applied_voucher
         else Decimal("0.00")
     )
@@ -169,8 +175,9 @@ def cart_page(request):
             "subtotal": subtotal,
             "applied_voucher": applied_voucher,
             "voucher_code": voucher_code,
+            "membership_discount": membership_discount,
             "voucher_discount": voucher_discount,
-            "estimated_total": subtotal - voucher_discount,
+            "estimated_total": max(subtotal - membership_discount - voucher_discount, Decimal("0.00")),
             "stock_changed": any(
                 item.quantity > item.product.stock_quantity for item in items
             ),
@@ -355,11 +362,19 @@ def checkout_page(request):
         ),
         None,
     )
-    discount = (
-        min(selected_voucher_record.voucher.discount_amount, subtotal)
+    membership_rate = Decimal(str(request.user.get_membership_discount()))
+    membership_discount = (subtotal * membership_rate / Decimal("100")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    voucher_discount = (
+        min(
+            selected_voucher_record.voucher.discount_amount,
+            max(subtotal - membership_discount, Decimal("0.00")),
+        )
         if selected_voucher_record
         else Decimal("0.00")
     )
+    discount = membership_discount + voucher_discount
     return render(
         request,
         "orders/checkout.html",
@@ -371,9 +386,11 @@ def checkout_page(request):
             "checkout_items": checkout_items,
             "subtotal": subtotal,
             "discount": discount,
+            "membership_discount": membership_discount,
+            "voucher_discount": voucher_discount,
             "selected_voucher": selected_voucher,
             "shipping": Decimal("0.00"),
-            "total": subtotal - discount,
+            "total": max(subtotal - discount, Decimal("0.00")),
         },
     )
 

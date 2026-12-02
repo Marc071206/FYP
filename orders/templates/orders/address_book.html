@@ -28,7 +28,7 @@
             <button class="button" type="submit">Save changes</button>
           </form>
         </details>
-        <form method="post" action="{% url 'orders:delete-address-page' address.id %}">{% csrf_token %}<button class="button secondary" type="submit">Delete address</button></form>
+        <form method="post" action="{% url 'orders:delete-address-page' address.id %}" data-hold-confirm data-hold-message="Keep holding to delete this address">{% csrf_token %}<button class="button secondary hold-confirm-button" type="submit">Hold to Delete Address</button></form>
       </article>
     {% empty %}
       <div class="empty-state"><h2>No delivery addresses saved</h2><p>Add one below to continue with checkout.</p></div>
