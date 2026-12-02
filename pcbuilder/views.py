@@ -276,11 +276,14 @@ def my_builds_view(request):
 
             else:
 
-                build = get_object_or_404(
-                    PCBuild,
+                build = PCBuild.objects.filter(
                     id=build_id,
                     user=request.user
-                )
+                ).first()
+
+                if build is None:
+                    messages.info(request, "This PC build was already deleted.")
+                    return redirect("pcbuilder:my_builds")
 
                 build_name = build.name
                 build.delete()

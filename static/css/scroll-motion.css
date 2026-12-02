@@ -1,0 +1,127 @@
+/* TECHSTORE Premium Editorial motion + full-bleed footer.
+   Additive styles only: do not replace existing page styles. */
+
+html { scroll-behavior: smooth; }
+
+/* Correct full-height page frame. Existing page content remains untouched. */
+html, body { min-height: 100%; }
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+body > main, body main {
+  flex: 1 0 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Footer background spans the entire viewport; its inner content stays aligned. */
+body > .site-footer,
+body > .footer,
+body > footer.site-footer,
+body > footer.footer,
+.site-footer.footer {
+  display: block;
+  width: 100%;
+  max-width: none !important;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-top: auto;
+}
+.site-footer .footer-main,
+.site-footer .footer-bottom,
+.footer .footer-main,
+.footer .footer-bottom {
+  width: 100%;
+  max-width: 1160px;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
+/* Standalone dashboard has no <main>; let its existing card occupy spare height. */
+body:has(> .dashboard-container) > .dashboard-container {
+  flex: 1 0 auto;
+  width: min(650px, calc(100% - 40px));
+  box-sizing: border-box;
+}
+body:has(> .dashboard-container) > .site-footer,
+body:has(> .dashboard-container) > .footer {
+  margin-top: auto;
+}
+
+/* Scroll reveal: elements remain visible until JS is ready, avoiding blank pages. */
+.ts-reveal {
+  opacity: 1;
+  transform: none;
+}
+.js-scroll-motion .ts-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity .62s ease,
+    transform .62s cubic-bezier(.2, .7, .2, 1);
+  will-change: opacity, transform;
+}
+.js-scroll-motion .ts-reveal.ts-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.js-scroll-motion .ts-reveal.ts-delay-1 { transition-delay: .08s; }
+.js-scroll-motion .ts-reveal.ts-delay-2 { transition-delay: .16s; }
+.js-scroll-motion .ts-reveal.ts-delay-3 { transition-delay: .24s; }
+
+/* Sticky summaries: only known summary/purchase panels, not whole page columns. */
+@media (min-width: 960px) {
+  .product-summary,
+  .product-info-sticky,
+  .build-summary,
+  .builder-summary,
+  .cart-summary-panel,
+  .checkout-summary,
+  .order-summary-sticky {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+  }
+}
+
+/* A restrained hero parallax, driven by a tiny capped JS offset. */
+.home-hero, .page-hero {
+  background-position: center calc(50% + var(--ts-parallax-y, 0px));
+}
+
+/* Thin reading-progress indicator at the very top of the page. */
+.ts-scroll-progress {
+  position: fixed;
+  z-index: 9999;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: #8b9ac7;
+  opacity: .9;
+}
+
+@media (max-width: 700px) {
+  .site-footer .footer-main,
+  .footer .footer-main { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .ts-reveal, .js-scroll-motion .ts-reveal,
+  .js-scroll-motion .ts-reveal.ts-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+  .ts-scroll-progress { display: none !important; }
+}

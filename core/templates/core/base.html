@@ -17,7 +17,6 @@
 <body>
   {% include "core/partials/navbar.html" %}
   <main class="editorial-main">
-    {% if messages %}<div class="messages-container" role="status" aria-live="polite">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
     {% block content %}{% endblock %}
   </main>
   {% include "core/partials/footer.html" %}

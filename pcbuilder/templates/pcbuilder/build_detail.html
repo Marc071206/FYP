@@ -16,7 +16,7 @@
 
     <!-- Django Toast Messages -->
     {% if messages %}
-        <div class="messages-container" id="toastContainer">
+        <div class="toast-container" id="toastContainer" role="status" aria-live="polite">
             {% for message in messages %}
                 <div class="message {{ message.tags }}">
                     {{ message }}
@@ -424,7 +424,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!container) {
             container = document.createElement("div");
-            container.className = "messages-container";
+            container.className = "toast-container";
             container.id = "toastContainer";
             document.body.appendChild(container);
         }
