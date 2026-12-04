@@ -8,7 +8,22 @@
     <form method="POST">
         {% csrf_token %}
 
-        {{ form.as_p }}
+        {{ form.non_field_errors }}
+
+        <p>
+            {{ form.username.label_tag }}
+            {{ form.username }}
+            {{ form.username.errors }}
+        </p>
+        <p>
+            {{ form.password.label_tag }}
+            {{ form.password }}
+            {{ form.password.errors }}
+        </p>
+        <label class="check-line login-remember" for="{{ form.remember_me.id_for_label }}">
+            <span>Remember me</span>
+            {{ form.remember_me }}
+        </label>
 
         <button type="submit">Login</button>
     </form>

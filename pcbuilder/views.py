@@ -828,10 +828,16 @@ def add_build_to_cart_view(request, build_id):
         )
 
     for product_id, quantity in quantities.items():
-        product = Product.objects.select_for_update().get(
+        product = Product.objects.select_for_update().filter(
             pk=product_id,
             is_active=True,
-        )
+        ).first()
+        if product is None:
+            messages.error(
+                request,
+                "A component in this build is no longer available. Remove it before ordering.",
+            )
+            return redirect("pcbuilder:build_detail", build_id=build.id)
         existing = CartItem.objects.select_for_update().filter(
             user=request.user,
             product=product,

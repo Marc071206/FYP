@@ -246,9 +246,11 @@ def checkout_page(request):
     product_id = request.GET.get("product_id") or request.POST.get("product_id")
     quantity = request.GET.get("quantity", "1") if request.method == "GET" else request.POST.get("quantity", "1")
     selected_items = None
+    cart_item_ids = None
     buy_now_product = None
     checkout_items = []
     if product_id:
+        cart_item_ids = []
         try:
             product_id = int(product_id)
             quantity = int(quantity)
@@ -307,6 +309,7 @@ def checkout_page(request):
             }
             for item in cart_items
         ]
+        cart_item_ids = [item["cart_item_id"] for item in checkout_items]
         selected_items = [
             {"product_id": item["product"].pk, "quantity": item["quantity"]}
             for item in checkout_items
@@ -331,6 +334,7 @@ def checkout_page(request):
                         or None
                     ),
                     selected_items=selected_items,
+                    cart_item_ids=cart_item_ids,
                 )
             except ValidationError as exc:
                 messages.error(request, "; ".join(exc.messages))
@@ -723,6 +727,7 @@ def checkout(request):
             address_id,
             voucher_code=voucher_code,
             selected_items=payload.get("items"),
+            cart_item_ids=payload.get("cart_item_ids"),
         )
     except ValidationError as exc:
         return _service_error(exc)

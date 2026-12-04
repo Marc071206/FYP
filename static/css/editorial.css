@@ -72,6 +72,38 @@ a:hover { color: #fff; }
 .editorial-page .message.warning { background: #33291a !important; color: #f6d69b !important; border-color: #6d5329 !important; }
 .editorial-page .message.info { background: #1b2639 !important; color: #c3d5ff !important; border-color: #3d527b !important; }
 
+/* Keep the Remember Me control compact and place its checkbox beside the label. */
+.editorial-page--login .login-remember {
+  display: inline-flex !important;
+  width: max-content !important;
+  max-width: max-content;
+  align-self: flex-start;
+  justify-content: flex-start !important;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 22px;
+}
+.editorial-page--login .login-remember input[type="checkbox"] {
+  flex: 0 0 17px;
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0 !important;
+  padding: 0;
+  accent-color: #9aa6d0;
+}
+.editorial-page--login .login-remember span {
+  display: inline-block;
+  width: auto !important;
+  flex: 0 0 auto;
+  margin: 0;
+  cursor: pointer;
+}
+.editorial-page--login .login-remember + button {
+  display: block;
+  margin-top: 2px;
+}
+
 /* Homepage — editorial hero */
 .editorial-home { overflow: hidden; background: var(--ed-bg); }
 .editorial-hero { position: relative; display: grid; grid-template-columns: minmax(0,1.02fr) minmax(340px,.98fr); min-height: min(760px, calc(100vh - 82px)); padding: clamp(54px, 8vw, 120px) clamp(28px, 8vw, 132px) 80px; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 78% 42%, rgba(82,96,143,.22), transparent 34%), linear-gradient(115deg,#0c0f19 0%,#111827 62%,#171e30 100%); }

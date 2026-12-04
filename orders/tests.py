@@ -262,6 +262,10 @@ class OrderPaymentFlowTests(TestCase):
         self.assertEqual(order.items.count(), 1)
         self.assertEqual(order.items.get().product_id, other_product.pk)
 
+        self.client.post(f"/orders/purchase/{order.pk}/")
+        self.assertFalse(CartItem.objects.filter(pk=other_item.pk).exists())
+        self.assertTrue(CartItem.objects.filter(user=self.user, product=self.product).exists())
+
     def test_web_voucher_application_and_simulated_payment_method(self):
         voucher = Voucher.objects.create(
             code="CART25",
@@ -308,6 +312,26 @@ class OrderPaymentFlowTests(TestCase):
         self.assertRedirects(response, f"/orders/purchase/{order.pk}/")
         self.assertEqual(order.items.count(), 1)
         self.assertEqual(order.items.get().quantity, 1)
+
+    def test_buy_now_payment_does_not_change_an_existing_cart_item(self):
+        self.client.force_login(self.user)
+        cart_item = CartItem.objects.get(user=self.user, product=self.product)
+
+        response = self.client.post(
+            "/orders/checkout-page/",
+            {
+                "product_id": self.product.pk,
+                "quantity": 1,
+                "address_id": self.address.pk,
+            },
+        )
+        order = Order.objects.get(user=self.user)
+        self.assertRedirects(response, f"/orders/purchase/{order.pk}/")
+
+        response = self.client.post(f"/orders/purchase/{order.pk}/")
+        self.assertRedirects(response, f"/orders/purchase/{order.pk}/")
+        cart_item.refresh_from_db()
+        self.assertEqual(cart_item.quantity, 2)
 
     def test_web_address_book_creates_and_deletes_user_address(self):
         self.client.force_login(self.user)

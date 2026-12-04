@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 load_dotenv()
 
@@ -11,19 +12,23 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 # Security
-SECRET_KEY = os.getenv(
-    "SECRET_KEY",
-    "django-insecure-local-development-key"
-)
+DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
 
-DEBUG = os.getenv("DEBUG", "True").lower() in ("true", "1", "yes")
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not DEBUG and SECRET_KEY in (None, "replace-this-with-your-own-secret-key"):
+    raise ImproperlyConfigured("Set a private SECRET_KEY when DEBUG is disabled.")
+if not SECRET_KEY:
+    SECRET_KEY = "django-insecure-local-development-key"
 
 ALLOWED_HOSTS = [
-    "127.0.0.1",
-    "localhost",
-    "[::1]",
-    "testserver",
+    host.strip()
+    for host in os.getenv(
+        "ALLOWED_HOSTS", "127.0.0.1,localhost,[::1],testserver"
+    ).split(",")
+    if host.strip()
 ]
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 
 # Application definition
@@ -116,6 +121,9 @@ TIME_ZONE = "Asia/Kuala_Lumpur"
 USE_I18N = True
 
 USE_TZ = True
+
+# Authentication lasts only for the current browser session by default.
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 
 # Static files

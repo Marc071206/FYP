@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from orders.models import CartItem
 from products.models import Brand, Category, Product
 
 from .compatibility import check_build_compatibility
@@ -260,6 +261,25 @@ class PCBuilderModuleTests(TestCase):
             product=self.monitor,
         )
         self.assertEqual(component.quantity, 2)
+
+    def test_add_build_to_cart_handles_inactive_saved_component(self):
+        BuildComponent.objects.create(
+            build=self.build,
+            product=self.cpu,
+            category="cpu",
+            quantity=1,
+        )
+        Product.objects.filter(pk=self.cpu.pk).update(is_active=False)
+        self._login()
+
+        response = self.client.post(
+            reverse("pcbuilder:add-build-to-cart", args=[self.build.pk]),
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "no longer available")
+        self.assertFalse(CartItem.objects.filter(user=self.user).exists())
 
     def test_ajax_quantity_update_returns_budget_fields(self):
         component = BuildComponent.objects.create(

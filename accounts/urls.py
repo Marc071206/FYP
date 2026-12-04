@@ -25,7 +25,7 @@ urlpatterns = [
 
     path(
         "login/",
-        auth_views.LoginView.as_view(
+        views.RememberMeLoginView.as_view(
             template_name="accounts/login.html",
             authentication_form=LoginForm,
             next_page="dashboard"

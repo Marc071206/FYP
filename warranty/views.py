@@ -10,6 +10,13 @@ from products.models import Product
 
 from .models import WarrantyClaim, WarrantyRegistration
 
+REGISTERABLE_ORDER_STATUSES = (
+    Order.STATUS_PAID,
+    Order.STATUS_PROCESSING,
+    Order.STATUS_SHIPPED,
+    Order.STATUS_DELIVERED,
+)
+
 
 @login_required
 def warranty_dashboard(request):
@@ -24,15 +31,9 @@ def warranty_dashboard(request):
             w.save(update_fields=["status", "updated_at"])
 
     # 查找用户已支付/已发货/已送达但尚未登记保修的订单商品
-    eligible_statuses = [
-        Order.STATUS_PAID,
-        Order.STATUS_PROCESSING,
-        Order.STATUS_SHIPPED,
-        Order.STATUS_DELIVERED,
-    ]
     unregistered_items = OrderItem.objects.filter(
         order__user=request.user,
-        order__status__in=eligible_statuses,
+        order__status__in=REGISTERABLE_ORDER_STATUSES,
         warranty_registration__isnull=True,
     ).select_related("order", "product")
 
@@ -65,6 +66,7 @@ def register_warranty(request):
         selected_item = OrderItem.objects.filter(
             pk=item_id,
             order__user=request.user,
+            order__status__in=REGISTERABLE_ORDER_STATUSES,
             warranty_registration__isnull=True,
         ).select_related("order", "product").first()
 
@@ -76,6 +78,9 @@ def register_warranty(request):
         if not serial_number:
             messages.error(request, "Please enter the device serial number.")
             return redirect(request.get_full_path())
+        if len(serial_number) > 100:
+            messages.error(request, "Serial numbers must be 100 characters or fewer.")
+            return redirect(request.get_full_path())
 
         if selected_item:
             product = selected_item.product
@@ -83,13 +88,16 @@ def register_warranty(request):
         else:
             product_id = request.POST.get("product")
             product = get_object_or_404(Product, pk=product_id, is_active=True)
-            try:
-                purchase_date = (
-                    date.fromisoformat(purchase_date_str)
-                    if purchase_date_str
-                    else timezone.localdate()
-                )
-            except ValueError:
+            if purchase_date_str:
+                try:
+                    purchase_date = date.fromisoformat(purchase_date_str)
+                except ValueError:
+                    messages.error(request, "Enter a valid purchase date.")
+                    return redirect(request.get_full_path())
+                if purchase_date > timezone.localdate():
+                    messages.error(request, "Purchase date cannot be in the future.")
+                    return redirect(request.get_full_path())
+            else:
                 purchase_date = timezone.localdate()
 
         warranty = WarrantyRegistration.objects.create(
@@ -152,6 +160,9 @@ def submit_claim(request, warranty_id):
 
     if request.method == "POST":
         issue_type = request.POST.get("issue_type", WarrantyClaim.ISSUE_HARDWARE)
+        if issue_type not in dict(WarrantyClaim.ISSUE_CHOICES):
+            messages.error(request, "Choose a valid issue category.")
+            return redirect("warranty:submit_claim", warranty_id=warranty.id)
         description = request.POST.get("description", "").strip()
         evidence_image = request.FILES.get("evidence_image")
 

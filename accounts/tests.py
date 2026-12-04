@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.contrib.auth import get_user_model
+from django.conf import settings
 
 from .models import Voucher, UserVoucher
 from .forms import RegistrationForm, ProfileForm
@@ -177,6 +178,26 @@ class LoginTests(AccountTestBase):
         self.assertFalse(
             self.client.session.get("_auth_user_id")
         )
+
+    def test_login_expires_when_remember_me_is_not_selected(self):
+        self.client.post(reverse("login"), {
+            "username": "testcustomer",
+            "password": "OldStrongPass!938",
+        })
+
+        session = self.client.session
+        self.assertTrue(session.get_expire_at_browser_close())
+
+    def test_remember_me_keeps_login_after_browser_close(self):
+        self.client.post(reverse("login"), {
+            "username": "testcustomer",
+            "password": "OldStrongPass!938",
+            "remember_me": "on",
+        })
+
+        session = self.client.session
+        self.assertFalse(session.get_expire_at_browser_close())
+        self.assertEqual(session.get_expiry_age(), settings.SESSION_COOKIE_AGE)
 
 
 # ==========================================

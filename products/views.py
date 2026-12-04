@@ -24,6 +24,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.http import require_POST
 
 from orders.models import Order, OrderItem
+from discovery.models import WishlistItem
 
 from .models import Brand, Category, PriceHistory, Product, Review
 
@@ -62,6 +63,11 @@ def shop(request):
     )
     categories = Category.objects.filter(products__is_active=True).distinct()
     brands = Brand.objects.filter(products__is_active=True).distinct()
+    wishlisted_ids = set()
+    if request.user.is_authenticated:
+        wishlisted_ids = set(
+            WishlistItem.objects.filter(user=request.user).values_list("product_id", flat=True)
+        )
 
     query = request.GET.get("q", "").strip()
     if query:
@@ -175,6 +181,7 @@ def shop(request):
             "page_obj": page_obj,
             "categories": categories,
             "brands": brands,
+            "wishlisted_ids": wishlisted_ids,
             "search_query": query,
             "selected_category": category,
             "selected_brand": brand,

@@ -103,7 +103,14 @@
                     <button class="button" type="submit">Add to cart</button>
                   </form>
                 {% else %}<button class="button" type="button" disabled>Out of stock</button>{% endif %}
-                <button class="icon-action" type="button" data-wishlist="{{ product.id }}" data-like-burst aria-label="Save {{ product.name }}" aria-pressed="false">♡</button>
+                {% if request.user.is_authenticated %}
+                  <form method="post" action="{% url 'discovery:toggle_wishlist' product.id %}">
+                    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button class="icon-action" type="submit" data-like-burst aria-label="{% if product.id in wishlisted_ids %}Remove {{ product.name }} from wishlist{% else %}Save {{ product.name }} to wishlist{% endif %}" aria-pressed="{% if product.id in wishlisted_ids %}true{% else %}false{% endif %}">{% if product.id in wishlisted_ids %}♥{% else %}♡{% endif %}</button>
+                  </form>
+                {% else %}
+                  <a class="icon-action" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" aria-label="Sign in to save {{ product.name }} to your wishlist">♡</a>
+                {% endif %}
                 <button class="icon-action" type="button" data-compare-id="{{ product.id }}" data-compare-name="{{ product.name }}" aria-label="Add {{ product.name }} to comparison">⇄</button>
               </div>
             </div>

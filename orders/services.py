@@ -45,7 +45,7 @@ def validate_voucher(user, code):
 
 
 @transaction.atomic
-def create_order(user, address_id, voucher_code=None, selected_items=None):
+def create_order(user, address_id, voucher_code=None, selected_items=None, cart_item_ids=None):
     try:
         address = DeliveryAddress.objects.get(pk=address_id, user=user)
     except DeliveryAddress.DoesNotExist as exc:
@@ -54,11 +54,18 @@ def create_order(user, address_id, voucher_code=None, selected_items=None):
     # Lock and read the current membership tier so the order uses a consistent rate.
     locked_user = get_user_model().objects.select_for_update().get(pk=user.pk)
     voucher = validate_voucher(locked_user, voucher_code)
+    cart_item_snapshots = {}
     if selected_items is None:
         cart_items = list(
-            CartItem.objects.filter(user=user).select_related("product").order_by("id")
+            CartItem.objects.select_for_update()
+            .filter(user=user)
+            .select_related("product")
+            .order_by("id")
         )
         requested = [(item.product, item.quantity) for item in cart_items]
+        cart_item_snapshots = {
+            item.product_id: item.pk for item in cart_items
+        }
     else:
         if not isinstance(selected_items, list) or not selected_items:
             raise ValidationError({"items": "Provide at least one product and quantity."})
@@ -92,6 +99,36 @@ def create_order(user, address_id, voucher_code=None, selected_items=None):
         requested_quantities[product.pk] = (
             requested_quantities.get(product.pk, 0) + quantity
         )
+
+    if cart_item_ids:
+        if (
+            not isinstance(cart_item_ids, list)
+            or any(
+                isinstance(item_id, bool)
+                or not isinstance(item_id, int)
+                or item_id < 1
+                for item_id in cart_item_ids
+            )
+            or len(set(cart_item_ids)) != len(cart_item_ids)
+        ):
+            raise ValidationError({"items": "Cart item IDs must be a list of unique positive integers."})
+
+        selected_cart_items = list(
+            CartItem.objects.select_for_update()
+            .filter(user=user, pk__in=cart_item_ids)
+            .order_by("pk")
+        )
+        if len(selected_cart_items) != len(cart_item_ids):
+            raise ValidationError({"items": "One or more selected cart items are unavailable."})
+
+        cart_quantities = {
+            item.product_id: item.quantity for item in selected_cart_items
+        }
+        if cart_quantities != requested_quantities:
+            raise ValidationError({"items": "Selected cart items changed. Refresh checkout and try again."})
+        cart_item_snapshots = {
+            item.product_id: item.pk for item in selected_cart_items
+        }
 
     products = {
         product.pk: product
@@ -150,6 +187,7 @@ def create_order(user, address_id, voucher_code=None, selected_items=None):
                 quantity=quantity,
                 unit_price=product.price,
                 line_total=line_total,
+                cart_item_id_snapshot=cart_item_snapshots.get(product.pk),
             )
             for product, quantity, line_total in order_lines
         ]
@@ -249,7 +287,10 @@ def simulate_payment(user, order_id, succeeded, payment_method=None):
     locked_user.save(update_fields=["points", "total_spending"])
     locked_user.update_membership_level()
     for item in locked_items:
+        if item.cart_item_id_snapshot is None:
+            continue
         cart_item = CartItem.objects.select_for_update().filter(
+            pk=item.cart_item_id_snapshot,
             user=user,
             product_id=item.product_id,
         ).first()

@@ -7,7 +7,9 @@
     <a href="{% url 'home' %}">Home</a>
     <a href="{% url 'products:shop' %}">Shop</a>
     <a href="{% url 'pcbuilder:my_builds' %}">PC Builder</a>
-    <a href="{% url 'orders:cart-page' %}">Cart <span class="cart-count" aria-label="{{ cart_quantity }} items in cart">{{ cart_quantity }}</span></a>
+    <a href="{% url 'orders:cart-page' %}">
+      Cart{% if user.is_authenticated and cart_quantity %} <span class="cart-count" aria-label="{{ cart_quantity }} items in cart">{{ cart_quantity }}</span>{% endif %}
+    </a>
     <a href="{% url 'orders:history' %}">Orders</a>
     {% if user.is_authenticated %}
       <a href="{% url 'dashboard' %}">Account</a>

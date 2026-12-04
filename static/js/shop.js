@@ -1,6 +1,5 @@
 (() => {
   const compareKey = "techstore-compare";
-  const wishlistKey = "techstore-saved-items";
   const readIds = (key) => {
     const value = JSON.parse(window.localStorage.getItem(key) || "[]");
     return Array.isArray(value) ? value : [];
@@ -65,24 +64,6 @@
     button.addEventListener("click", () => {
       writeIds(compareKey, []);
       renderCompare();
-    });
-  });
-
-  const saved = readIds(wishlistKey);
-  document.querySelectorAll("[data-wishlist]").forEach((button) => {
-    const id = Number(button.dataset.wishlist);
-    const update = (isSaved) => {
-      button.setAttribute("aria-pressed", String(isSaved));
-      button.textContent = isSaved ? "♥" : "♡";
-    };
-    update(saved.includes(id));
-    button.addEventListener("click", () => {
-      const current = readIds(wishlistKey);
-      const next = current.includes(id)
-        ? current.filter((savedId) => savedId !== id)
-        : [...current, id];
-      writeIds(wishlistKey, next);
-      update(next.includes(id));
     });
   });
 

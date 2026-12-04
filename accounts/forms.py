@@ -84,8 +84,15 @@ class RegistrationForm(UserCreationForm):
 
 class LoginForm(AuthenticationForm):
 
+    remember_me = forms.BooleanField(
+        required=False,
+        label="Remember me",
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+        self.order_fields(["username", "password", "remember_me"])
 
         self.fields["username"].widget.attrs.update({
             "autocomplete": "off"

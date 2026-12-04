@@ -95,6 +95,9 @@ class OrderItem(models.Model):
     quantity = models.PositiveIntegerField()
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
     line_total = models.DecimalField(max_digits=12, decimal_places=2)
+    # Cart row consumed by this order, if checkout started from the cart.
+    # Buy-now orders leave this empty so payment cannot remove unrelated cart items.
+    cart_item_id_snapshot = models.PositiveBigIntegerField(null=True, blank=True, editable=False)
 
     def __str__(self):
         return f"{self.quantity} x {self.product_name}"
