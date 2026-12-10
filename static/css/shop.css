@@ -1561,7 +1561,7 @@ button[disabled],
 
 .status-timeline {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     margin: 24px 0;
 }
 
@@ -1872,7 +1872,8 @@ button[disabled],
         row-gap: 13px;
     }
 
-    .timeline-step:nth-child(2)::after {
+    .timeline-step:nth-child(2)::after,
+    .timeline-step:nth-child(4)::after {
         display: none;
     }
 

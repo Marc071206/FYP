@@ -238,7 +238,7 @@ class ProductFeatureTests(TestCase):
         laptop = demo_products.get(name="ASUS TUF Gaming A15 Ryzen 7 Laptop")
         self.assertEqual(
             laptop.image_url,
-            "/static/img/products/asus-tuf-gaming-a15.png",
+            "/static/img/asus-tuf-gaming-a15.png",
         )
 
         # Check that 5 demo reviews exist.

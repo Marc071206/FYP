@@ -441,7 +441,7 @@ class Command(BaseCommand):
             )
             local_image = LOCAL_PRODUCT_IMAGES.get(name)
             if local_image:
-                product.image_url = f"/static/img/products/{local_image}"
+                product.image_url = f"/static/img/{local_image}"
             elif not product.image_url or "placehold.co" in product.image_url:
                 product.image_url = "/static/img/product-placeholder.svg"
             product.save(update_fields=["image_url"])

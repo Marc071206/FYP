@@ -7,12 +7,12 @@
   <h1>Delivery and <em>payment.</em></h1>
   <p>Your order is created as pending. Stock and voucher availability are checked again before payment is completed.</p>
 </section>
-<section class="checkout-page">
+<section class="checkout-page checkout-page--confirm">
   {% if not addresses %}
-    <div class="empty-state"><h2>Add a delivery address to continue</h2><p>You can save, edit, or remove your addresses in the address book.</p><a class="button" href="{% url 'orders:address-book' %}">Manage addresses</a></div>
+    <div class="empty-state"><h2>Add a delivery address to continue</h2><p>Save an address first, then you will return here to complete payment.</p><a class="button" href="{% url 'orders:address-book' %}?next={{ checkout_return_url|urlencode }}">Add delivery address</a></div>
   {% else %}
     <div class="checkout-layout">
-      <div class="checkout-panel">
+      <div class="checkout-panel checkout-details-panel">
         <form class="checkout-form" method="post" data-submit-loading data-slide-confirm>
           {% csrf_token %}
           {% if buy_now_product %}
@@ -21,7 +21,11 @@
           {% else %}
             {% for item in checkout_items %}<input type="hidden" name="item_id" value="{{ item.cart_item_id }}">{% endfor %}
           {% endif %}
-          <h2>Delivery details</h2>
+          <div class="checkout-section-heading">
+            <span class="checkout-kicker">STEP 1</span>
+            <h2>Delivery details</h2>
+            <p>Choose where we should send your order.</p>
+          </div>
           <label for="address">Choose a delivery address</label>
           <select id="address" name="address_id" required>
             {% for address in addresses %}
@@ -30,7 +34,11 @@
           </select>
           <a class="text-link" href="{% url 'orders:address-book' %}">Add, edit or remove a delivery address →</a>
 
-          <h2>Voucher</h2>
+          <div class="checkout-section-heading checkout-voucher-heading">
+            <span class="checkout-kicker">STEP 2</span>
+            <h2>Voucher</h2>
+            <p>Apply one of your available vouchers, if you have one.</p>
+          </div>
           <label for="voucher">Select one of your available vouchers</label>
           <select id="voucher" name="voucher_code">
             <option value="" {% if not selected_voucher %}selected{% endif %}>No voucher</option>
@@ -43,8 +51,12 @@
         </form>
       </div>
 
-      <aside class="checkout-panel">
-        <h2>Order summary</h2>
+      <aside class="checkout-panel checkout-summary-panel">
+        <div class="checkout-section-heading">
+          <span class="checkout-kicker">YOUR ORDER</span>
+          <h2>Order summary</h2>
+          <p>Review the items and final total before confirming.</p>
+        </div>
         {% for item in checkout_items %}
           <div class="checkout-item">
             {% if item.product.image_url %}<img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img src="{% static 'img/product-placeholder.svg' %}" alt="{{ item.product.name }}">{% endif %}
@@ -53,12 +65,14 @@
           </div>
           {% if item.quantity > item.product.stock_quantity %}<p class="stock-warning">{{ item.product.name }} now has only {{ item.product.stock_quantity }} in stock.</p>{% endif %}
         {% endfor %}
-        <div class="checkout-total-row"><span>Subtotal</span><strong>RM {{ subtotal|floatformat:2 }}</strong></div>
-        <div class="checkout-total-row"><span>Membership discount ({{ request.user.get_membership_discount }}%)</span><strong>− RM {{ membership_discount|floatformat:2 }}</strong></div>
-        <div class="checkout-total-row"><span>Voucher discount</span><strong>− RM {{ voucher_discount|floatformat:2 }}</strong></div>
-        <div class="checkout-total-row"><span>Shipping</span><strong>Complimentary</strong></div>
-        <div class="checkout-total-row summary-total"><span>Total</span><strong>RM {{ total|floatformat:2 }}</strong></div>
-        <p class="ui-muted">Payment will be completed securely through Stripe Checkout.</p>
+        <div class="checkout-totals">
+          <div class="checkout-total-row"><span>Subtotal</span><strong>RM {{ subtotal|floatformat:2 }}</strong></div>
+          <div class="checkout-total-row"><span>Membership discount ({{ request.user.get_membership_discount }}%)</span><strong>− RM {{ membership_discount|floatformat:2 }}</strong></div>
+          <div class="checkout-total-row"><span>Voucher discount</span><strong>− RM {{ voucher_discount|floatformat:2 }}</strong></div>
+          <div class="checkout-total-row"><span>Shipping</span><strong>Complimentary</strong></div>
+          <div class="checkout-total-row summary-total"><span>Total</span><strong>RM {{ total|floatformat:2 }}</strong></div>
+        </div>
+        <p class="checkout-security-note"><span aria-hidden="true">✓</span> Secure payment through Stripe Checkout</p>
       </aside>
     </div>
   {% endif %}

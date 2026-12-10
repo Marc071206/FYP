@@ -28,7 +28,7 @@
             <button class="button" type="submit">Save changes</button>
           </form>
         </details>
-        <form method="post" action="{% url 'orders:delete-address-page' address.id %}" data-hold-confirm data-hold-message="Keep holding to delete this address">{% csrf_token %}<button class="button secondary hold-confirm-button" type="submit">Hold to Delete Address</button></form>
+        <form method="post" action="{% url 'orders:delete-address-page' address.id %}" data-hold-confirm data-hold-message="Keep holding to delete this address">{% csrf_token %}<button class="button secondary hold-confirm-button address-delete-button" type="submit">Hold to Delete Address</button></form>
       </article>
     {% empty %}
       <div class="empty-state"><h2>No delivery addresses saved</h2><p>Add one below to continue with checkout.</p></div>
@@ -38,6 +38,7 @@
     <h2>Add an address</h2>
     <form class="address-form" method="post">
       {% csrf_token %}
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
       <label for="recipient">Recipient name</label><input id="recipient" name="recipient_name" minlength="2" maxlength="150" required>
       <label for="phone">Phone</label><input id="phone" name="phone" type="tel" inputmode="tel" pattern="\+?[0-9][0-9 \(\)\-]{5,18}[0-9]" maxlength="20" required>
       <label for="address-line">Address</label><input id="address-line" name="address_line" minlength="5" maxlength="255" required>

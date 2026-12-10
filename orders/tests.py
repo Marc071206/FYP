@@ -440,6 +440,42 @@ class OrderPaymentFlowTests(TestCase):
         self.assertRedirects(response, "/orders/address-book/")
         self.assertFalse(DeliveryAddress.objects.filter(pk=address.pk).exists())
 
+    def test_address_book_returns_to_checkout_after_saving_address(self):
+        self.client.force_login(self.user)
+        next_url = "/orders/checkout-page/?item_id=123"
+
+        response = self.client.post(
+            "/orders/address-book/",
+            {
+                "recipient_name": "Checkout address",
+                "phone": "0123456789",
+                "address_line": "3 Checkout Street",
+                "city": "Kuala Lumpur",
+                "state": "Wilayah Persekutuan",
+                "postcode": "50000",
+                "country": "Malaysia",
+                "next": next_url,
+            },
+        )
+
+        self.assertRedirects(response, next_url, fetch_redirect_response=False)
+
+    def test_checkout_without_address_preserves_selected_cart_items(self):
+        self.client.force_login(self.user)
+        DeliveryAddress.objects.filter(user=self.user).delete()
+        cart_item = CartItem.objects.get(user=self.user, product=self.product)
+
+        response = self.client.post(
+            "/orders/checkout-page/",
+            {"item_id": cart_item.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["checkout_return_url"],
+            f"/orders/checkout-page/?item_id={cart_item.pk}",
+        )
+
     def test_address_book_rejects_invalid_phone_and_postcode(self):
         self.client.force_login(self.user)
         address_count = DeliveryAddress.objects.filter(user=self.user).count()

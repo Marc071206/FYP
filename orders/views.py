@@ -1,5 +1,6 @@
 import json
 from decimal import Decimal, ROUND_HALF_UP
+from urllib.parse import urlencode
 
 from accounts.models import UserVoucher
 import stripe
@@ -13,6 +14,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -48,6 +50,13 @@ def _service_error(error):
     else:
         message = error.messages
     return JsonResponse({"error": message}, status=400)
+
+
+def _checkout_return_url(product_id=None, quantity=None, cart_item_ids=None):
+    checkout_url = reverse("orders:checkout-page")
+    if product_id:
+        return f"{checkout_url}?{urlencode({'product_id': product_id, 'quantity': quantity})}"
+    return f"{checkout_url}?{urlencode([('item_id', item_id) for item_id in cart_item_ids])}"
 
 
 def _address_data(address):
@@ -479,6 +488,11 @@ def checkout_page(request):
         else Decimal("0.00")
     )
     discount = membership_discount + voucher_discount
+    checkout_return_url = _checkout_return_url(
+        product_id=buy_now_product.pk if buy_now_product else None,
+        quantity=quantity,
+        cart_item_ids=cart_item_ids,
+    )
     return render(
         request,
         "orders/checkout.html",
@@ -493,6 +507,7 @@ def checkout_page(request):
             "membership_discount": membership_discount,
             "voucher_discount": voucher_discount,
             "selected_voucher": selected_voucher,
+            "checkout_return_url": checkout_return_url,
             "shipping": Decimal("0.00"),
             "total": max(subtotal - discount, Decimal("0.00")),
         },
@@ -651,6 +666,13 @@ def cancel_order_page(request, order_id):
 @login_required
 @require_http_methods(["GET", "POST"])
 def address_book(request):
+    next_url = request.POST.get("next") or request.GET.get("next")
+    if next_url and not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = None
     if request.method == "POST":
         address_id = request.POST.get("address_id")
         address = None
@@ -677,13 +699,17 @@ def address_book(request):
                 request,
                 "Delivery address updated." if address else "Delivery address saved.",
             )
-            return redirect("orders:address-book")
+            return redirect(next_url or "orders:address-book")
 
         messages.error(request, " ".join(form.non_field_errors()) or "Please correct the delivery address details.")
         for errors in form.errors.values():
             messages.error(request, " ".join(errors))
     addresses = DeliveryAddress.objects.filter(user=request.user)
-    return render(request, "orders/address_book.html", {"addresses": addresses})
+    return render(
+        request,
+        "orders/address_book.html",
+        {"addresses": addresses, "next_url": next_url},
+    )
 
 
 @login_required

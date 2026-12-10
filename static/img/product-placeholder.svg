@@ -1,23 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="560" viewBox="0 0 640 560" role="img" aria-labelledby="title desc">
-  <title id="title">TECHSTORE product image placeholder</title>
-  <desc id="desc">A clean illustration placeholder for a technology product.</desc>
-  <defs>
-    <linearGradient id="background" x1="0" x2="1" y1="0" y2="1">
-      <stop offset="0" stop-color="#eaf1fb"/>
-      <stop offset="1" stop-color="#f8fafc"/>
-    </linearGradient>
-    <linearGradient id="device" x1="0" x2="1" y1="0" y2="1">
-      <stop offset="0" stop-color="#172f55"/>
-      <stop offset="1" stop-color="#2563eb"/>
-    </linearGradient>
-  </defs>
-  <rect width="640" height="560" fill="url(#background)"/>
-  <circle cx="320" cy="248" r="132" fill="#dbeafe"/>
-  <rect x="202" y="130" width="236" height="218" rx="28" fill="url(#device)"/>
-  <rect x="222" y="150" width="196" height="178" rx="17" fill="#f8fafc"/>
-  <path d="M253 278h134l-17 19H270z" fill="#bfdbfe"/>
-  <circle cx="320" cy="239" r="43" fill="#eff6ff"/>
-  <path d="M297 239h46m-23-23v46" stroke="#2563eb" stroke-linecap="round" stroke-width="8"/>
-  <text x="320" y="410" fill="#101d35" font-family="Arial,sans-serif" font-size="24" font-weight="700" text-anchor="middle">TECHSTORE</text>
-  <text x="320" y="443" fill="#667085" font-family="Arial,sans-serif" font-size="16" text-anchor="middle">Product image coming soon</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 140" role="img" aria-labelledby="title">
+  <title id="title">Product image unavailable</title>
+  <rect width="160" height="140" rx="12" fill="#eef1f7"/>
+  <rect x="22" y="25" width="116" height="90" rx="8" fill="#d8deea"/>
+  <path d="M38 96l24-26 18 18 14-15 28 23H38z" fill="#aab4c7"/>
+  <circle cx="113" cy="47" r="10" fill="#aab4c7"/>
+  <path d="M57 116h46" stroke="#8d98ae" stroke-width="6" stroke-linecap="round"/>
 </svg>

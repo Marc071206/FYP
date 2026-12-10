@@ -167,8 +167,8 @@
   document.querySelectorAll('form[data-slide-confirm]').forEach((form) => {
     const submit=q('button[type="submit"]',form); if(!submit)return;
     const slider=document.createElement('input'); slider.type='range'; slider.min='0'; slider.max='100'; slider.value='0'; slider.step='1'; slider.className='slide-confirm-range'; slider.setAttribute('aria-label','Slide all the way to place your order');
-    const wrapper=document.createElement('label'); wrapper.className='slide-confirm-control'; const text=document.createElement('span'); text.textContent='Slide to place order →'; wrapper.append(text,slider); submit.hidden=true; submit.insertAdjacentElement('afterend',wrapper);
-    slider.addEventListener('input',()=>{ wrapper.style.setProperty('--slide-progress',`${slider.value}%`); if(Number(slider.value)>=100){slider.disabled=true;text.textContent='Order confirmed ✓';form.dataset.slidePassed='1';setTimeout(()=>form.requestSubmit(submit),180);} });
+    const wrapper=document.createElement('label'); wrapper.className='slide-confirm-control'; const text=document.createElement('span'); text.textContent='Slide to place order'; wrapper.append(text,slider); submit.insertAdjacentElement('afterend',wrapper); submit.remove();
+    slider.addEventListener('input',()=>{ wrapper.style.setProperty('--slide-progress',`${slider.value}%`); if(Number(slider.value)>=100){slider.disabled=true;text.textContent='Order confirmed ✓';form.dataset.slidePassed='1';setTimeout(()=>form.requestSubmit(),180);} });
     slider.addEventListener('change',()=>{if(Number(slider.value)<100){slider.value='0';wrapper.style.setProperty('--slide-progress','0%');}});
     form.addEventListener('submit',(event)=>{if(form.dataset.slidePassed!=='1')event.preventDefault();},true);
   });

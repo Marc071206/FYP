@@ -193,6 +193,12 @@
     form.addEventListener("submit", () => {
       const button = form.querySelector('button[type="submit"]');
       if (!button || button.disabled) return;
+      if (form.hasAttribute("data-slide-confirm")) {
+        const slideText = form.querySelector(".slide-confirm-control span");
+        if (slideText) slideText.textContent = "Creating pending order…";
+        form.setAttribute("aria-busy", "true");
+        return;
+      }
       button.disabled = true;
       button.dataset.originalText = button.textContent;
       button.textContent = "Please wait…";

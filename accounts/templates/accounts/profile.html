@@ -59,6 +59,16 @@
 
         </form>
 
+        <section class="profile-address-action">
+            <div>
+                <h2>Delivery addresses</h2>
+                <p>Add, edit, or remove the addresses used for checkout.</p>
+            </div>
+            <a class="button" href="{% url 'orders:address-book' %}">
+                Edit delivery addresses →
+            </a>
+        </section>
+
         <a class="back-link" href="{% url 'dashboard' %}">
             ← Back to Dashboard
         </a>
