@@ -174,18 +174,153 @@ py -3 manage.py seed_test_data
 Only run seed_test_data if you need to refresh the test data.
 
 
-13. STRIPE TEST PAYMENT (OPTIONAL)
-----------------------------------
+13. STRIPE TEST PAYMENT SETUP (OPTIONAL)
+----------------------------------------
 
-Stripe is only needed if you test payment.
+Stripe is only needed if you test checkout payment.
+Each teammate must use their own Stripe test keys.
+Do not share or commit real keys.
 
-Open .env and fill in your own Stripe test values:
 
-STRIPE_SECRET_KEY=sk_test_YOUR_KEY
-STRIPE_WEBHOOK_SECRET=whsec_YOUR_SECRET
+13A. GET THE STRIPE TEST SECRET KEY
+-----------------------------------
+
+1. Log in to https://dashboard.stripe.com/
+2. Turn on "Test mode" at the top-left of the dashboard.
+3. Open Developers -> API keys.
+4. Copy the test Secret key. It starts with sk_test_.
+
+Open .env and add:
+
+STRIPE_SECRET_KEY=sk_test_YOUR_OWN_TEST_KEY
 STRIPE_CURRENCY=myr
 
-Do not commit real keys or secrets.
+Do not use a live key starting with sk_live_.
+
+
+13B. INSTALL THE STRIPE CLI
+---------------------------
+
+Check whether Stripe CLI is already installed:
+
+stripe.cmd --version
+
+If the command works, skip the install step.
+
+If it does not work, install the Stripe CLI package with npm:
+
+npm.cmd install -g @stripe/cli
+
+Check it again:
+
+stripe.cmd --version
+
+
+13C. LOGIN TO STRIPE CLI
+------------------------
+
+stripe.cmd login
+
+This opens a browser. Log in to the Stripe account that owns the test API key.
+Do not add --live. The listener should use Test mode.
+
+
+13D. START THE DJANGO SERVER
+----------------------------
+
+In Terminal 1, from the project folder:
+
+py -3 manage.py runserver 127.0.0.1:8000
+
+Keep this terminal running.
+
+
+13E. START THE STRIPE WEBHOOK LISTENER
+--------------------------------------
+
+Open a second PowerShell terminal.
+From any folder, run:
+
+stripe.cmd listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to http://127.0.0.1:8000/orders/stripe/webhook/
+
+The output will show:
+
+Your webhook signing secret is whsec_...
+
+Copy the complete whsec_... value.
+
+
+13F. ADD THE WEBHOOK SECRET TO .env
+-----------------------------------
+
+Open .env and add:
+
+STRIPE_WEBHOOK_SECRET=whsec_THE_VALUE_FROM_STRIPE_CLI
+
+Then stop the Django server with Ctrl+C and restart it:
+
+py -3 manage.py runserver 127.0.0.1:8000
+
+Keep both terminals running:
+- Terminal 1: Django server
+- Terminal 2: Stripe CLI listener
+
+
+13G. TEST A PAYMENT
+-------------------
+
+1. Log in to TECHSTORE.
+2. Add a product to the cart.
+3. Create an address.
+4. Create an order.
+5. Click "Pay ... with Stripe".
+6. On Stripe Checkout, use the test card:
+
+Card number: 4242 4242 4242 4242
+Expiry: Any future date, for example 12/30
+CVC: Any 3 digits, for example 123
+Postal code: Any valid number, for example 50000
+
+After payment:
+- Stripe CLI forwards the webhook to Django.
+- Django updates the order status.
+- Stock is deducted.
+- Points and membership are updated.
+- A receipt is created.
+
+
+13H. STRIPE TROUBLESHOOTING
+---------------------------
+
+Problem: "Stripe is not configured yet"
+Solution:
+- Add STRIPE_SECRET_KEY to .env.
+- Restart Django after editing .env.
+
+Problem: "Invalid Stripe webhook"
+Solution:
+- Copy the newest whsec_... value from Stripe CLI.
+- Put it in STRIPE_WEBHOOK_SECRET.
+- Restart Django.
+
+Problem: Stripe Checkout opens, but order stays pending
+Solution:
+- Confirm the Stripe CLI listener is still running.
+- Confirm the forward URL is:
+  http://127.0.0.1:8000/orders/stripe/webhook/
+- Confirm the events include:
+  checkout.session.completed
+  checkout.session.async_payment_succeeded
+
+Problem: "stripe.cmd is not recognized"
+Solution:
+
+npm.cmd install -g @stripe/cli
+stripe.cmd --version
+
+Problem: PowerShell blocks npm.ps1 or stripe.ps1
+Solution:
+Use npm.cmd and stripe.cmd, not npm or stripe.
 
 
 14. COMMON PROBLEMS
