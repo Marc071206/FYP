@@ -1,0 +1,1522 @@
+[
+{
+  "model": "products.category",
+  "pk": 1,
+  "fields": {
+    "name": "CPU"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 2,
+  "fields": {
+    "name": "Motherboard"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 3,
+  "fields": {
+    "name": "RAM"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 4,
+  "fields": {
+    "name": "GPU"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 5,
+  "fields": {
+    "name": "Storage"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 6,
+  "fields": {
+    "name": "Power Supply"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 7,
+  "fields": {
+    "name": "PC Case"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 8,
+  "fields": {
+    "name": "CPU Cooler"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 9,
+  "fields": {
+    "name": "Case Fan"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 10,
+  "fields": {
+    "name": "Monitor"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 11,
+  "fields": {
+    "name": "Keyboard"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 12,
+  "fields": {
+    "name": "Mouse"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 13,
+  "fields": {
+    "name": "Laptops"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 14,
+  "fields": {
+    "name": "Graphics Cards"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 15,
+  "fields": {
+    "name": "Processors"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 16,
+  "fields": {
+    "name": "Memory"
+  }
+},
+{
+  "model": "products.category",
+  "pk": 17,
+  "fields": {
+    "name": "Peripherals"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 1,
+  "fields": {
+    "name": "AMD"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 2,
+  "fields": {
+    "name": "MSI"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 3,
+  "fields": {
+    "name": "Corsair"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 4,
+  "fields": {
+    "name": "ASUS"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 5,
+  "fields": {
+    "name": "Samsung"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 6,
+  "fields": {
+    "name": "DeepCool"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 7,
+  "fields": {
+    "name": "Arctic"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 8,
+  "fields": {
+    "name": "Lenovo"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 9,
+  "fields": {
+    "name": "Acer"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 10,
+  "fields": {
+    "name": "Intel"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 11,
+  "fields": {
+    "name": "NVIDIA"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 1,
+  "fields": {
+    "name": "AMD Ryzen 5 7600",
+    "brand": 1,
+    "category": 1,
+    "description": "Temporary test product for PC Builder development.",
+    "specifications": {},
+    "price": "899.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-11-21T03:36:05.752Z",
+    "updated_at": "2026-11-21T03:36:05.752Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 2,
+  "fields": {
+    "name": "MSI B650M Mortar WiFi",
+    "brand": 2,
+    "category": 2,
+    "description": "Temporary test product for PC Builder development.",
+    "specifications": {},
+    "price": "999.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-11-21T03:36:05.767Z",
+    "updated_at": "2026-11-21T03:36:05.767Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 3,
+  "fields": {
+    "name": "Corsair Vengeance DDR5 16GB",
+    "brand": 3,
+    "category": 3,
+    "description": "Temporary test product for PC Builder development.",
+    "specifications": {},
+    "price": "299.00",
+    "stock_quantity": 20,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-11-21T03:36:05.771Z",
+    "updated_at": "2026-11-21T09:52:45.995Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 4,
+  "fields": {
+    "name": "ASUS RTX 4060 Dual",
+    "brand": 4,
+    "category": 4,
+    "description": "Temporary test product for PC Builder development.",
+    "specifications": {},
+    "price": "1599.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-11-21T03:36:05.776Z",
+    "updated_at": "2026-11-21T03:36:05.776Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 5,
+  "fields": {
+    "name": "Samsung 990 EVO 1TB",
+    "brand": 5,
+    "category": 5,
+    "description": "Temporary test product for PC Builder development.",
+    "specifications": {},
+    "price": "399.00",
+    "stock_quantity": 15,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-11-21T03:36:05.782Z",
+    "updated_at": "2026-11-21T03:36:05.782Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 6,
+  "fields": {
+    "name": "Corsair RM750e",
+    "brand": 3,
+    "category": 6,
+    "description": "Temporary test product for PC Builder development.",
+    "specifications": {},
+    "price": "499.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-11-21T03:36:05.787Z",
+    "updated_at": "2026-11-21T03:36:05.787Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 7,
+  "fields": {
+    "name": "Corsair 4000D Airflow",
+    "brand": 3,
+    "category": 7,
+    "description": "Temporary test product for PC Builder development.",
+    "specifications": {},
+    "price": "399.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-11-21T03:36:05.791Z",
+    "updated_at": "2026-11-21T09:32:30.064Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 8,
+  "fields": {
+    "name": "DeepCool AK400",
+    "brand": 6,
+    "category": 8,
+    "description": "Temporary test product for PC Builder development.",
+    "specifications": {},
+    "price": "129.00",
+    "stock_quantity": 15,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-11-21T03:36:05.794Z",
+    "updated_at": "2026-11-21T03:36:05.794Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 9,
+  "fields": {
+    "name": "Arctic P12",
+    "brand": 7,
+    "category": 9,
+    "description": "Temporary test product for PC Builder development.",
+    "specifications": {},
+    "price": "35.00",
+    "stock_quantity": 30,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-11-21T03:36:05.798Z",
+    "updated_at": "2026-11-21T09:02:01.262Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 10,
+  "fields": {
+    "name": "ASUS TUF Gaming A15 Ryzen 7 Laptop",
+    "brand": 4,
+    "category": 13,
+    "description": "ASUS TUF Gaming A15 Ryzen 7 Laptop � a carefully selected laptops product for your next setup.",
+    "specifications": {
+      "Memory": "16GB DDR5",
+      "Display": "15.6-inch FHD 144Hz",
+      "Graphics": "GeForce RTX 4060 8GB",
+      "Processor": "AMD Ryzen 7 7735HS"
+    },
+    "price": "4299.00",
+    "stock_quantity": 12,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 24,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.827Z",
+    "updated_at": "2026-12-02T09:33:05.827Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 11,
+  "fields": {
+    "name": "Lenovo LOQ 15 Intel Core i5 Gaming Laptop",
+    "brand": 8,
+    "category": 13,
+    "description": "Lenovo LOQ 15 Intel Core i5 Gaming Laptop � a carefully selected laptops product for your next setup.",
+    "specifications": {
+      "Memory": "16GB DDR5",
+      "Display": "15.6-inch FHD 144Hz",
+      "Graphics": "GeForce RTX 4050 6GB",
+      "Processor": "Intel Core i5-12450HX"
+    },
+    "price": "3899.00",
+    "stock_quantity": 4,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 24,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.844Z",
+    "updated_at": "2026-12-02T09:33:05.844Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 12,
+  "fields": {
+    "name": "MSI Thin 15 B13 Gaming Laptop",
+    "brand": 2,
+    "category": 13,
+    "description": "MSI Thin 15 B13 Gaming Laptop � a carefully selected laptops product for your next setup.",
+    "specifications": {
+      "Memory": "16GB DDR5",
+      "Display": "15.6-inch FHD 144Hz",
+      "Graphics": "GeForce RTX 4060 8GB",
+      "Processor": "Intel Core i7-13620H"
+    },
+    "price": "4599.00",
+    "stock_quantity": 0,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 24,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.849Z",
+    "updated_at": "2026-12-02T09:33:05.849Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 13,
+  "fields": {
+    "name": "Acer Aspire 5 15 Creator Laptop",
+    "brand": 9,
+    "category": 13,
+    "description": "Acer Aspire 5 15 Creator Laptop � a carefully selected laptops product for your next setup.",
+    "specifications": {
+      "Memory": "16GB DDR5",
+      "Display": "15.6-inch FHD IPS",
+      "Graphics": "Intel Iris Xe",
+      "Processor": "Intel Core i5-1335U"
+    },
+    "price": "2799.00",
+    "stock_quantity": 18,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.855Z",
+    "updated_at": "2026-12-02T09:33:05.855Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 14,
+  "fields": {
+    "name": "NVIDIA GeForce RTX 4070 12GB Founders Edition",
+    "brand": 11,
+    "category": 14,
+    "description": "NVIDIA GeForce RTX 4070 12GB Founders Edition � a carefully selected graphics cards product for your next setup.",
+    "specifications": {
+      "Power": "200W",
+      "Interface": "PCIe 4.0",
+      "Memory Bus": "192-bit",
+      "Graphics Memory": "12GB GDDR6X"
+    },
+    "price": "3299.00",
+    "stock_quantity": 3,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.861Z",
+    "updated_at": "2026-12-02T09:33:05.861Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 15,
+  "fields": {
+    "name": "MSI GeForce RTX 4060 Ventus 2X 8GB",
+    "brand": 2,
+    "category": 14,
+    "description": "MSI GeForce RTX 4060 Ventus 2X 8GB � a carefully selected graphics cards product for your next setup.",
+    "specifications": {
+      "Power": "115W",
+      "Interface": "PCIe 4.0",
+      "Memory Bus": "128-bit",
+      "Graphics Memory": "8GB GDDR6"
+    },
+    "price": "1599.00",
+    "stock_quantity": 15,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.866Z",
+    "updated_at": "2026-12-02T09:33:05.866Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 16,
+  "fields": {
+    "name": "ASUS Dual GeForce RTX 4060 OC Edition",
+    "brand": 4,
+    "category": 14,
+    "description": "ASUS Dual GeForce RTX 4060 OC Edition � a carefully selected graphics cards product for your next setup.",
+    "specifications": {
+      "Power": "120W",
+      "Interface": "PCIe 4.0",
+      "Memory Bus": "128-bit",
+      "Graphics Memory": "8GB GDDR6"
+    },
+    "price": "1699.00",
+    "stock_quantity": 2,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.872Z",
+    "updated_at": "2026-12-02T09:33:05.872Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 17,
+  "fields": {
+    "name": "NVIDIA GeForce RTX 4060 Ti 16GB",
+    "brand": 11,
+    "category": 14,
+    "description": "NVIDIA GeForce RTX 4060 Ti 16GB � a carefully selected graphics cards product for your next setup.",
+    "specifications": {
+      "Power": "165W",
+      "Interface": "PCIe 4.0",
+      "Memory Bus": "128-bit",
+      "Graphics Memory": "16GB GDDR6"
+    },
+    "price": "2499.00",
+    "stock_quantity": 8,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.877Z",
+    "updated_at": "2026-12-02T09:33:05.877Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 18,
+  "fields": {
+    "name": "Intel Core i7-14700K Desktop Processor",
+    "brand": 10,
+    "category": 15,
+    "description": "Intel Core i7-14700K Desktop Processor � a carefully selected processors product for your next setup.",
+    "specifications": {
+      "Cache": "33MB",
+      "Cores": "20 cores / 28 threads",
+      "Socket": "LGA1700",
+      "Boost Clock": "5.6GHz"
+    },
+    "price": "1899.00",
+    "stock_quantity": 9,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.881Z",
+    "updated_at": "2026-12-02T09:33:05.881Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 19,
+  "fields": {
+    "name": "Intel Core i5-14600KF Desktop Processor",
+    "brand": 10,
+    "category": 15,
+    "description": "Intel Core i5-14600KF Desktop Processor � a carefully selected processors product for your next setup.",
+    "specifications": {
+      "Cache": "24MB",
+      "Cores": "14 cores / 20 threads",
+      "Socket": "LGA1700",
+      "Boost Clock": "5.3GHz"
+    },
+    "price": "1299.00",
+    "stock_quantity": 5,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.886Z",
+    "updated_at": "2026-12-02T09:33:05.886Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 20,
+  "fields": {
+    "name": "AMD Ryzen 7 7800X3D Desktop Processor",
+    "brand": 1,
+    "category": 15,
+    "description": "AMD Ryzen 7 7800X3D Desktop Processor � a carefully selected processors product for your next setup.",
+    "specifications": {
+      "Cache": "104MB",
+      "Cores": "8 cores / 16 threads",
+      "Socket": "AM5",
+      "Boost Clock": "5.0GHz"
+    },
+    "price": "1799.00",
+    "stock_quantity": 0,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.892Z",
+    "updated_at": "2026-12-02T09:33:05.892Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 21,
+  "fields": {
+    "name": "AMD Ryzen 5 7600 Desktop Processor",
+    "brand": 1,
+    "category": 15,
+    "description": "AMD Ryzen 5 7600 Desktop Processor � a carefully selected processors product for your next setup.",
+    "specifications": {
+      "Cache": "38MB",
+      "Cores": "6 cores / 12 threads",
+      "Socket": "AM5",
+      "Boost Clock": "5.1GHz"
+    },
+    "price": "899.00",
+    "stock_quantity": 13,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.897Z",
+    "updated_at": "2026-12-02T09:33:05.897Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 22,
+  "fields": {
+    "name": "Corsair Vengeance DDR5 32GB 6000MHz Kit",
+    "brand": 3,
+    "category": 16,
+    "description": "Corsair Vengeance DDR5 32GB 6000MHz Kit � a carefully selected memory product for your next setup.",
+    "specifications": {
+      "Type": "DDR5",
+      "Speed": "6000MT/s",
+      "Latency": "CL36",
+      "Capacity": "32GB (2 x 16GB)"
+    },
+    "price": "499.00",
+    "stock_quantity": 6,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 60,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.903Z",
+    "updated_at": "2026-12-02T09:33:05.903Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 23,
+  "fields": {
+    "name": "Corsair Vengeance DDR4 16GB 3200MHz Kit",
+    "brand": 3,
+    "category": 16,
+    "description": "Corsair Vengeance DDR4 16GB 3200MHz Kit � a carefully selected memory product for your next setup.",
+    "specifications": {
+      "Type": "DDR4",
+      "Speed": "3200MT/s",
+      "Latency": "CL16",
+      "Capacity": "16GB (2 x 8GB)"
+    },
+    "price": "189.00",
+    "stock_quantity": 20,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 60,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.907Z",
+    "updated_at": "2026-12-02T09:33:05.907Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 24,
+  "fields": {
+    "name": "Corsair Vengeance DDR5 64GB 5600MHz Kit",
+    "brand": 3,
+    "category": 16,
+    "description": "Corsair Vengeance DDR5 64GB 5600MHz Kit � a carefully selected memory product for your next setup.",
+    "specifications": {
+      "Type": "DDR5",
+      "Speed": "5600MT/s",
+      "Latency": "CL40",
+      "Capacity": "64GB (2 x 32GB)"
+    },
+    "price": "899.00",
+    "stock_quantity": 2,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 60,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.911Z",
+    "updated_at": "2026-12-02T09:33:05.911Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 25,
+  "fields": {
+    "name": "Corsair Vengeance LPX DDR4 32GB Kit",
+    "brand": 3,
+    "category": 16,
+    "description": "Corsair Vengeance LPX DDR4 32GB Kit � a carefully selected memory product for your next setup.",
+    "specifications": {
+      "Type": "DDR4",
+      "Speed": "3600MT/s",
+      "Latency": "CL18",
+      "Capacity": "32GB (2 x 16GB)"
+    },
+    "price": "329.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 60,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.917Z",
+    "updated_at": "2026-12-02T09:33:05.917Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 26,
+  "fields": {
+    "name": "ASUS ROG Strix 1TB Gen4 NVMe SSD",
+    "brand": 4,
+    "category": 5,
+    "description": "ASUS ROG Strix 1TB Gen4 NVMe SSD � a carefully selected storage product for your next setup.",
+    "specifications": {
+      "Capacity": "1TB",
+      "Interface": "PCIe 4.0 x4",
+      "Read Speed": "7000MB/s",
+      "Form Factor": "M.2 2280"
+    },
+    "price": "459.00",
+    "stock_quantity": 14,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 60,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.921Z",
+    "updated_at": "2026-12-02T09:33:05.921Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 27,
+  "fields": {
+    "name": "Corsair MP600 PRO XT 2TB NVMe SSD",
+    "brand": 3,
+    "category": 5,
+    "description": "Corsair MP600 PRO XT 2TB NVMe SSD � a carefully selected storage product for your next setup.",
+    "specifications": {
+      "Capacity": "2TB",
+      "Interface": "PCIe 4.0 x4",
+      "Read Speed": "7100MB/s",
+      "Form Factor": "M.2 2280"
+    },
+    "price": "899.00",
+    "stock_quantity": 3,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 60,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.926Z",
+    "updated_at": "2026-12-02T09:33:05.926Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 28,
+  "fields": {
+    "name": "MSI SPATIUM M480 PRO 1TB SSD",
+    "brand": 2,
+    "category": 5,
+    "description": "MSI SPATIUM M480 PRO 1TB SSD � a carefully selected storage product for your next setup.",
+    "specifications": {
+      "Capacity": "1TB",
+      "Interface": "PCIe 4.0 x4",
+      "Read Speed": "7400MB/s",
+      "Form Factor": "M.2 2280"
+    },
+    "price": "499.00",
+    "stock_quantity": 0,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 60,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.932Z",
+    "updated_at": "2026-12-02T09:33:05.932Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 29,
+  "fields": {
+    "name": "ASUS TUF Gaming 2TB NVMe SSD",
+    "brand": 4,
+    "category": 5,
+    "description": "ASUS TUF Gaming 2TB NVMe SSD � a carefully selected storage product for your next setup.",
+    "specifications": {
+      "Capacity": "2TB",
+      "Interface": "PCIe 4.0 x4",
+      "Read Speed": "5000MB/s",
+      "Form Factor": "M.2 2280"
+    },
+    "price": "799.00",
+    "stock_quantity": 7,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 60,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.938Z",
+    "updated_at": "2026-12-02T09:33:05.938Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 30,
+  "fields": {
+    "name": "Corsair K70 RGB PRO Mechanical Keyboard",
+    "brand": 3,
+    "category": 17,
+    "description": "Corsair K70 RGB PRO Mechanical Keyboard � a carefully selected peripherals product for your next setup.",
+    "specifications": {
+      "Layout": "Full size",
+      "Lighting": "Per-key RGB",
+      "Switches": "CHERRY MX Red",
+      "Connection": "USB-C wired"
+    },
+    "price": "699.00",
+    "stock_quantity": 11,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 24,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.943Z",
+    "updated_at": "2026-12-02T09:33:05.943Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 31,
+  "fields": {
+    "name": "Corsair Katar Pro Wireless Gaming Mouse",
+    "brand": 3,
+    "category": 17,
+    "description": "Corsair Katar Pro Wireless Gaming Mouse � a carefully selected peripherals product for your next setup.",
+    "specifications": {
+      "Sensor": "10,000 DPI",
+      "Weight": "96g",
+      "Buttons": "6 programmable",
+      "Connection": "2.4GHz wireless"
+    },
+    "price": "159.00",
+    "stock_quantity": 4,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 24,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.948Z",
+    "updated_at": "2026-12-02T09:33:05.948Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 32,
+  "fields": {
+    "name": "Corsair HS80 RGB USB Gaming Headset",
+    "brand": 3,
+    "category": 17,
+    "description": "Corsair HS80 RGB USB Gaming Headset � a carefully selected peripherals product for your next setup.",
+    "specifications": {
+      "Audio": "Dolby Atmos",
+      "Lighting": "RGB",
+      "Connection": "USB wired",
+      "Microphone": "Omnidirectional"
+    },
+    "price": "499.00",
+    "stock_quantity": 9,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 24,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.954Z",
+    "updated_at": "2026-12-02T09:33:05.954Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 33,
+  "fields": {
+    "name": "Corsair MM700 RGB Extended Gaming Mouse Pad",
+    "brand": 3,
+    "category": 17,
+    "description": "Corsair MM700 RGB Extended Gaming Mouse Pad � a carefully selected peripherals product for your next setup.",
+    "specifications": {
+      "Surface": "Cloth",
+      "Lighting": "3-zone RGB",
+      "Connection": "USB",
+      "Dimensions": "930 x 400mm"
+    },
+    "price": "249.00",
+    "stock_quantity": 0,
+    "low_stock_threshold": 5,
+    "image_url": null,
+    "warranty_months": 12,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:05.959Z",
+    "updated_at": "2026-12-02T09:33:05.959Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 34,
+  "fields": {
+    "name": "Intel Core i7-14700K",
+    "brand": 10,
+    "category": 1,
+    "description": "Intel Core i7-14700K for PC Builder screenshots.",
+    "specifications": {},
+    "price": "1899.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 2,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:07.636Z",
+    "updated_at": "2026-12-02T09:33:07.636Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 35,
+  "fields": {
+    "name": "AMD Ryzen 7 7800X3D",
+    "brand": 1,
+    "category": 1,
+    "description": "AMD Ryzen 7 7800X3D for PC Builder screenshots.",
+    "specifications": {},
+    "price": "1799.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 2,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:07.643Z",
+    "updated_at": "2026-12-02T09:33:07.643Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 36,
+  "fields": {
+    "name": "ASUS TUF Gaming Z790-PLUS WiFi",
+    "brand": 4,
+    "category": 2,
+    "description": "ASUS TUF Gaming Z790-PLUS WiFi for PC Builder screenshots.",
+    "specifications": {},
+    "price": "1299.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 2,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:07.650Z",
+    "updated_at": "2026-12-02T09:33:07.650Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 37,
+  "fields": {
+    "name": "NVIDIA GeForce RTX 4070 12GB",
+    "brand": 11,
+    "category": 4,
+    "description": "NVIDIA GeForce RTX 4070 12GB for PC Builder screenshots.",
+    "specifications": {},
+    "price": "3299.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 2,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:07.656Z",
+    "updated_at": "2026-12-02T09:33:07.656Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 38,
+  "fields": {
+    "name": "Corsair Vengeance DDR5 32GB 6000",
+    "brand": 3,
+    "category": 3,
+    "description": "Corsair Vengeance DDR5 32GB 6000 for PC Builder screenshots.",
+    "specifications": {},
+    "price": "499.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 2,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:07.662Z",
+    "updated_at": "2026-12-02T09:33:07.662Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 39,
+  "fields": {
+    "name": "ASUS ROG Strix 1TB Gen4 NVMe",
+    "brand": 4,
+    "category": 5,
+    "description": "ASUS ROG Strix 1TB Gen4 NVMe for PC Builder screenshots.",
+    "specifications": {},
+    "price": "459.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 2,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:07.669Z",
+    "updated_at": "2026-12-02T09:33:07.669Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 40,
+  "fields": {
+    "name": "Corsair RM850x 850W Gold",
+    "brand": 3,
+    "category": 6,
+    "description": "Corsair RM850x 850W Gold for PC Builder screenshots.",
+    "specifications": {},
+    "price": "599.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 2,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:07.684Z",
+    "updated_at": "2026-12-02T09:33:07.684Z"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 41,
+  "fields": {
+    "name": "Corsair 4000D Airflow Mid-Tower",
+    "brand": 3,
+    "category": 7,
+    "description": "Corsair 4000D Airflow Mid-Tower for PC Builder screenshots.",
+    "specifications": {},
+    "price": "449.00",
+    "stock_quantity": 10,
+    "low_stock_threshold": 2,
+    "image_url": null,
+    "warranty_months": 36,
+    "is_active": true,
+    "created_at": "2026-12-02T09:33:07.692Z",
+    "updated_at": "2026-12-02T09:33:07.692Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 1,
+  "fields": {
+    "product": 10,
+    "old_price": "4814.88",
+    "new_price": "4299.00",
+    "changed_at": "2026-12-02T09:33:05.842Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 2,
+  "fields": {
+    "product": 11,
+    "old_price": "4366.88",
+    "new_price": "3899.00",
+    "changed_at": "2026-12-02T09:33:05.848Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 3,
+  "fields": {
+    "product": 12,
+    "old_price": "5150.88",
+    "new_price": "4599.00",
+    "changed_at": "2026-12-02T09:33:05.853Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 4,
+  "fields": {
+    "product": 13,
+    "old_price": "3134.88",
+    "new_price": "2799.00",
+    "changed_at": "2026-12-02T09:33:05.859Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 5,
+  "fields": {
+    "product": 14,
+    "old_price": "3694.88",
+    "new_price": "3299.00",
+    "changed_at": "2026-12-02T09:33:05.865Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 6,
+  "fields": {
+    "product": 15,
+    "old_price": "1790.88",
+    "new_price": "1599.00",
+    "changed_at": "2026-12-02T09:33:05.870Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 7,
+  "fields": {
+    "product": 16,
+    "old_price": "1902.88",
+    "new_price": "1699.00",
+    "changed_at": "2026-12-02T09:33:05.876Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 8,
+  "fields": {
+    "product": 17,
+    "old_price": "2798.88",
+    "new_price": "2499.00",
+    "changed_at": "2026-12-02T09:33:05.880Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 9,
+  "fields": {
+    "product": 18,
+    "old_price": "2126.88",
+    "new_price": "1899.00",
+    "changed_at": "2026-12-02T09:33:05.885Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 10,
+  "fields": {
+    "product": 19,
+    "old_price": "1454.88",
+    "new_price": "1299.00",
+    "changed_at": "2026-12-02T09:33:05.891Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 11,
+  "fields": {
+    "product": 20,
+    "old_price": "2014.88",
+    "new_price": "1799.00",
+    "changed_at": "2026-12-02T09:33:05.896Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 12,
+  "fields": {
+    "product": 21,
+    "old_price": "1006.88",
+    "new_price": "899.00",
+    "changed_at": "2026-12-02T09:33:05.901Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 13,
+  "fields": {
+    "product": 22,
+    "old_price": "558.88",
+    "new_price": "499.00",
+    "changed_at": "2026-12-02T09:33:05.906Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 14,
+  "fields": {
+    "product": 23,
+    "old_price": "211.68",
+    "new_price": "189.00",
+    "changed_at": "2026-12-02T09:33:05.910Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 15,
+  "fields": {
+    "product": 24,
+    "old_price": "1006.88",
+    "new_price": "899.00",
+    "changed_at": "2026-12-02T09:33:05.915Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 16,
+  "fields": {
+    "product": 25,
+    "old_price": "368.48",
+    "new_price": "329.00",
+    "changed_at": "2026-12-02T09:33:05.920Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 17,
+  "fields": {
+    "product": 26,
+    "old_price": "514.08",
+    "new_price": "459.00",
+    "changed_at": "2026-12-02T09:33:05.924Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 18,
+  "fields": {
+    "product": 27,
+    "old_price": "1006.88",
+    "new_price": "899.00",
+    "changed_at": "2026-12-02T09:33:05.930Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 19,
+  "fields": {
+    "product": 28,
+    "old_price": "558.88",
+    "new_price": "499.00",
+    "changed_at": "2026-12-02T09:33:05.937Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 20,
+  "fields": {
+    "product": 29,
+    "old_price": "894.88",
+    "new_price": "799.00",
+    "changed_at": "2026-12-02T09:33:05.941Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 21,
+  "fields": {
+    "product": 30,
+    "old_price": "782.88",
+    "new_price": "699.00",
+    "changed_at": "2026-12-02T09:33:05.946Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 22,
+  "fields": {
+    "product": 31,
+    "old_price": "178.08",
+    "new_price": "159.00",
+    "changed_at": "2026-12-02T09:33:05.952Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 23,
+  "fields": {
+    "product": 32,
+    "old_price": "558.88",
+    "new_price": "499.00",
+    "changed_at": "2026-12-02T09:33:05.957Z"
+  }
+},
+{
+  "model": "products.pricehistory",
+  "pk": 24,
+  "fields": {
+    "product": 33,
+    "old_price": "278.88",
+    "new_price": "249.00",
+    "changed_at": "2026-12-02T09:33:05.962Z"
+  }
+},
+{
+  "model": "products.review",
+  "pk": 1,
+  "fields": {
+    "product": 10,
+    "user": 10,
+    "rating": 5,
+    "title": "Excellent value",
+    "comment": "Easy setup and performs just as expected.",
+    "is_approved": true,
+    "moderated_by": null,
+    "created_at": "2026-12-02T09:33:05.965Z",
+    "updated_at": "2026-12-02T09:33:05.965Z"
+  }
+},
+{
+  "model": "products.review",
+  "pk": 2,
+  "fields": {
+    "product": 11,
+    "user": 10,
+    "rating": 4,
+    "title": "Great for my setup",
+    "comment": "Good build quality and fast delivery.",
+    "is_approved": true,
+    "moderated_by": null,
+    "created_at": "2026-12-02T09:33:05.967Z",
+    "updated_at": "2026-12-02T09:33:05.967Z"
+  }
+},
+{
+  "model": "products.review",
+  "pk": 3,
+  "fields": {
+    "product": 12,
+    "user": 10,
+    "rating": 5,
+    "title": "Would recommend",
+    "comment": "A noticeable upgrade for everyday use.",
+    "is_approved": true,
+    "moderated_by": null,
+    "created_at": "2026-12-02T09:33:05.968Z",
+    "updated_at": "2026-12-02T09:33:05.968Z"
+  }
+},
+{
+  "model": "products.review",
+  "pk": 4,
+  "fields": {
+    "product": 13,
+    "user": 10,
+    "rating": 4,
+    "title": "Solid product",
+    "comment": "Works well and matches the specifications.",
+    "is_approved": true,
+    "moderated_by": null,
+    "created_at": "2026-12-02T09:33:05.969Z",
+    "updated_at": "2026-12-02T09:33:05.969Z"
+  }
+},
+{
+  "model": "products.review",
+  "pk": 5,
+  "fields": {
+    "product": 14,
+    "user": 10,
+    "rating": 5,
+    "title": "Very happy",
+    "comment": "Good quality and worth the price.",
+    "is_approved": true,
+    "moderated_by": null,
+    "created_at": "2026-12-02T09:33:05.970Z",
+    "updated_at": "2026-12-02T09:33:05.970Z"
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 1,
+  "fields": {
+    "product": 11,
+    "quantity": 4,
+    "created_at": "2026-12-02T09:33:05.845Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 2,
+  "fields": {
+    "product": 12,
+    "quantity": 0,
+    "created_at": "2026-12-02T09:33:05.850Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 3,
+  "fields": {
+    "product": 14,
+    "quantity": 3,
+    "created_at": "2026-12-02T09:33:05.862Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 4,
+  "fields": {
+    "product": 16,
+    "quantity": 2,
+    "created_at": "2026-12-02T09:33:05.873Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 5,
+  "fields": {
+    "product": 19,
+    "quantity": 5,
+    "created_at": "2026-12-02T09:33:05.888Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 6,
+  "fields": {
+    "product": 20,
+    "quantity": 0,
+    "created_at": "2026-12-02T09:33:05.894Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 7,
+  "fields": {
+    "product": 24,
+    "quantity": 2,
+    "created_at": "2026-12-02T09:33:05.912Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 8,
+  "fields": {
+    "product": 27,
+    "quantity": 3,
+    "created_at": "2026-12-02T09:33:05.927Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 9,
+  "fields": {
+    "product": 28,
+    "quantity": 0,
+    "created_at": "2026-12-02T09:33:05.934Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 10,
+  "fields": {
+    "product": 31,
+    "quantity": 4,
+    "created_at": "2026-12-02T09:33:05.949Z",
+    "resolved_at": null
+  }
+},
+{
+  "model": "products.inventoryalert",
+  "pk": 11,
+  "fields": {
+    "product": 33,
+    "quantity": 0,
+    "created_at": "2026-12-02T09:33:05.960Z",
+    "resolved_at": null
+  }
+}
+]
