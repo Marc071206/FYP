@@ -1,0 +1,128 @@
+TECHSTORE - STRIPE TEST SETUP
+=============================
+
+Run commands in the project folder.
+
+
+1. GET THE LATEST FILES
+-----------------------
+
+git pull origin master
+
+
+2. CREATE YOUR OWN STRIPE TEST KEY
+----------------------------------
+
+Open:
+
+https://dashboard.stripe.com/
+
+Turn on Test mode.
+Go to Developers -> API keys.
+Copy your test Secret key (sk_test_...).
+
+Open .env:
+
+notepad .env
+
+Add or replace:
+
+STRIPE_SECRET_KEY=sk_test_YOUR_OWN_TEST_KEY
+STRIPE_CURRENCY=myr
+
+Do not use a live key (sk_live_...).
+
+
+3. INSTALL STRIPE CLI
+---------------------
+
+Check:
+
+stripe.cmd --version
+
+If not installed:
+
+npm.cmd install -g @stripe/cli
+
+Check again:
+
+stripe.cmd --version
+
+
+4. LOGIN
+--------
+
+stripe.cmd login
+
+
+5. START DJANGO
+---------------
+
+Terminal 1:
+
+py -3 manage.py runserver 127.0.0.1:8000
+
+Keep it running.
+
+
+6. START WEBHOOK LISTENER
+-------------------------
+
+Terminal 2:
+
+stripe.cmd listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to http://127.0.0.1:8000/orders/stripe/webhook/
+
+Copy the displayed value:
+
+whsec_...
+
+
+7. ADD WEBHOOK SECRET
+---------------------
+
+Open .env:
+
+notepad .env
+
+Add or replace:
+
+STRIPE_WEBHOOK_SECRET=whsec_THE_VALUE_FROM_STRIPE_CLI
+
+Stop Django with Ctrl+C.
+Start it again:
+
+py -3 manage.py runserver 127.0.0.1:8000
+
+
+8. TEST PAYMENT
+---------------
+
+Use this test card:
+
+4242 4242 4242 4242
+12/30
+123
+50000
+
+Do not use a real card.
+
+
+9. TROUBLESHOOTING
+------------------
+
+Stripe is not configured:
+- Add STRIPE_SECRET_KEY to .env.
+- Restart Django.
+
+Invalid webhook:
+- Copy the newest whsec_... value.
+- Update STRIPE_WEBHOOK_SECRET.
+- Restart Django.
+
+Order stays pending:
+- Keep Stripe CLI listener running.
+- Check the forward URL:
+  http://127.0.0.1:8000/orders/stripe/webhook/
+
+PowerShell blocks npm or stripe:
+- Use npm.cmd and stripe.cmd.
