@@ -28,7 +28,9 @@ class Brand(models.Model):
 class Product(models.Model):
     name = models.CharField(max_length=200)
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT, related_name="products")
-    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
+    category = models.ForeignKey(
+        Category, on_delete=models.PROTECT, related_name="products"
+    )
     description = models.TextField(blank=True)
     specifications = models.JSONField(default=dict, blank=True)
     price = models.DecimalField(
@@ -38,7 +40,7 @@ class Product(models.Model):
     )
     stock_quantity = models.PositiveIntegerField(default=0)
     low_stock_threshold = models.PositiveIntegerField(default=5)
-    image = models.ImageField(upload_to="products/", blank=True, null=True)
+    image_url = models.URLField(max_length=1000, blank=True, null=True)
     warranty_months = models.PositiveIntegerField(default=12)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -71,17 +73,24 @@ class Product(models.Model):
         with transaction.atomic():
             old_price = None
             if self.pk and writes_price:
-                old_price = type(self).objects.filter(pk=self.pk).values_list(
-                    "price", flat=True
-                ).first()
+                old_price = (
+                    type(self)
+                    .objects.filter(pk=self.pk)
+                    .values_list("price", flat=True)
+                    .first()
+                )
             super().save(*args, **kwargs)
             if old_price is not None and old_price != self.price:
-                PriceHistory.objects.create(product=self, old_price=old_price, new_price=self.price)
+                PriceHistory.objects.create(
+                    product=self, old_price=old_price, new_price=self.price
+                )
             if writes_inventory:
                 if self.stock_quantity <= self.low_stock_threshold:
-                    alert = self.inventory_alerts.filter(
-                        resolved_at__isnull=True
-                    ).order_by("-created_at").first()
+                    alert = (
+                        self.inventory_alerts.filter(resolved_at__isnull=True)
+                        .order_by("-created_at")
+                        .first()
+                    )
                     if alert:
                         if alert.quantity != self.stock_quantity:
                             alert.quantity = self.stock_quantity
@@ -98,8 +107,10 @@ class Product(models.Model):
 
 
 class ProductImage(models.Model):
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
-    image = models.ImageField(upload_to="products/gallery/")
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="images"
+    )
+    image_url = models.URLField(max_length=1000)
     alt_text = models.CharField(max_length=200, blank=True)
     position = models.PositiveIntegerField(default=0)
 
@@ -109,9 +120,17 @@ class ProductImage(models.Model):
     def __str__(self):
         return f"Image for {self.product}"
 
+    class Meta:
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        return f"Image for {self.product}"
+
 
 class PriceHistory(models.Model):
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="price_history")
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="price_history"
+    )
     old_price = models.DecimalField(max_digits=10, decimal_places=2)
     new_price = models.DecimalField(max_digits=10, decimal_places=2)
     changed_at = models.DateTimeField(auto_now_add=True)
@@ -124,9 +143,13 @@ class PriceHistory(models.Model):
 
 
 class Review(models.Model):
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="reviews")
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="reviews"
+    )
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="product_reviews"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="product_reviews",
     )
     rating = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(5)]
@@ -147,7 +170,9 @@ class Review(models.Model):
     class Meta:
         ordering = ["-created_at"]
         constraints = [
-            models.UniqueConstraint(fields=["product", "user"], name="unique_review_per_product_user"),
+            models.UniqueConstraint(
+                fields=["product", "user"], name="unique_review_per_product_user"
+            ),
             models.CheckConstraint(
                 condition=models.Q(rating__gte=1) & models.Q(rating__lte=5),
                 name="review_rating_between_1_and_5",
@@ -159,7 +184,9 @@ class Review(models.Model):
 
 
 class InventoryAlert(models.Model):
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="inventory_alerts")
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="inventory_alerts"
+    )
     quantity = models.PositiveIntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
     resolved_at = models.DateTimeField(null=True, blank=True)

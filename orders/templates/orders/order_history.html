@@ -1,7 +1,5 @@
-{% extends "core/base.html" %}
-{% load static %}
-{% block title %}My Orders | TECHSTORE{% endblock %}
-{% block content %}
+{% extends "core/base.html" %} {% load static %} {% block title %}My Orders |
+TECHSTORE{% endblock %} {% block content %}
 <section class="page-hero compact-hero">
   <div class="eyebrow">YOUR ORDERS</div>
   <h1>Every order, <em>in one place.</em></h1>
@@ -9,43 +7,111 @@
 </section>
 <section class="orders-page">
   <nav class="order-tabs" aria-label="Order status filters">
-    <a class="{% if selected_status == 'all' %}active{% endif %}" href="{% url 'orders:history' %}">All</a>
-    <a class="{% if selected_status == 'to-pay' %}active{% endif %}" href="{% url 'orders:history' %}?status=to-pay">To Pay</a>
-    <a class="{% if selected_status == 'to-ship' %}active{% endif %}" href="{% url 'orders:history' %}?status=to-ship">To Ship</a>
-    <a class="{% if selected_status == 'to-receive' %}active{% endif %}" href="{% url 'orders:history' %}?status=to-receive">To Receive</a>
-    <a class="{% if selected_status == 'completed' %}active{% endif %}" href="{% url 'orders:history' %}?status=completed">Completed</a>
-    <a class="{% if selected_status == 'cancelled' %}active{% endif %}" href="{% url 'orders:history' %}?status=cancelled">Cancelled</a>
+    <a
+      class="{% if selected_status == 'all' %}active{% endif %}"
+      href="{% url 'orders:history' %}"
+      >All</a
+    >
+    <a
+      class="{% if selected_status == 'to-pay' %}active{% endif %}"
+      href="{% url 'orders:history' %}?status=to-pay"
+      >To Pay</a
+    >
+    <a
+      class="{% if selected_status == 'to-ship' %}active{% endif %}"
+      href="{% url 'orders:history' %}?status=to-ship"
+      >To Ship</a
+    >
+    <a
+      class="{% if selected_status == 'to-receive' %}active{% endif %}"
+      href="{% url 'orders:history' %}?status=to-receive"
+      >To Receive</a
+    >
+    <a
+      class="{% if selected_status == 'completed' %}active{% endif %}"
+      href="{% url 'orders:history' %}?status=completed"
+      >Completed</a
+    >
+    <a
+      class="{% if selected_status == 'cancelled' %}active{% endif %}"
+      href="{% url 'orders:history' %}?status=cancelled"
+      >Cancelled</a
+    >
   </nav>
   {% if orders %}
-    <div class="order-list">
-      {% for order in orders %}
-        <article class="order-card">
-          <div class="order-card-heading">
-            <div><h2>Order #{{ order.id }}</h2><p>{{ order.created_at|date:"N j, Y · P" }}</p></div>
-            <span class="status-badge {{ order.status }}">{{ order.get_status_display }}</span>
-          </div>
-          <div class="order-items-preview">
-            {% for item in order.items.all %}
-              {% if item.product.image %}<img src="{{ item.product.image.url }}" alt="{{ item.product_name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img src="{% static 'img/product-placeholder.svg' %}" alt="{{ item.product_name }}">{% endif %}
-            {% endfor %}
-            <span>{{ order.items.count }} item{{ order.items.count|pluralize }} · Payment {{ order.payment.get_status_display }}</span>
-          </div>
-          <div class="order-card-footer">
-            <p>Total <strong>RM {{ order.total|floatformat:2 }}</strong>{% if order.receipt %} · Receipt {{ order.receipt.receipt_number }}{% endif %}</p>
-            <div class="order-actions">
-              <a class="button secondary" href="{% url 'orders:purchase' order.id %}">View details</a>
-              {% if order.status == "pending" %}<a class="button" href="{% url 'orders:purchase' order.id %}">Pay now</a>{% endif %}
-              {% if order.receipt %}<a class="button secondary" href="{% url 'orders:receipt' order.id %}">View receipt</a>{% endif %}
-              {% if order.status == "pending" or order.status == "paid" %}
-                <form method="post" action="{% url 'orders:cancel-page' order.id %}" data-hold-confirm data-hold-message="Keep holding to cancel this order">{% csrf_token %}<button class="button secondary hold-confirm-button" type="submit">Hold to Cancel</button></form>
-              {% endif %}
-            </div>
-          </div>
-        </article>
-      {% endfor %}
-    </div>
+  <div class="order-list">
+    {% for order in orders %}
+    <article class="order-card">
+      <div class="order-card-heading">
+        <div>
+          <h2>Order #{{ order.id }}</h2>
+          <p>{{ order.created_at|date:"N j, Y · P" }}</p>
+        </div>
+        <span class="status-badge {{ order.status }}"
+          >{{ order.get_status_display }}</span
+        >
+      </div>
+      <div class="order-items-preview">
+        {% for item in order.items.all %} {% if item.product.image_url %}<img
+          src="{{ item.product.image_url }}"
+          alt="{{ item.product_name }}"
+          onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"
+        />{% else %}<img
+          src="{% static 'img/product-placeholder.svg' %}"
+          alt="{{ item.product_name }}"
+        />{% endif %} {% endfor %}
+        <span
+          >{{ order.items.count }} item{{ order.items.count|pluralize }} ·
+          Payment {{ order.payment.get_status_display }}</span
+        >
+      </div>
+      <div class="order-card-footer">
+        <p>
+          Total <strong>RM {{ order.total|floatformat:2 }}</strong>{% if
+          order.receipt %} · Receipt {{ order.receipt.receipt_number }}{% endif
+          %}
+        </p>
+        <div class="order-actions">
+          <a
+            class="button secondary"
+            href="{% url 'orders:purchase' order.id %}"
+            >View details</a
+          >
+          {% if order.status == "pending" %}<a
+            class="button"
+            href="{% url 'orders:purchase' order.id %}"
+            >Pay now</a
+          >{% endif %} {% if order.receipt %}<a
+            class="button secondary"
+            href="{% url 'orders:receipt' order.id %}"
+            >View receipt</a
+          >{% endif %} {% if order.status == "pending" or order.status == "paid"
+          %}
+          <form
+            method="post"
+            action="{% url 'orders:cancel-page' order.id %}"
+            data-hold-confirm
+            data-hold-message="Keep holding to cancel this order"
+          >
+            {% csrf_token %}<button
+              class="button secondary hold-confirm-button"
+              type="submit"
+            >
+              Hold to Cancel
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
   {% else %}
-    <div class="empty-state"><h2>No orders in this section</h2><p>When you place an order, its progress will appear here.</p><a class="button" href="{% url 'products:shop' %}">Shop products</a></div>
+  <div class="empty-state">
+    <h2>No orders in this section</h2>
+    <p>When you place an order, its progress will appear here.</p>
+    <a class="button" href="{% url 'products:shop' %}">Shop products</a>
+  </div>
   {% endif %}
 </section>
 {% endblock %}

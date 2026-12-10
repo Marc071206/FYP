@@ -133,8 +133,8 @@
               <span class="category-tag">{{ item.product.category.name }}</span>
             </div>
 
-            {% if item.product.image %}
-              <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="rec-img">
+            {% if item.product.image_url %}
+              <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" class="rec-img">
             {% else %}
               <div class="rec-placeholder">{{ item.product.brand.name }}</div>
             {% endif %}

@@ -8,34 +8,347 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils.text import slugify
 
+from urllib.parse import quote
+
 from products.models import Brand, Category, PriceHistory, Product, Review
 
-
 PRODUCTS = [
-    ("Laptops", "ASUS", "ASUS TUF Gaming A15 Ryzen 7 Laptop", "4299.00", 12, 24, {"Processor": "AMD Ryzen 7 7735HS", "Graphics": "GeForce RTX 4060 8GB", "Memory": "16GB DDR5", "Display": "15.6-inch FHD 144Hz"}),
-    ("Laptops", "Lenovo", "Lenovo LOQ 15 Intel Core i5 Gaming Laptop", "3899.00", 4, 24, {"Processor": "Intel Core i5-12450HX", "Graphics": "GeForce RTX 4050 6GB", "Memory": "16GB DDR5", "Display": "15.6-inch FHD 144Hz"}),
-    ("Laptops", "MSI", "MSI Thin 15 B13 Gaming Laptop", "4599.00", 0, 24, {"Processor": "Intel Core i7-13620H", "Graphics": "GeForce RTX 4060 8GB", "Memory": "16GB DDR5", "Display": "15.6-inch FHD 144Hz"}),
-    ("Laptops", "Acer", "Acer Aspire 5 15 Creator Laptop", "2799.00", 18, 12, {"Processor": "Intel Core i5-1335U", "Graphics": "Intel Iris Xe", "Memory": "16GB DDR5", "Display": "15.6-inch FHD IPS"}),
-    ("Graphics Cards", "NVIDIA", "NVIDIA GeForce RTX 4070 12GB Founders Edition", "3299.00", 3, 36, {"Graphics Memory": "12GB GDDR6X", "Memory Bus": "192-bit", "Interface": "PCIe 4.0", "Power": "200W"}),
-    ("Graphics Cards", "MSI", "MSI GeForce RTX 4060 Ventus 2X 8GB", "1599.00", 15, 36, {"Graphics Memory": "8GB GDDR6", "Memory Bus": "128-bit", "Interface": "PCIe 4.0", "Power": "115W"}),
-    ("Graphics Cards", "ASUS", "ASUS Dual GeForce RTX 4060 OC Edition", "1699.00", 2, 36, {"Graphics Memory": "8GB GDDR6", "Memory Bus": "128-bit", "Interface": "PCIe 4.0", "Power": "120W"}),
-    ("Graphics Cards", "NVIDIA", "NVIDIA GeForce RTX 4060 Ti 16GB", "2499.00", 8, 36, {"Graphics Memory": "16GB GDDR6", "Memory Bus": "128-bit", "Interface": "PCIe 4.0", "Power": "165W"}),
-    ("Processors", "Intel", "Intel Core i7-14700K Desktop Processor", "1899.00", 9, 36, {"Cores": "20 cores / 28 threads", "Boost Clock": "5.6GHz", "Socket": "LGA1700", "Cache": "33MB"}),
-    ("Processors", "Intel", "Intel Core i5-14600KF Desktop Processor", "1299.00", 5, 36, {"Cores": "14 cores / 20 threads", "Boost Clock": "5.3GHz", "Socket": "LGA1700", "Cache": "24MB"}),
-    ("Processors", "AMD", "AMD Ryzen 7 7800X3D Desktop Processor", "1799.00", 0, 36, {"Cores": "8 cores / 16 threads", "Boost Clock": "5.0GHz", "Socket": "AM5", "Cache": "104MB"}),
-    ("Processors", "AMD", "AMD Ryzen 5 7600 Desktop Processor", "899.00", 13, 36, {"Cores": "6 cores / 12 threads", "Boost Clock": "5.1GHz", "Socket": "AM5", "Cache": "38MB"}),
-    ("Memory", "Corsair", "Corsair Vengeance DDR5 32GB 6000MHz Kit", "499.00", 6, 60, {"Capacity": "32GB (2 x 16GB)", "Type": "DDR5", "Speed": "6000MT/s", "Latency": "CL36"}),
-    ("Memory", "Corsair", "Corsair Vengeance DDR4 16GB 3200MHz Kit", "189.00", 20, 60, {"Capacity": "16GB (2 x 8GB)", "Type": "DDR4", "Speed": "3200MT/s", "Latency": "CL16"}),
-    ("Memory", "Corsair", "Corsair Vengeance DDR5 64GB 5600MHz Kit", "899.00", 2, 60, {"Capacity": "64GB (2 x 32GB)", "Type": "DDR5", "Speed": "5600MT/s", "Latency": "CL40"}),
-    ("Memory", "Corsair", "Corsair Vengeance LPX DDR4 32GB Kit", "329.00", 10, 60, {"Capacity": "32GB (2 x 16GB)", "Type": "DDR4", "Speed": "3600MT/s", "Latency": "CL18"}),
-    ("Storage", "ASUS", "ASUS ROG Strix 1TB Gen4 NVMe SSD", "459.00", 14, 60, {"Capacity": "1TB", "Interface": "PCIe 4.0 x4", "Read Speed": "7000MB/s", "Form Factor": "M.2 2280"}),
-    ("Storage", "Corsair", "Corsair MP600 PRO XT 2TB NVMe SSD", "899.00", 3, 60, {"Capacity": "2TB", "Interface": "PCIe 4.0 x4", "Read Speed": "7100MB/s", "Form Factor": "M.2 2280"}),
-    ("Storage", "MSI", "MSI SPATIUM M480 PRO 1TB SSD", "499.00", 0, 60, {"Capacity": "1TB", "Interface": "PCIe 4.0 x4", "Read Speed": "7400MB/s", "Form Factor": "M.2 2280"}),
-    ("Storage", "ASUS", "ASUS TUF Gaming 2TB NVMe SSD", "799.00", 7, 60, {"Capacity": "2TB", "Interface": "PCIe 4.0 x4", "Read Speed": "5000MB/s", "Form Factor": "M.2 2280"}),
-    ("Peripherals", "Corsair", "Corsair K70 RGB PRO Mechanical Keyboard", "699.00", 11, 24, {"Switches": "CHERRY MX Red", "Layout": "Full size", "Connection": "USB-C wired", "Lighting": "Per-key RGB"}),
-    ("Peripherals", "Corsair", "Corsair Katar Pro Wireless Gaming Mouse", "159.00", 4, 24, {"Sensor": "10,000 DPI", "Buttons": "6 programmable", "Connection": "2.4GHz wireless", "Weight": "96g"}),
-    ("Peripherals", "Corsair", "Corsair HS80 RGB USB Gaming Headset", "499.00", 9, 24, {"Audio": "Dolby Atmos", "Connection": "USB wired", "Microphone": "Omnidirectional", "Lighting": "RGB"}),
-    ("Peripherals", "Corsair", "Corsair MM700 RGB Extended Gaming Mouse Pad", "249.00", 0, 12, {"Surface": "Cloth", "Dimensions": "930 x 400mm", "Lighting": "3-zone RGB", "Connection": "USB"}),
+    (
+        "Laptops",
+        "ASUS",
+        "ASUS TUF Gaming A15 Ryzen 7 Laptop",
+        "4299.00",
+        12,
+        24,
+        {
+            "Processor": "AMD Ryzen 7 7735HS",
+            "Graphics": "GeForce RTX 4060 8GB",
+            "Memory": "16GB DDR5",
+            "Display": "15.6-inch FHD 144Hz",
+        },
+    ),
+    (
+        "Laptops",
+        "Lenovo",
+        "Lenovo LOQ 15 Intel Core i5 Gaming Laptop",
+        "3899.00",
+        4,
+        24,
+        {
+            "Processor": "Intel Core i5-12450HX",
+            "Graphics": "GeForce RTX 4050 6GB",
+            "Memory": "16GB DDR5",
+            "Display": "15.6-inch FHD 144Hz",
+        },
+    ),
+    (
+        "Laptops",
+        "MSI",
+        "MSI Thin 15 B13 Gaming Laptop",
+        "4599.00",
+        0,
+        24,
+        {
+            "Processor": "Intel Core i7-13620H",
+            "Graphics": "GeForce RTX 4060 8GB",
+            "Memory": "16GB DDR5",
+            "Display": "15.6-inch FHD 144Hz",
+        },
+    ),
+    (
+        "Laptops",
+        "Acer",
+        "Acer Aspire 5 15 Creator Laptop",
+        "2799.00",
+        18,
+        12,
+        {
+            "Processor": "Intel Core i5-1335U",
+            "Graphics": "Intel Iris Xe",
+            "Memory": "16GB DDR5",
+            "Display": "15.6-inch FHD IPS",
+        },
+    ),
+    (
+        "Graphics Cards",
+        "NVIDIA",
+        "NVIDIA GeForce RTX 4070 12GB Founders Edition",
+        "3299.00",
+        3,
+        36,
+        {
+            "Graphics Memory": "12GB GDDR6X",
+            "Memory Bus": "192-bit",
+            "Interface": "PCIe 4.0",
+            "Power": "200W",
+        },
+    ),
+    (
+        "Graphics Cards",
+        "MSI",
+        "MSI GeForce RTX 4060 Ventus 2X 8GB",
+        "1599.00",
+        15,
+        36,
+        {
+            "Graphics Memory": "8GB GDDR6",
+            "Memory Bus": "128-bit",
+            "Interface": "PCIe 4.0",
+            "Power": "115W",
+        },
+    ),
+    (
+        "Graphics Cards",
+        "ASUS",
+        "ASUS Dual GeForce RTX 4060 OC Edition",
+        "1699.00",
+        2,
+        36,
+        {
+            "Graphics Memory": "8GB GDDR6",
+            "Memory Bus": "128-bit",
+            "Interface": "PCIe 4.0",
+            "Power": "120W",
+        },
+    ),
+    (
+        "Graphics Cards",
+        "NVIDIA",
+        "NVIDIA GeForce RTX 4060 Ti 16GB",
+        "2499.00",
+        8,
+        36,
+        {
+            "Graphics Memory": "16GB GDDR6",
+            "Memory Bus": "128-bit",
+            "Interface": "PCIe 4.0",
+            "Power": "165W",
+        },
+    ),
+    (
+        "Processors",
+        "Intel",
+        "Intel Core i7-14700K Desktop Processor",
+        "1899.00",
+        9,
+        36,
+        {
+            "Cores": "20 cores / 28 threads",
+            "Boost Clock": "5.6GHz",
+            "Socket": "LGA1700",
+            "Cache": "33MB",
+        },
+    ),
+    (
+        "Processors",
+        "Intel",
+        "Intel Core i5-14600KF Desktop Processor",
+        "1299.00",
+        5,
+        36,
+        {
+            "Cores": "14 cores / 20 threads",
+            "Boost Clock": "5.3GHz",
+            "Socket": "LGA1700",
+            "Cache": "24MB",
+        },
+    ),
+    (
+        "Processors",
+        "AMD",
+        "AMD Ryzen 7 7800X3D Desktop Processor",
+        "1799.00",
+        0,
+        36,
+        {
+            "Cores": "8 cores / 16 threads",
+            "Boost Clock": "5.0GHz",
+            "Socket": "AM5",
+            "Cache": "104MB",
+        },
+    ),
+    (
+        "Processors",
+        "AMD",
+        "AMD Ryzen 5 7600 Desktop Processor",
+        "899.00",
+        13,
+        36,
+        {
+            "Cores": "6 cores / 12 threads",
+            "Boost Clock": "5.1GHz",
+            "Socket": "AM5",
+            "Cache": "38MB",
+        },
+    ),
+    (
+        "Memory",
+        "Corsair",
+        "Corsair Vengeance DDR5 32GB 6000MHz Kit",
+        "499.00",
+        6,
+        60,
+        {
+            "Capacity": "32GB (2 x 16GB)",
+            "Type": "DDR5",
+            "Speed": "6000MT/s",
+            "Latency": "CL36",
+        },
+    ),
+    (
+        "Memory",
+        "Corsair",
+        "Corsair Vengeance DDR4 16GB 3200MHz Kit",
+        "189.00",
+        20,
+        60,
+        {
+            "Capacity": "16GB (2 x 8GB)",
+            "Type": "DDR4",
+            "Speed": "3200MT/s",
+            "Latency": "CL16",
+        },
+    ),
+    (
+        "Memory",
+        "Corsair",
+        "Corsair Vengeance DDR5 64GB 5600MHz Kit",
+        "899.00",
+        2,
+        60,
+        {
+            "Capacity": "64GB (2 x 32GB)",
+            "Type": "DDR5",
+            "Speed": "5600MT/s",
+            "Latency": "CL40",
+        },
+    ),
+    (
+        "Memory",
+        "Corsair",
+        "Corsair Vengeance LPX DDR4 32GB Kit",
+        "329.00",
+        10,
+        60,
+        {
+            "Capacity": "32GB (2 x 16GB)",
+            "Type": "DDR4",
+            "Speed": "3600MT/s",
+            "Latency": "CL18",
+        },
+    ),
+    (
+        "Storage",
+        "ASUS",
+        "ASUS ROG Strix 1TB Gen4 NVMe SSD",
+        "459.00",
+        14,
+        60,
+        {
+            "Capacity": "1TB",
+            "Interface": "PCIe 4.0 x4",
+            "Read Speed": "7000MB/s",
+            "Form Factor": "M.2 2280",
+        },
+    ),
+    (
+        "Storage",
+        "Corsair",
+        "Corsair MP600 PRO XT 2TB NVMe SSD",
+        "899.00",
+        3,
+        60,
+        {
+            "Capacity": "2TB",
+            "Interface": "PCIe 4.0 x4",
+            "Read Speed": "7100MB/s",
+            "Form Factor": "M.2 2280",
+        },
+    ),
+    (
+        "Storage",
+        "MSI",
+        "MSI SPATIUM M480 PRO 1TB SSD",
+        "499.00",
+        0,
+        60,
+        {
+            "Capacity": "1TB",
+            "Interface": "PCIe 4.0 x4",
+            "Read Speed": "7400MB/s",
+            "Form Factor": "M.2 2280",
+        },
+    ),
+    (
+        "Storage",
+        "ASUS",
+        "ASUS TUF Gaming 2TB NVMe SSD",
+        "799.00",
+        7,
+        60,
+        {
+            "Capacity": "2TB",
+            "Interface": "PCIe 4.0 x4",
+            "Read Speed": "5000MB/s",
+            "Form Factor": "M.2 2280",
+        },
+    ),
+    (
+        "Peripherals",
+        "Corsair",
+        "Corsair K70 RGB PRO Mechanical Keyboard",
+        "699.00",
+        11,
+        24,
+        {
+            "Switches": "CHERRY MX Red",
+            "Layout": "Full size",
+            "Connection": "USB-C wired",
+            "Lighting": "Per-key RGB",
+        },
+    ),
+    (
+        "Peripherals",
+        "Corsair",
+        "Corsair Katar Pro Wireless Gaming Mouse",
+        "159.00",
+        4,
+        24,
+        {
+            "Sensor": "10,000 DPI",
+            "Buttons": "6 programmable",
+            "Connection": "2.4GHz wireless",
+            "Weight": "96g",
+        },
+    ),
+    (
+        "Peripherals",
+        "Corsair",
+        "Corsair HS80 RGB USB Gaming Headset",
+        "499.00",
+        9,
+        24,
+        {
+            "Audio": "Dolby Atmos",
+            "Connection": "USB wired",
+            "Microphone": "Omnidirectional",
+            "Lighting": "RGB",
+        },
+    ),
+    (
+        "Peripherals",
+        "Corsair",
+        "Corsair MM700 RGB Extended Gaming Mouse Pad",
+        "249.00",
+        0,
+        12,
+        {
+            "Surface": "Cloth",
+            "Dimensions": "930 x 400mm",
+            "Lighting": "3-zone RGB",
+            "Connection": "USB",
+        },
+    ),
 ]
 
 REVIEWS = [
@@ -69,7 +382,9 @@ def _product_image(name, category):
 
 
 class Command(BaseCommand):
-    help = "Create idempotent demo categories, products, local images, and sample reviews."
+    help = (
+        "Create idempotent demo categories, products, local images, and sample reviews."
+    )
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -96,8 +411,7 @@ class Command(BaseCommand):
             for name in category_names
         }
         brands = {
-            name: Brand.objects.get_or_create(name=name)[0]
-            for name in brand_names
+            name: Brand.objects.get_or_create(name=name)[0] for name in brand_names
         }
 
         seeded_products = []
@@ -120,15 +434,12 @@ class Command(BaseCommand):
                     "warranty_months": warranty,
                 },
             )
-            filename = f"products/demo/{slugify(name)}.svg"
-            if not product.image:
-                if not default_storage.exists(filename):
-                    default_storage.save(
-                        filename,
-                        ContentFile(_product_image(name, category_name).encode("utf-8")),
-                    )
-                product.image.name = filename
-                product.save(update_fields=["image"])
+            # Assign a placeholder image URL to demo products without an image.
+            if not product.image_url:
+                product.image_url = (
+                    f"https://placehold.co/960x720/png?text={quote(product.name)}"
+                )
+                product.save(update_fields=["image_url"])
             if not product.price_history.exists():
                 current_price = product.price
                 PriceHistory.objects.create(
@@ -152,9 +463,7 @@ class Command(BaseCommand):
                 first_name="TECHSTORE Demo",
                 is_active=False,
             )
-        can_seed_reviews = (
-            not reviewer.is_active and reviewer.email == reviewer_email
-        )
+        can_seed_reviews = not reviewer.is_active and reviewer.email == reviewer_email
         if can_seed_reviews:
             for product, (rating, title, comment) in zip(seeded_products[:5], REVIEWS):
                 Review.objects.get_or_create(

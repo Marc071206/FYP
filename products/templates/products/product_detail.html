@@ -10,14 +10,61 @@
 
 <section class="detail-layout">
   <div class="detail-gallery">
-    {% if product.image %}<img class="detail-main-image" data-gallery-main src="{{ product.image.url }}" alt="{{ product.name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">
-    {% else %}<img class="detail-main-image" data-gallery-main src="{% static 'img/product-placeholder.svg' %}" alt="{{ product.name }}">{% endif %}
+    
+{% if product.image_url %}
+  <img
+    class="detail-main-image"
+    data-gallery-main
+    src="{{ product.image_url }}"
+    alt="{{ product.name }}"
+    onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"
+  >
+{% else %}
+  <img
+    class="detail-main-image"
+    data-gallery-main
+    src="{% static 'img/product-placeholder.svg' %}"
+    alt="{{ product.name }}"
+  >
+{% endif %}
+
     {% if product.images.all %}
       <div class="thumbnail-strip" aria-label="Product image gallery">
-        {% if product.image %}<button class="thumbnail-button" type="button" data-gallery-image="{{ product.image.url }}" data-gallery-alt="{{ product.name }}" aria-current="true"><img src="{{ product.image.url }}" alt="" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"></button>{% endif %}
-        {% for image in product.images.all %}
-          <button class="thumbnail-button" type="button" data-gallery-image="{{ image.image.url }}" data-gallery-alt="{{ image.alt_text|default:product.name }}" aria-current="false"><img src="{{ image.image.url }}" alt="" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"></button>
-        {% endfor %}
+        
+{% if product.image_url %}
+  <button
+    class="thumbnail-button"
+    type="button"
+    data-gallery-image="{{ product.image_url }}"
+    data-gallery-alt="{{ product.name }}"
+    aria-current="true"
+  >
+    <img
+      src="{{ product.image_url }}"
+      alt=""
+      onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"
+    >
+  </button>
+{% endif %}
+
+{% for image in product.images.all %}
+  {% if image.image_url %}
+    <button
+      class="thumbnail-button"
+      type="button"
+      data-gallery-image="{{ image.image_url }}"
+      data-gallery-alt="{{ image.alt_text|default:product.name }}"
+      aria-current="false"
+    >
+      <img
+        src="{{ image.image_url }}"
+        alt=""
+        onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"
+      >
+    </button>
+  {% endif %}
+{% endfor %}
+
       </div>
     {% endif %}
   </div>
@@ -103,7 +150,22 @@
     <div class="product-grid">
       {% for item in related_products %}
         <article class="product-card">
-          <a class="product-image-wrap" href="{% url 'products:shop_detail' item.id %}">{% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img src="{% static 'img/product-placeholder.svg' %}" alt="{{ item.name }}">{% endif %}</a>
+          
+<a class="product-image-wrap" href="{% url 'products:shop_detail' item.id %}">
+  {% if item.image_url %}
+    <img
+      src="{{ item.image_url }}"
+      alt="{{ item.name }}"
+      onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"
+    >
+  {% else %}
+    <img
+      src="{% static 'img/product-placeholder.svg' %}"
+      alt="{{ item.name }}"
+    >
+  {% endif %}
+</a>
+
           <div class="product-card-content"><div class="product-meta"><span>{{ item.brand.name }}</span><span>{{ item.category.name }}</span></div><h3><a href="{% url 'products:shop_detail' item.id %}">{{ item.name }}</a></h3><strong class="product-price">RM {{ item.price|floatformat:2 }}</strong><div class="product-card-actions"><a class="button" href="{% url 'products:shop_detail' item.id %}">View product</a><button class="icon-action" type="button" data-compare-id="{{ item.id }}" data-compare-name="{{ item.name }}" aria-label="Add {{ item.name }} to comparison">⇄</button></div></div>
         </article>
       {% endfor %}

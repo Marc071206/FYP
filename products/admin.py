@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 from django.utils.html import format_html
 
@@ -18,8 +17,19 @@ from pcbuilder.models import HardwareSpecification
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
     extra = 1
-    fields = ("preview", "image", "alt_text", "position")
+    fields = ("preview", "image_url", "alt_text", "position")
     readonly_fields = ("preview",)
+
+    @admin.display(description="Preview")
+    def preview(self, obj):
+        if not obj or not obj.image_url:
+            return "No image"
+
+        return format_html(
+            '<img src="{}" alt="" '
+            'style="width:64px;height:48px;object-fit:cover;border-radius:6px;">',
+            obj.image_url,
+        )
 
     @admin.display(description="Preview")
     def preview(self, obj):
@@ -65,16 +75,13 @@ class ProductAdmin(admin.ModelAdmin):
 
     @admin.display(description="Image")
     def image_preview(self, obj):
-        if (
-            not obj
-            or not obj.image
-            or not obj.image.storage.exists(obj.image.name)
-        ):
+        if not obj or not obj.image_url:
             return "No image"
 
         return format_html(
-            '<img src="{}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:6px;">',
-            obj.image.url,
+            '<img src="{}" alt="" '
+            'style="width:64px;height:48px;object-fit:cover;border-radius:6px;">',
+            obj.image_url,
         )
 
     @admin.display(description="Stock status", ordering="stock_quantity")
