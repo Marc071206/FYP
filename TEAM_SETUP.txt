@@ -1,0 +1,243 @@
+TECHSTORE - TEAM SETUP GUIDE
+============================
+
+IMPORTANT:
+- Run every command in the project folder (the folder containing manage.py).
+- Each teammate has their own MySQL database and .env file.
+- Do not copy or share your MySQL password in chat or Git.
+
+
+1. GET THE LATEST PROJECT
+-------------------------
+
+If the project already exists:
+
+git fetch origin
+git switch master
+git pull origin master
+
+If the project does not exist yet:
+
+git clone https://github.com/Marc071206/FYP.git
+cd FYP
+
+
+2. CREATE AND ACTIVATE A VIRTUAL ENVIRONMENT
+--------------------------------------------
+
+py -3 -m venv .venv
+
+Activate it:
+
+.venv\Scripts\Activate.ps1
+
+If PowerShell says that script execution is disabled, run this first:
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+Then activate again:
+
+.venv\Scripts\Activate.ps1
+
+
+3. INSTALL PYTHON DEPENDENCIES
+------------------------------
+
+py -3 -m pip install -r requirements.txt
+
+
+4. CREATE THE LOCAL .env FILE
+-----------------------------
+
+Copy the example file:
+
+Copy-Item .env.example .env
+
+Open .env and change the database values to your own MySQL settings:
+
+DB_NAME=fyp_db
+DB_USER=root
+DB_PASSWORD=YOUR_MYSQL_PASSWORD
+DB_HOST=127.0.0.1
+DB_PORT=3306
+
+Rules:
+- DB_HOST=127.0.0.1 means your own computer's MySQL server.
+- Do not use another teammate's database.
+- If your MySQL port is 3307, change DB_PORT=3307.
+- Never commit .env to Git.
+
+
+5. CREATE THE MYSQL DATABASE
+----------------------------
+
+Open MySQL and run:
+
+CREATE DATABASE fyp_db CHARACTER SET utf8mb4;
+
+If the database already exists, skip this step.
+
+
+6. APPLY DATABASE MIGRATIONS
+----------------------------
+
+py -3 manage.py migrate
+
+This creates the database tables.
+
+
+7. LOAD THE TEST DATA
+---------------------
+
+py -3 manage.py seed_test_data
+
+This command creates repeatable test data:
+- Products and categories
+- Test customer and admin accounts
+- Membership vouchers
+- General vouchers
+- Cart items
+- Delivery addresses
+- Orders
+- Wishlist items
+- PC Builder records
+- Warranty records
+- Local product image paths
+
+It is safe to run again.
+
+
+8. CHECK THE PROJECT
+--------------------
+
+py -3 manage.py check
+
+If it says "System check identified no issues", continue.
+
+
+9. START THE WEBSITE
+--------------------
+
+py -3 manage.py runserver 127.0.0.1:8000
+
+Open:
+
+http://127.0.0.1:8000/
+
+
+10. TEST ACCOUNTS
+-----------------
+
+Customer account:
+Username: demo_customer
+Password: Demo1234!
+
+Admin account:
+Username: demo_admin
+Password: Demo1234!
+
+
+11. PRODUCT PHOTOS
+------------------
+
+The product photos are stored in:
+
+static/img/products/
+
+They are downloaded by git pull because they are committed to Git.
+
+Check them:
+
+Get-ChildItem static/img/products
+
+You should see:
+
+acer-aspire-5.png
+asus-tuf-gaming-a15.png
+lenovo-loq-15.png
+msi-thin-15.png
+
+Do not copy these photos into the database.
+seed_test_data writes the image paths into the database.
+The browser reads the image files from static/img/products/.
+
+
+12. UPDATE AFTER A NEW PUSH
+---------------------------
+
+Run:
+
+git pull origin master
+py -3 manage.py migrate
+py -3 manage.py seed_test_data
+
+Only run seed_test_data if you need to refresh the test data.
+
+
+13. STRIPE TEST PAYMENT (OPTIONAL)
+----------------------------------
+
+Stripe is only needed if you test payment.
+
+Open .env and fill in your own Stripe test values:
+
+STRIPE_SECRET_KEY=sk_test_YOUR_KEY
+STRIPE_WEBHOOK_SECRET=whsec_YOUR_SECRET
+STRIPE_CURRENCY=myr
+
+Do not commit real keys or secrets.
+
+
+14. COMMON PROBLEMS
+-------------------
+
+Problem: "No module named django"
+Solution:
+
+py -3 -m pip install -r requirements.txt
+
+Problem: "Can't connect to MySQL"
+Solution:
+- Check DB_PASSWORD in .env.
+- Check MySQL is running.
+- Check DB_PORT matches your MySQL port.
+
+Problem: "Unknown database"
+Solution:
+- Create the database using CREATE DATABASE fyp_db CHARACTER SET utf8mb4;
+
+Problem: Images are missing
+Solution:
+
+git fetch origin
+git switch master
+git pull origin master
+Get-ChildItem static/img/products
+
+Problem: New database fields are missing
+Solution:
+
+py -3 manage.py migrate
+
+Problem: Test accounts or products are missing
+Solution:
+
+py -3 manage.py seed_test_data
+
+
+15. COMPLETE COPY-PASTE COMMAND SET
+-----------------------------------
+
+Run these commands from the project folder:
+
+git fetch origin
+git switch master
+git pull origin master
+py -3 -m pip install -r requirements.txt
+Copy-Item .env.example .env
+py -3 manage.py migrate
+py -3 manage.py seed_test_data
+py -3 manage.py check
+py -3 manage.py runserver 127.0.0.1:8000
+
+Before running the commands, edit .env and create the MySQL database.
