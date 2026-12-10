@@ -1,145 +1,66 @@
-{% extends "core/base.html" %} {% load static %} {% block title %}Checkout |
-TECHSTORE{% endblock %} {% block content %}
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Checkout | TECHSTORE{% endblock %}
+{% block content %}
 <section class="page-hero compact-hero">
   <div class="eyebrow">SECURE CHECKOUT</div>
   <h1>Delivery and <em>payment.</em></h1>
-  <p>
-    Your order is created as pending. Stock and voucher availability are checked
-    again before payment is completed.
-  </p>
+  <p>Your order is created as pending. Stock and voucher availability are checked again before payment is completed.</p>
 </section>
 <section class="checkout-page">
   {% if not addresses %}
-  <div class="empty-state">
-    <h2>Add a delivery address to continue</h2>
-    <p>You can save, edit, or remove your addresses in the address book.</p>
-    <a class="button" href="{% url 'orders:address-book' %}"
-      >Manage addresses</a
-    >
-  </div>
+    <div class="empty-state"><h2>Add a delivery address to continue</h2><p>You can save, edit, or remove your addresses in the address book.</p><a class="button" href="{% url 'orders:address-book' %}">Manage addresses</a></div>
   {% else %}
-  <div class="checkout-layout">
-    <div class="checkout-panel">
-      <form
-        class="checkout-form"
-        method="post"
-        data-submit-loading
-        data-slide-confirm
-      >
-        {% csrf_token %} {% if buy_now_product %}
-        <input
-          type="hidden"
-          name="product_id"
-          value="{{ buy_now_product.id }}"
-        />
-        <input type="hidden" name="quantity" value="{{ quantity }}" />
-        {% else %} {% for item in checkout_items %}<input
-          type="hidden"
-          name="item_id"
-          value="{{ item.cart_item_id }}"
-        />{% endfor %} {% endif %}
-        <h2>Delivery details</h2>
-        <label for="address">Choose a delivery address</label>
-        <select id="address" name="address_id" required>
-          {% for address in addresses %}
-          <option
-            value="{{ address.id }}"
-            {%
-            if
-            address.is_default
-            %}selected{%
-            endif
-            %}
-          >
-            {{ address.recipient_name }} — {{ address.address_line }}, {{
-            address.city }}, {{ address.state }} {{ address.postcode }}
-          </option>
-          {% endfor %}
-        </select>
-        <a class="text-link" href="{% url 'orders:address-book' %}"
-          >Add, edit or remove a delivery address →</a
-        >
+    <div class="checkout-layout">
+      <div class="checkout-panel">
+        <form class="checkout-form" method="post" data-submit-loading data-slide-confirm>
+          {% csrf_token %}
+          {% if buy_now_product %}
+            <input type="hidden" name="product_id" value="{{ buy_now_product.id }}">
+            <input type="hidden" name="quantity" value="{{ quantity }}">
+          {% else %}
+            {% for item in checkout_items %}<input type="hidden" name="item_id" value="{{ item.cart_item_id }}">{% endfor %}
+          {% endif %}
+          <h2>Delivery details</h2>
+          <label for="address">Choose a delivery address</label>
+          <select id="address" name="address_id" required>
+            {% for address in addresses %}
+              <option value="{{ address.id }}" {% if address.is_default %}selected{% endif %}>{{ address.recipient_name }} — {{ address.address_line }}, {{ address.city }}, {{ address.state }} {{ address.postcode }}</option>
+            {% endfor %}
+          </select>
+          <a class="text-link" href="{% url 'orders:address-book' %}">Add, edit or remove a delivery address →</a>
 
-        <h2>Voucher</h2>
-        <label for="voucher">Select one of your available vouchers</label>
-        <select id="voucher" name="voucher_code">
-          <option value="" {% if not selected_voucher %}selected{% endif %}>
-            No voucher
-          </option>
-          {% for redemption in vouchers %}
-          <option
-            value="{{ redemption.voucher.code }}"
-            {%
-            if
-            selected_voucher=""
-            ="redemption.voucher.code"
-            %}selected{%
-            endif
-            %}
-          >
-            {{ redemption.voucher.code }} — RM {{
-            redemption.voucher.discount_amount|floatformat:2 }} off
-          </option>
-          {% endfor %}
-        </select>
-        <p class="ui-muted">
-          Voucher ownership, availability, and expiry are checked again before
-          payment.
-        </p>
-        <button class="button" type="submit">Place pending order</button>
-      </form>
+          <h2>Voucher</h2>
+          <label for="voucher">Select one of your available vouchers</label>
+          <select id="voucher" name="voucher_code">
+            <option value="" {% if not selected_voucher %}selected{% endif %}>No voucher</option>
+            {% for redemption in vouchers %}
+              <option value="{{ redemption.voucher.code }}" {% if selected_voucher == redemption.voucher.code %}selected{% endif %}>{{ redemption.voucher.code }} — RM {{ redemption.voucher.discount_amount|floatformat:2 }} off</option>
+            {% endfor %}
+          </select>
+          <p class="ui-muted">Voucher ownership, availability, and expiry are checked again before payment.</p>
+          <button class="button" type="submit">Place pending order</button>
+        </form>
+      </div>
+
+      <aside class="checkout-panel">
+        <h2>Order summary</h2>
+        {% for item in checkout_items %}
+          <div class="checkout-item">
+            {% if item.product.image_url %}<img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img src="{% static 'img/product-placeholder.svg' %}" alt="{{ item.product.name }}">{% endif %}
+            <div>{{ item.product.name }}<small>Qty {{ item.quantity }} · RM {{ item.product.price|floatformat:2 }} each</small></div>
+            <strong>RM {{ item.line_total|floatformat:2 }}</strong>
+          </div>
+          {% if item.quantity > item.product.stock_quantity %}<p class="stock-warning">{{ item.product.name }} now has only {{ item.product.stock_quantity }} in stock.</p>{% endif %}
+        {% endfor %}
+        <div class="checkout-total-row"><span>Subtotal</span><strong>RM {{ subtotal|floatformat:2 }}</strong></div>
+        <div class="checkout-total-row"><span>Membership discount ({{ request.user.get_membership_discount }}%)</span><strong>− RM {{ membership_discount|floatformat:2 }}</strong></div>
+        <div class="checkout-total-row"><span>Voucher discount</span><strong>− RM {{ voucher_discount|floatformat:2 }}</strong></div>
+        <div class="checkout-total-row"><span>Shipping</span><strong>Complimentary</strong></div>
+        <div class="checkout-total-row summary-total"><span>Total</span><strong>RM {{ total|floatformat:2 }}</strong></div>
+        <p class="ui-muted">Payment will be completed securely through Stripe Checkout.</p>
+      </aside>
     </div>
-
-    <aside class="checkout-panel">
-      <h2>Order summary</h2>
-      {% for item in checkout_items %}
-      <div class="checkout-item">
-        {% if item.product.image_url %}<img
-          src="{{ item.product.image_url }}"
-          alt="{{ item.product.name }}"
-          onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'"
-        />{% else %}<img
-          src="{% static 'img/product-placeholder.svg' %}"
-          alt="{{ item.product.name }}"
-        />{% endif %}
-        <div>
-          {{ item.product.name }}<small
-            >Qty {{ item.quantity }} · RM {{ item.product.price|floatformat:2 }}
-            each</small
-          >
-        </div>
-        <strong>RM {{ item.line_total|floatformat:2 }}</strong>
-      </div>
-      {% if item.quantity > item.product.stock_quantity %}
-      <p class="stock-warning">
-        {{ item.product.name }} now has only {{ item.product.stock_quantity }}
-        in stock.
-      </p>
-      {% endif %} {% endfor %}
-      <div class="checkout-total-row">
-        <span>Subtotal</span><strong>RM {{ subtotal|floatformat:2 }}</strong>
-      </div>
-      <div class="checkout-total-row">
-        <span
-          >Membership discount ({{ request.user.get_membership_discount
-          }}%)</span
-        ><strong>− RM {{ membership_discount|floatformat:2 }}</strong>
-      </div>
-      <div class="checkout-total-row">
-        <span>Voucher discount</span
-        ><strong>− RM {{ voucher_discount|floatformat:2 }}</strong>
-      </div>
-      <div class="checkout-total-row">
-        <span>Shipping</span><strong>Complimentary</strong>
-      </div>
-      <div class="checkout-total-row summary-total">
-        <span>Total</span><strong>RM {{ total|floatformat:2 }}</strong>
-      </div>
-      <p class="ui-muted">
-        Payment is simulated. No real payment details are collected.
-      </p>
-    </aside>
-  </div>
   {% endif %}
 </section>
 <script src="{% static 'js/shop.js' %}" defer></script>

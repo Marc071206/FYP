@@ -7,3 +7,4 @@ python-dotenv==1.2.4
 reportlab==5.1.0
 sqlparse==0.6.1
 tzdata==2026.6
+stripe==17.1.0

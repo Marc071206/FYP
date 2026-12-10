@@ -2,17 +2,22 @@ import json
 from decimal import Decimal, ROUND_HALF_UP
 
 from accounts.models import UserVoucher
+import stripe
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.urls import reverse
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
 from products.models import Product
 
+from .forms import DeliveryAddressForm
 from .models import CartItem, DeliveryAddress, Order, OrderItem
 from .services import (
     cancel_order,
@@ -425,7 +430,7 @@ def order_history_page(request):
 
 
 @login_required
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET"])
 def purchase_page(request, order_id):
     order = get_object_or_404(
         Order.objects.select_related("payment", "address").prefetch_related(
@@ -434,23 +439,89 @@ def purchase_page(request, order_id):
         pk=order_id,
         user=request.user,
     )
-    if request.method == "POST":
-        if order.status != Order.STATUS_PENDING:
-            messages.error(request, "This order is no longer awaiting payment.")
-        else:
+    return render(request, "orders/purchase.html", {"order": order})
+
+
+@login_required
+@require_POST
+def stripe_checkout(request, order_id):
+    order = get_object_or_404(
+        Order.objects.select_related("payment"),
+        pk=order_id,
+        user=request.user,
+    )
+    if order.status != Order.STATUS_PENDING:
+        messages.error(request, "This order is no longer awaiting payment.")
+        return redirect("orders:purchase", order_id=order.pk)
+    if not settings.STRIPE_SECRET_KEY:
+        messages.error(request, "Stripe is not configured yet. Add STRIPE_SECRET_KEY to .env.")
+        return redirect("orders:purchase", order_id=order.pk)
+
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    session_data = {
+        "mode": "payment",
+        "line_items": [{
+            "price_data": {
+                "currency": settings.STRIPE_CURRENCY,
+                "product_data": {"name": f"TECHSTORE Order #{order.pk}"},
+                "unit_amount": int(order.total * 100),
+            },
+            "quantity": 1,
+        }],
+        "metadata": {"order_id": str(order.pk), "user_id": str(request.user.pk)},
+        "success_url": request.build_absolute_uri(
+            reverse("orders:purchase", args=[order.pk])
+        ) + "?stripe_session_id={CHECKOUT_SESSION_ID}",
+        "cancel_url": request.build_absolute_uri(
+            reverse("orders:purchase", args=[order.pk])
+        ),
+    }
+    if request.user.email:
+        session_data["customer_email"] = request.user.email
+    try:
+        session = stripe.checkout.Session.create(**session_data)
+    except stripe.error.StripeError as exc:
+        messages.error(request, f"Stripe could not start checkout: {exc.user_message or str(exc)}")
+        return redirect("orders:purchase", order_id=order.pk)
+    return redirect(session.url)
+
+
+@csrf_exempt
+@require_POST
+def stripe_webhook(request):
+    if not settings.STRIPE_WEBHOOK_SECRET:
+        return HttpResponse("Stripe webhook is not configured.", status=503)
+    signature = request.META.get("HTTP_STRIPE_SIGNATURE", "")
+    try:
+        event = stripe.Webhook.construct_event(
+            request.body, signature, settings.STRIPE_WEBHOOK_SECRET
+        )
+    except (ValueError, stripe.error.SignatureVerificationError):
+        return HttpResponse("Invalid Stripe webhook.", status=400)
+
+    if event["type"] in {
+        "checkout.session.completed",
+        "checkout.session.async_payment_succeeded",
+    }:
+        event_data = event.to_dict()
+        session = event_data["data"]["object"]
+        order_id = (session.get("metadata") or {}).get("order_id")
+        if order_id and (
+            event["type"] != "checkout.session.completed"
+            or session.get("payment_status") == "paid"
+        ):
             try:
-                order = simulate_payment(
-                    request.user,
+                order = Order.objects.select_related("user").get(pk=int(order_id))
+                simulate_payment(
+                    order.user,
                     order.pk,
                     succeeded=True,
-                    payment_method=request.POST.get("payment_method") or None,
+                    provider="stripe",
+                    transaction_id=session.get("id"),
                 )
-            except ValidationError as exc:
-                messages.error(request, "; ".join(exc.messages))
-            else:
-                messages.success(request, "Payment completed successfully.")
-        return redirect("orders:purchase", order_id=order.pk)
-    return render(request, "orders/purchase.html", {"order": order})
+            except (Order.DoesNotExist, TypeError, ValueError, ValidationError):
+                return HttpResponse("Unable to fulfil Stripe order.", status=400)
+    return HttpResponse(status=200)
 
 
 @login_required
@@ -487,47 +558,35 @@ def cancel_order_page(request, order_id):
 def address_book(request):
     if request.method == "POST":
         address_id = request.POST.get("address_id")
-        fields = (
-            "recipient_name",
-            "phone",
-            "address_line",
-            "city",
-            "state",
-            "postcode",
-        )
-        values = {field: request.POST.get(field, "").strip() for field in fields}
-        if any(not value for value in values.values()):
-            messages.error(request, "Complete all required delivery address fields.")
-        else:
-            country = request.POST.get("country", "Malaysia").strip() or "Malaysia"
-            is_default = request.POST.get("is_default") == "on"
-            if address_id:
-                address = get_object_or_404(
-                    DeliveryAddress, pk=address_id, user=request.user
-                )
-                address_fields = {**values, "country": country, "is_default": is_default}
-                if is_default:
-                    DeliveryAddress.objects.filter(user=request.user).exclude(
-                        pk=address.pk
-                    ).update(is_default=False)
-                for field, value in address_fields.items():
-                    setattr(address, field, value)
-                address.save()
-                messages.success(request, "Delivery address updated.")
-            else:
-                has_addresses = DeliveryAddress.objects.filter(user=request.user).exists()
-                if is_default:
-                    DeliveryAddress.objects.filter(user=request.user).update(
-                        is_default=False
-                    )
-                DeliveryAddress.objects.create(
-                    user=request.user,
-                    **values,
-                    country=country,
-                    is_default=is_default or not has_addresses,
-                )
-                messages.success(request, "Delivery address saved.")
+        address = None
+        if address_id:
+            address = get_object_or_404(
+                DeliveryAddress, pk=address_id, user=request.user
+            )
+
+        form = DeliveryAddressForm(request.POST, instance=address)
+        if form.is_valid():
+            saved_address = form.save(commit=False)
+            saved_address.user = request.user
+            is_default = form.cleaned_data["is_default"]
+            has_addresses = DeliveryAddress.objects.filter(user=request.user).exists()
+
+            if is_default or not has_addresses:
+                DeliveryAddress.objects.filter(user=request.user).exclude(
+                    pk=address.pk if address else None
+                ).update(is_default=False)
+
+            saved_address.is_default = is_default or not has_addresses
+            saved_address.save()
+            messages.success(
+                request,
+                "Delivery address updated." if address else "Delivery address saved.",
+            )
             return redirect("orders:address-book")
+
+        messages.error(request, " ".join(form.non_field_errors()) or "Please correct the delivery address details.")
+        for errors in form.errors.values():
+            messages.error(request, " ".join(errors))
     addresses = DeliveryAddress.objects.filter(user=request.user)
     return render(request, "orders/address_book.html", {"addresses": addresses})
 
@@ -759,21 +818,10 @@ def order_detail(request, order_id):
 @login_required
 @require_POST
 def pay_order(request, order_id):
-    try:
-        payload = _payload(request)
-    except ValueError as exc:
-        return _error(str(exc))
-    succeeded = payload.get("succeeded")
-    if not isinstance(succeeded, bool):
-        return _error("succeeded must be true or false.")
-    try:
-        order = simulate_payment(request.user, order_id, succeeded)
-    except ValidationError as exc:
-        return _service_error(exc)
-    order = Order.objects.select_related("payment", "address").prefetch_related(
-        "items", "receipt"
-    ).get(pk=order.pk)
-    return JsonResponse(_order_data(order))
+    return _error(
+        "Direct payment is disabled. Create a Stripe Checkout Session instead.",
+        status=410,
+    )
 
 
 @login_required

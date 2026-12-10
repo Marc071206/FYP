@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db import models
 from django.utils.html import format_html
 
 from .models import (
@@ -49,6 +50,32 @@ class HardwareSpecificationInline(admin.StackedInline):
     can_delete = True
 
 
+class StockStatusFilter(admin.SimpleListFilter):
+    title = "stock status"
+    parameter_name = "stock_status"
+
+    def lookups(self, request, model_admin):
+        return (
+            ("out", "Out of stock"),
+            ("low", "Low stock"),
+            ("available", "Available"),
+        )
+
+    def queryset(self, request, queryset):
+        if self.value() == "out":
+            return queryset.filter(stock_quantity=0)
+        if self.value() == "low":
+            return queryset.filter(
+                stock_quantity__gt=0,
+                stock_quantity__lte=models.F("low_stock_threshold"),
+            )
+        if self.value() == "available":
+            return queryset.filter(
+                stock_quantity__gt=models.F("low_stock_threshold"),
+            )
+        return queryset
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
@@ -63,10 +90,13 @@ class ProductAdmin(admin.ModelAdmin):
         "is_active",
     )
 
-    list_filter = ("category", "brand", "is_active", "stock_quantity")
+    list_filter = ("category", "brand", "is_active", StockStatusFilter)
     search_fields = ("name", "brand__name", "description")
     list_editable = ("price", "stock_quantity", "is_active")
     readonly_fields = ("image_preview",)
+    list_select_related = ("brand", "category")
+    autocomplete_fields = ("brand", "category")
+    list_per_page = 25
 
     inlines = [
         ProductImageInline,
@@ -110,6 +140,8 @@ class ReviewAdmin(admin.ModelAdmin):
     list_filter = ("is_approved", "rating", "created_at")
     search_fields = ("product__name", "user__username", "title", "comment")
     list_editable = ("is_approved",)
+    list_select_related = ("product", "user", "moderated_by")
+    list_per_page = 25
 
     readonly_fields = (
         "product",
@@ -144,6 +176,8 @@ class BrandAdmin(admin.ModelAdmin):
 class PriceHistoryAdmin(admin.ModelAdmin):
     list_display = ("product", "old_price", "new_price", "changed_at")
     readonly_fields = ("product", "old_price", "new_price", "changed_at")
+    list_select_related = ("product",)
+    date_hierarchy = "changed_at"
 
 
 @admin.register(InventoryAlert)
@@ -151,3 +185,5 @@ class InventoryAlertAdmin(admin.ModelAdmin):
     list_display = ("product", "quantity", "created_at", "resolved_at")
     list_filter = ("resolved_at",)
     readonly_fields = ("product", "quantity", "created_at", "resolved_at")
+    list_select_related = ("product",)
+    date_hierarchy = "created_at"

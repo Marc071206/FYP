@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
@@ -34,6 +35,26 @@ class WarrantyFlowValidationTests(TestCase):
         response = self.client.post(
             reverse("warranty:submit_claim", args=[self.warranty.pk]),
             {"issue_type": "not-a-real-category", "description": "Device issue"},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("warranty:submit_claim", args=[self.warranty.pk]),
+        )
+        self.assertFalse(WarrantyClaim.objects.filter(warranty=self.warranty).exists())
+
+    def test_claim_rejects_invalid_evidence_file_type(self):
+        response = self.client.post(
+            reverse("warranty:submit_claim", args=[self.warranty.pk]),
+            {
+                "issue_type": WarrantyClaim.ISSUE_HARDWARE,
+                "description": "Device issue",
+                "evidence_image": SimpleUploadedFile(
+                    "proof.exe",
+                    b"not-an-image",
+                    content_type="application/octet-stream",
+                ),
+            },
         )
 
         self.assertRedirects(

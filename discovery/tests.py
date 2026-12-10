@@ -48,4 +48,18 @@ class WishlistFlowTests(TestCase):
         self.assertRedirects(response, reverse("discovery:wishlist"))
         self.assertNotIn("outside.example", response["Location"])
 
+    def test_wishlist_rejects_invalid_target_price(self):
+        response = self.client.post(
+            reverse("discovery:toggle_wishlist", args=[self.product.pk]),
+            {"target_price": "not-a-price"},
+        )
+
+        self.assertRedirects(response, reverse("discovery:wishlist"))
+        self.assertFalse(
+            WishlistItem.objects.filter(
+                user=self.user,
+                product=self.product,
+            ).exists()
+        )
+
 # Create your tests here.

@@ -43,6 +43,11 @@ class RegistrationForm(UserCreationForm):
         self.fields["phone"].help_text = (
             "Optional. Enter 7-15 digits, with an optional + country code."
         )
+        self.fields["phone"].widget.attrs.update({
+            "type": "tel",
+            "inputmode": "tel",
+            "pattern": r"\+?[0-9 \(\)\-]{7,20}",
+        })
 
         for field in self.fields.values():
             field.widget.attrs["placeholder"] = " "
@@ -119,6 +124,14 @@ class ProfileForm(forms.ModelForm):
             "phone",
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["phone"].widget.attrs.update({
+            "type": "tel",
+            "inputmode": "tel",
+            "pattern": r"\+?[0-9 \(\)\-]{7,20}",
+        })
+
     def clean_email(self):
         email = self.cleaned_data.get("email")
 
@@ -131,3 +144,16 @@ class ProfileForm(forms.ModelForm):
             )
 
         return email
+
+    def clean_phone(self):
+        phone = self.cleaned_data.get("phone", "")
+        normalized = phone.replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
+
+        if normalized:
+            digits = normalized.lstrip("+")
+            if not digits.isdigit() or not (7 <= len(digits) <= 15):
+                raise forms.ValidationError(
+                    "Please enter a valid phone number with 7-15 digits."
+                )
+
+        return normalized

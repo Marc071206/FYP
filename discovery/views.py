@@ -192,7 +192,11 @@ def toggle_wishlist(request, product_id):
         added = False
         msg = f"Removed {product.name} from your wishlist."
     else:
-        target_price = _parse_decimal(request.POST.get("target_price"))
+        raw_target = request.POST.get("target_price", "").strip()
+        target_price = _parse_decimal(raw_target) if raw_target else None
+        if raw_target and target_price is None:
+            messages.error(request, "Enter a valid target price greater than zero.")
+            return redirect(reverse("discovery:wishlist"))
         note = request.POST.get("note", "").strip()[:255]
         WishlistItem.objects.create(
             user=request.user,
@@ -223,7 +227,11 @@ def toggle_wishlist(request, product_id):
 def update_wishlist_item(request, item_id):
     item = get_object_or_404(WishlistItem, pk=item_id, user=request.user)
     raw_target = request.POST.get("target_price", "").strip()
-    item.target_price = _parse_decimal(raw_target) if raw_target else None
+    target_price = _parse_decimal(raw_target) if raw_target else None
+    if raw_target and target_price is None:
+        messages.error(request, "Enter a valid target price greater than zero.")
+        return redirect("discovery:wishlist")
+    item.target_price = target_price
     item.note = request.POST.get("note", "").strip()[:255]
     item.save(update_fields=["target_price", "note"])
     messages.success(request, f"Updated alert settings for {item.product.name}.")

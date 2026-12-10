@@ -213,7 +213,14 @@ def _update_inventory_alert(product):
 
 
 @transaction.atomic
-def simulate_payment(user, order_id, succeeded, payment_method=None):
+def simulate_payment(
+    user,
+    order_id,
+    succeeded,
+    payment_method=None,
+    provider=None,
+    transaction_id=None,
+):
     payment_providers = {
         "card": "simulated-card",
         "online_banking": "simulated-online-banking",
@@ -264,7 +271,9 @@ def simulate_payment(user, order_id, succeeded, payment_method=None):
     payment.status = PaymentRecord.STATUS_SUCCEEDED
     if payment_method:
         payment.provider = payment_providers[payment_method]
-    payment.transaction_id = f"SIM-{uuid4().hex}"
+    elif provider:
+        payment.provider = provider
+    payment.transaction_id = transaction_id or f"SIM-{uuid4().hex}"
     payment.save(
         update_fields=["status", "provider", "transaction_id", "updated_at"]
     )

@@ -1,4 +1,5 @@
 from datetime import date
+from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -16,6 +17,28 @@ REGISTERABLE_ORDER_STATUSES = (
     Order.STATUS_SHIPPED,
     Order.STATUS_DELIVERED,
 )
+MAX_UPLOAD_SIZE = 5 * 1024 * 1024
+RECEIPT_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def _upload_error(upload, allowed_extensions, image_only=False):
+    if not upload:
+        return None
+    if upload.size > MAX_UPLOAD_SIZE:
+        return "Upload files must be 5 MB or smaller."
+    if Path(upload.name).suffix.lower() not in allowed_extensions:
+        return "Upload a PDF or supported image file."
+    if upload.content_type:
+        valid_type = (
+            upload.content_type.startswith("image/")
+            if image_only
+            else upload.content_type == "application/pdf"
+            or upload.content_type.startswith("image/")
+        )
+        if not valid_type:
+            return "Upload a PDF or supported image file."
+    return None
 
 
 @login_required
@@ -74,6 +97,11 @@ def register_warranty(request):
         serial_number = request.POST.get("serial_number", "").strip()
         purchase_date_str = request.POST.get("purchase_date", "").strip()
         receipt_proof = request.FILES.get("receipt_proof")
+
+        upload_error = _upload_error(receipt_proof, RECEIPT_EXTENSIONS)
+        if upload_error:
+            messages.error(request, upload_error)
+            return redirect(request.get_full_path())
 
         if not serial_number:
             messages.error(request, "Please enter the device serial number.")
@@ -165,6 +193,15 @@ def submit_claim(request, warranty_id):
             return redirect("warranty:submit_claim", warranty_id=warranty.id)
         description = request.POST.get("description", "").strip()
         evidence_image = request.FILES.get("evidence_image")
+
+        upload_error = _upload_error(
+            evidence_image,
+            IMAGE_EXTENSIONS,
+            image_only=True,
+        )
+        if upload_error:
+            messages.error(request, upload_error)
+            return redirect("warranty:submit_claim", warranty_id=warranty.id)
 
         if not description:
             messages.error(request, "Please describe the issue with your device.")

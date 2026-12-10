@@ -56,6 +56,9 @@ class OrderAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     )
+    list_select_related = ("user", "payment")
+    list_per_page = 25
+    date_hierarchy = "created_at"
     inlines = [OrderItemInline]
 
 
@@ -71,12 +74,17 @@ class PaymentRecordAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     )
+    list_select_related = ("order", "order__user")
+    list_per_page = 25
+    date_hierarchy = "created_at"
 
 
 @admin.register(Receipt)
 class ReceiptAdmin(admin.ModelAdmin):
     list_display = ("receipt_number", "order", "issued_at")
     readonly_fields = ("order", "receipt_number", "issued_at")
+    list_select_related = ("order",)
+    date_hierarchy = "issued_at"
 
 
 admin.site.register(CartItem)

@@ -1,4 +1,6 @@
 .venv/
+.venv-runserver/
+FYP_stripe_package*.zip
 .vscode/
 .env
 media/

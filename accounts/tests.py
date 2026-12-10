@@ -249,6 +249,19 @@ class ProfileFormTests(AccountTestBase):
 
         self.assertTrue(form.is_valid(), form.errors)
 
+    def test_profile_rejects_invalid_phone(self):
+        form = ProfileForm(
+            data={
+                "username": "testcustomer",
+                "email": "customer@example.com",
+                "phone": "abc123",
+            },
+            instance=self.user
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("phone", form.errors)
+
 
 # ==========================================
 # 5. Profile View Tests

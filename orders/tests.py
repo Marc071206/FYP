@@ -228,13 +228,12 @@ class OrderPaymentFlowTests(TestCase):
         self.assertRedirects(checkout_response, f"/orders/purchase/{order.pk}/")
 
         payment_response = self.client.post(f"/orders/purchase/{order.pk}/")
-        self.assertRedirects(payment_response, f"/orders/purchase/{order.pk}/")
+        self.assertEqual(payment_response.status_code, 405)
         order.refresh_from_db()
-        self.assertEqual(order.status, Order.STATUS_PAID)
-        self.assertTrue(Receipt.objects.filter(order=order).exists())
+        self.assertEqual(order.status, Order.STATUS_PENDING)
+        self.assertFalse(Receipt.objects.filter(order=order).exists())
         receipt_response = self.client.get(f"/orders/purchase/{order.pk}/receipt/")
-        self.assertEqual(receipt_response.status_code, 200)
-        self.assertContains(receipt_response, order.receipt.receipt_number)
+        self.assertRedirects(receipt_response, f"/orders/purchase/{order.pk}/")
 
     def test_web_checkout_uses_only_selected_cart_items(self):
         other_product = Product.objects.create(
@@ -262,11 +261,12 @@ class OrderPaymentFlowTests(TestCase):
         self.assertEqual(order.items.count(), 1)
         self.assertEqual(order.items.get().product_id, other_product.pk)
 
-        self.client.post(f"/orders/purchase/{order.pk}/")
-        self.assertFalse(CartItem.objects.filter(pk=other_item.pk).exists())
+        direct_payment_response = self.client.post(f"/orders/purchase/{order.pk}/")
+        self.assertEqual(direct_payment_response.status_code, 405)
+        self.assertTrue(CartItem.objects.filter(pk=other_item.pk).exists())
         self.assertTrue(CartItem.objects.filter(user=self.user, product=self.product).exists())
 
-    def test_web_voucher_application_and_simulated_payment_method(self):
+    def test_web_checkout_does_not_allow_direct_payment(self):
         voucher = Voucher.objects.create(
             code="CART25",
             discount_amount=Decimal("25.00"),
@@ -290,12 +290,13 @@ class OrderPaymentFlowTests(TestCase):
         payment_response = self.client.post(
             f"/orders/purchase/{order.pk}/", {"payment_method": "online_banking"}
         )
-        self.assertRedirects(payment_response, f"/orders/purchase/{order.pk}/")
+        self.assertEqual(payment_response.status_code, 405)
 
         order.refresh_from_db()
         redemption.refresh_from_db()
-        self.assertEqual(order.payment.provider, "simulated-online-banking")
-        self.assertEqual(redemption.status, UserVoucher.STATUS_USED)
+        self.assertEqual(order.status, Order.STATUS_PENDING)
+        self.assertEqual(order.payment.status, PaymentRecord.STATUS_PENDING)
+        self.assertEqual(redemption.status, UserVoucher.STATUS_AVAILABLE)
 
     def test_web_buy_now_uses_the_selected_product_only(self):
         self.client.force_login(self.user)
@@ -329,7 +330,7 @@ class OrderPaymentFlowTests(TestCase):
         self.assertRedirects(response, f"/orders/purchase/{order.pk}/")
 
         response = self.client.post(f"/orders/purchase/{order.pk}/")
-        self.assertRedirects(response, f"/orders/purchase/{order.pk}/")
+        self.assertEqual(response.status_code, 405)
         cart_item.refresh_from_db()
         self.assertEqual(cart_item.quantity, 2)
 
@@ -354,6 +355,29 @@ class OrderPaymentFlowTests(TestCase):
 
         self.assertRedirects(response, "/orders/address-book/")
         self.assertFalse(DeliveryAddress.objects.filter(pk=address.pk).exists())
+
+    def test_address_book_rejects_invalid_phone_and_postcode(self):
+        self.client.force_login(self.user)
+        address_count = DeliveryAddress.objects.filter(user=self.user).count()
+
+        response = self.client.post(
+            "/orders/address-book/",
+            {
+                "recipient_name": "Invalid address",
+                "phone": "abc123",
+                "address_line": "2 Example Street",
+                "city": "Kuala Lumpur",
+                "state": "Wilayah Persekutuan",
+                "postcode": "!",
+                "country": "Malaysia",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            DeliveryAddress.objects.filter(user=self.user).count(),
+            address_count,
+        )
 
     def test_paid_order_keeps_address_snapshot_when_address_is_deleted(self):
         order = create_order(self.user, self.address.pk)

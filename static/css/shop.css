@@ -702,7 +702,7 @@ button[disabled],
 }
 
 .product-card h3 a {
-    color: var(--ink);
+    color: #f3f5fa;
 }
 
 .product-card h3 a:hover {
