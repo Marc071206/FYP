@@ -1,7 +1,29 @@
+from urllib.parse import unquote, urlsplit
+
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 from django.db import models, transaction
 from django.utils import timezone
+
+
+def validate_product_image_url(value):
+    try:
+        parsed_url = urlsplit(value)
+    except ValueError:
+        URLValidator(schemes=["http", "https"])(value)
+        return
+    if (
+        parsed_url.path.startswith("/static/")
+        and not parsed_url.scheme
+        and not parsed_url.netloc
+        and "\\" not in parsed_url.path
+        and not any(
+            part in {".", ".."} for part in unquote(parsed_url.path).split("/")
+        )
+    ):
+        return
+
+    URLValidator(schemes=["http", "https"])(value)
 
 
 class Category(models.Model):
@@ -40,7 +62,12 @@ class Product(models.Model):
     )
     stock_quantity = models.PositiveIntegerField(default=0)
     low_stock_threshold = models.PositiveIntegerField(default=5)
-    image_url = models.URLField(max_length=1000, blank=True, null=True)
+    image_url = models.CharField(
+        max_length=1000,
+        blank=True,
+        null=True,
+        validators=[validate_product_image_url],
+    )
     warranty_months = models.PositiveIntegerField(default=12)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -128,7 +155,10 @@ class ProductImage(models.Model):
     product = models.ForeignKey(
         Product, on_delete=models.CASCADE, related_name="images"
     )
-    image_url = models.URLField(max_length=1000)
+    image_url = models.CharField(
+        max_length=1000,
+        validators=[validate_product_image_url],
+    )
     alt_text = models.CharField(max_length=200, blank=True)
     position = models.PositiveIntegerField(default=0)
 

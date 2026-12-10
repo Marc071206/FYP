@@ -61,8 +61,23 @@ product's `image_url` to a path such as:
 /static/img/products/corsair-katar-pro.png
 ```
 
+In Django admin, enter the path starting with `/static/` and include the exact
+filename and extension. Local `/static/...` paths and absolute `http://` or
+`https://` image URLs are accepted.
+
 The image files are part of the project, so another tester receives them with
 the repository. They do not need to upload images again after migration.
+
+If demo products in an existing local database still have missing images, run
+this from the folder containing `manage.py` to refresh their image paths,
+including PC Builder products with bundled image files:
+
+```powershell
+py -3 manage.py seed_demo_data
+```
+
+Then refresh the shop page. You can also verify an image directly by opening its
+URL, for example `http://127.0.0.1:8000/static/img/products/corsair-k70-rgb-pro.png`.
 
 Each tester must still have their own MySQL database and `.env` configuration.
 Using `127.0.0.1` means the database is local to that computer; it does not

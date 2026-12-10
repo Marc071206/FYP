@@ -16,6 +16,7 @@ from orders.models import (
 )
 from pcbuilder.models import BuildComponent, HardwareSpecification, PCBuild
 from products.models import Brand, Category, Product
+from products.management.commands.seed_demo_data import local_product_image_url
 from warranty.models import WarrantyClaim, WarrantyRegistration
 
 PASSWORD = "Demo1234!"
@@ -258,6 +259,10 @@ for cat_name, brand_name, name, price, spec_fields in builder_specs:
             "is_active": True,
         },
     )
+    image_url = local_product_image_url(name)
+    if image_url:
+        product.image_url = image_url
+        product.save(update_fields=["image_url"])
     if product.stock_quantity < 5:
         product.stock_quantity = 10
         product.save(update_fields=["stock_quantity"])

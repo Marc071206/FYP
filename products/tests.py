@@ -2,11 +2,14 @@ import json
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
+from django.forms import modelform_factory
 from django.test import TestCase
 
-from .models import Brand, Category, PriceHistory, Product, Review
+from .management.commands.seed_demo_data import local_product_image_url
+from .models import Brand, Category, PriceHistory, Product, ProductImage, Review
 
 
 class ProductFeatureTests(TestCase):
@@ -233,13 +236,36 @@ class ProductFeatureTests(TestCase):
         # Check that demo products use bundled local images.
         sample = demo_products.get(name="Corsair K70 RGB PRO Mechanical Keyboard")
         self.assertIsNotNone(sample)
-        self.assertEqual(sample.image_url, "/static/img/product-placeholder.svg")
+        self.assertEqual(
+            sample.image_url,
+            "/static/img/products/corsair-k70-rgb-pro.png",
+        )
 
         laptop = demo_products.get(name="ASUS TUF Gaming A15 Ryzen 7 Laptop")
         self.assertEqual(
             laptop.image_url,
-            "/static/img/asus-tuf-gaming-a15.png",
+            "/static/img/products/asus-tuf-gaming-a15.png",
         )
+        for product in demo_products:
+            with self.subTest(product=product.name):
+                self.assertTrue(product.image_url.startswith("/static/img/products/"))
+                static_path = product.image_url.replace("/static/", "", 1)
+                self.assertIsNotNone(finders.find(static_path))
+        for product_name in (
+            "Intel Core i7-14700K",
+            "AMD Ryzen 7 7800X3D",
+            "NVIDIA GeForce RTX 4070 12GB",
+            "Corsair Vengeance DDR5 32GB 6000",
+            "ASUS ROG Strix 1TB Gen4 NVMe",
+            "ASUS TUF Gaming Z790-PLUS WiFi",
+            "Corsair RM850x 850W Gold",
+            "Corsair 4000D Airflow Mid-Tower",
+        ):
+            with self.subTest(product=product_name):
+                image_url = local_product_image_url(product_name)
+                self.assertIsNotNone(image_url)
+                static_path = image_url.replace("/static/", "", 1)
+                self.assertIsNotNone(finders.find(static_path))
 
         # Check that 5 demo reviews exist.
         self.assertEqual(
@@ -250,3 +276,40 @@ class ProductFeatureTests(TestCase):
         # Check that the existing test user was not changed.
         self.user.refresh_from_db()
         self.assertEqual(self.user.username, original_username)
+
+    def test_seed_demo_data_updates_existing_builder_product_image(self):
+        builder_product = Product.objects.create(
+            name="ASUS ROG Strix 1TB Gen4 NVMe",
+            brand=self.brand,
+            category=self.category,
+            price=Decimal("459.00"),
+        )
+
+        call_command("seed_demo_data", stdout=None)
+
+        builder_product.refresh_from_db()
+        self.assertEqual(
+            builder_product.image_url,
+            "/static/img/products/asus-rog-strix-1tb.png",
+        )
+
+    def test_product_image_field_accepts_static_paths_and_absolute_urls(self):
+        for model in (Product, ProductImage):
+            image_form = modelform_factory(model, fields=("image_url",))
+
+            for value in (
+                "/static/img/products/new-product.png",
+                "https://example.com/new-product.png",
+            ):
+                with self.subTest(model=model.__name__, value=value):
+                    form = image_form(data={"image_url": value})
+                    self.assertTrue(form.is_valid(), form.errors)
+
+            for value in (
+                "static/img/products/new-product.png",
+                "/static/../private.png",
+                "javascript:alert(1)",
+            ):
+                with self.subTest(model=model.__name__, value=value):
+                    form = image_form(data={"image_url": value})
+                    self.assertFalse(form.is_valid())

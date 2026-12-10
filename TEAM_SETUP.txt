@@ -150,10 +150,11 @@ Check them:
 
 Get-ChildItem static/img/products
 
-You should see:
+You should see the product image files, for example:
 
 acer-aspire-5.png
 asus-tuf-gaming-a15.png
+corsair-k70-rgb-pro.png
 lenovo-loq-15.png
 msi-thin-15.png
 

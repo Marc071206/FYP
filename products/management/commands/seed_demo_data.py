@@ -10,12 +10,52 @@ from django.utils.text import slugify
 
 from products.models import Brand, Category, PriceHistory, Product, Review
 
+PC_BUILDER_PRODUCT_IMAGES = {
+    "Intel Core i7-14700K": "intel-core-i7-14700k.png",
+    "AMD Ryzen 7 7800X3D": "amd-ryzen-7-7800x3d.png",
+    "NVIDIA GeForce RTX 4070 12GB": "nvidia-rtx-4070-12gb.png",
+    "Corsair Vengeance DDR5 32GB 6000": "corsair-ddr5-32gb-6000.png",
+    "ASUS ROG Strix 1TB Gen4 NVMe": "asus-rog-strix-1tb.png",
+    "ASUS TUF Gaming Z790-PLUS WiFi": "ASUS-TUF-Gaming-Z790-PLUS-WiFi.png",
+    "Corsair RM850x 850W Gold": "Corsair-RM850x-850W-Gold.png",
+    "Corsair 4000D Airflow Mid-Tower": "Corsair-4000D-Airflow-Mid-Tower.png",
+}
+
 LOCAL_PRODUCT_IMAGES = {
     "ASUS TUF Gaming A15 Ryzen 7 Laptop": "asus-tuf-gaming-a15.png",
     "Lenovo LOQ 15 Intel Core i5 Gaming Laptop": "lenovo-loq-15.png",
     "MSI Thin 15 B13 Gaming Laptop": "msi-thin-15.png",
     "Acer Aspire 5 15 Creator Laptop": "acer-aspire-5.png",
+    "NVIDIA GeForce RTX 4070 12GB Founders Edition": "nvidia-rtx-4070-12gb.png",
+    "MSI GeForce RTX 4060 Ventus 2X 8GB": "msi-rtx-4060-ventus.png",
+    "ASUS Dual GeForce RTX 4060 OC Edition": "asus-dual-rtx-4060.png",
+    "NVIDIA GeForce RTX 4060 Ti 16GB": "nvidia-rtx-4060-ti-16gb.png",
+    "Intel Core i7-14700K Desktop Processor": "intel-core-i7-14700k.png",
+    "Intel Core i5-14600KF Desktop Processor": "intel-core-i5-14600kf.png",
+    "AMD Ryzen 7 7800X3D Desktop Processor": "amd-ryzen-7-7800x3d.png",
+    "AMD Ryzen 5 7600 Desktop Processor": "amd-ryzen-5-7600.png",
+    "Corsair Vengeance DDR5 32GB 6000MHz Kit": "corsair-ddr5-32gb-6000.png",
+    "Corsair Vengeance DDR4 16GB 3200MHz Kit": "corsair-ddr4-16gb-3200.png",
+    "Corsair Vengeance DDR5 64GB 5600MHz Kit": "corsair-ddr5-64gb-5600.png",
+    "Corsair Vengeance LPX DDR4 32GB Kit": "corsair-lpx-ddr4-32gb.png",
+    "ASUS ROG Strix 1TB Gen4 NVMe SSD": "asus-rog-strix-1tb.png",
+    "Corsair MP600 PRO XT 2TB NVMe SSD": "corsair-mp600-pro-xt-2tb.png",
+    "MSI SPATIUM M480 PRO 1TB SSD": "msi-spatium-m480-pro-1tb.png",
+    "ASUS TUF Gaming 2TB NVMe SSD": "asus-tuf-gaming-2tb.png",
+    "Corsair K70 RGB PRO Mechanical Keyboard": "corsair-k70-rgb-pro.png",
+    "Corsair Katar Pro Wireless Gaming Mouse": "corsair-katar-pro-wireless.png",
+    "Corsair HS80 RGB USB Gaming Headset": "corsair-hs80-rgb.png",
+    "Corsair MM700 RGB Extended Gaming Mouse Pad": "corsair-mm700-rgb.png",
 }
+LOCAL_PRODUCT_IMAGES.update(PC_BUILDER_PRODUCT_IMAGES)
+
+
+def local_product_image_url(name):
+    filename = LOCAL_PRODUCT_IMAGES.get(name)
+    if filename:
+        return f"/static/img/products/{filename}"
+    return None
+
 
 PRODUCTS = [
     (
@@ -439,9 +479,9 @@ class Command(BaseCommand):
                     "warranty_months": warranty,
                 },
             )
-            local_image = LOCAL_PRODUCT_IMAGES.get(name)
-            if local_image:
-                product.image_url = f"/static/img/{local_image}"
+            image_url = local_product_image_url(name)
+            if image_url:
+                product.image_url = image_url
             elif not product.image_url or "placehold.co" in product.image_url:
                 product.image_url = "/static/img/product-placeholder.svg"
             product.save(update_fields=["image_url"])
@@ -455,6 +495,11 @@ class Command(BaseCommand):
                     new_price=current_price,
                 )
             seeded_products.append(product)
+
+        for name in PC_BUILDER_PRODUCT_IMAGES:
+            Product.objects.filter(name=name).update(
+                image_url=local_product_image_url(name)
+            )
 
         User = get_user_model()
         reviewer_name = "techstore_demo_reviewer"
