@@ -1,5 +1,8 @@
 from django.contrib.auth import get_user_model
+from django.contrib.messages import constants
+from django.contrib.messages.storage.base import Message
 from django.test import TestCase
+from django.template.loader import render_to_string
 from django.urls import reverse
 
 from orders.models import CartItem
@@ -39,5 +42,16 @@ class NavbarCartDisplayTests(TestCase):
         response = self.client.get(reverse("home"))
 
         self.assertContains(response, 'aria-label="2 items in cart"')
+
+
+class GlobalToastTests(TestCase):
+    def test_base_template_renders_django_messages_as_global_toasts(self):
+        html = render_to_string(
+            "core/base.html",
+            {"messages": [Message(constants.SUCCESS, "Global toast")]},
+        )
+
+        self.assertIn('id="toastContainer"', html)
+        self.assertIn("Global toast", html)
 
 # Create your tests here.

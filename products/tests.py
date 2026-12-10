@@ -89,6 +89,7 @@ class ProductFeatureTests(TestCase):
         self.assertContains(response, "All categories")
         self.assertContains(response, "5 stars &amp; up")
         self.assertContains(response, 'data-compare-base="/products/compare/"')
+        self.assertContains(response, 'data-compare-category="GPU"')
 
     def test_shop_minimum_rating_filter_and_pagination_preserve_query(self):
         Review.objects.create(
@@ -229,10 +230,16 @@ class ProductFeatureTests(TestCase):
             8,
         )
 
-        # Check that demo products use image URLs.
-        sample = demo_products.first()
+        # Check that demo products use bundled local images.
+        sample = demo_products.get(name="Corsair K70 RGB PRO Mechanical Keyboard")
         self.assertIsNotNone(sample)
-        self.assertTrue(sample.image_url)
+        self.assertEqual(sample.image_url, "/static/img/product-placeholder.svg")
+
+        laptop = demo_products.get(name="ASUS TUF Gaming A15 Ryzen 7 Laptop")
+        self.assertEqual(
+            laptop.image_url,
+            "/static/img/products/asus-tuf-gaming-a15.png",
+        )
 
         # Check that 5 demo reviews exist.
         self.assertEqual(

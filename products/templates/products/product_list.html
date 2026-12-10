@@ -355,6 +355,7 @@
                                             class="icon-action"
                                             type="submit"
                                             data-like-burst
+                                            data-product-name="{{ product.name }}"
                                             aria-label="{% if product.id in wishlisted_ids %}Remove {{ product.name }} from wishlist{% else %}Save {{ product.name }} to wishlist{% endif %}"
                                             aria-pressed="{% if product.id in wishlisted_ids %}true{% else %}false{% endif %}"
                                         >
@@ -383,6 +384,7 @@
                                     type="button"
                                     data-compare-id="{{ product.id }}"
                                     data-compare-name="{{ product.name }}"
+                                    data-compare-category="{{ product.category.name }}"
                                     aria-label="Add {{ product.name }} to comparison"
                                 >
                                     ⇄
@@ -479,6 +481,6 @@
 
 </aside>
 
-<script src="{% static 'js/shop.js' %}" defer></script>
+<script src="{% static 'js/shop.js' %}?v=empty-voucher-toast-v1" defer></script>
 
 {% endblock %}

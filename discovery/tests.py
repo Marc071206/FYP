@@ -71,4 +71,20 @@ class WishlistFlowTests(TestCase):
             ).exists()
         )
 
+    def test_ajax_wishlist_toggle_returns_json_without_redirect(self):
+        response = self.client.post(
+            reverse("discovery:toggle_wishlist", args=[self.product.pk]),
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "added": True,
+                "message": f"Saved {self.product.name} to your wishlist.",
+                "wishlist_count": 1,
+            },
+        )
+
 # Create your tests here.

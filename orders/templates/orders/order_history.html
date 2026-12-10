@@ -85,8 +85,7 @@ TECHSTORE{% endblock %} {% block content %}
             class="button secondary"
             href="{% url 'orders:receipt' order.id %}"
             >View receipt</a
-          >{% endif %} {% if order.status == "pending" or order.status == "paid"
-          %}
+          >{% endif %}           {% if order.status == "pending" or order.status == "paid" %}
           <form
             method="post"
             action="{% url 'orders:cancel-page' order.id %}"

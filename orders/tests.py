@@ -236,6 +236,56 @@ class OrderPaymentFlowTests(TestCase):
         receipt_response = self.client.get(f"/orders/purchase/{order.pk}/receipt/")
         self.assertRedirects(receipt_response, f"/orders/purchase/{order.pk}/")
 
+    def test_ajax_cart_add_returns_json_and_preserves_current_page(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            "/orders/bag/add/",
+            {"product_id": self.product.pk, "quantity": 1},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "ok": True,
+                "message": "Product added to your cart.",
+                "cart_quantity": 3,
+            },
+        )
+        self.assertEqual(
+            CartItem.objects.get(user=self.user, product=self.product).quantity,
+            3,
+        )
+        self.assertNotIn("_messages", self.client.session)
+
+    def test_remove_one_decrements_cart_quantity(self):
+        CartItem.objects.filter(user=self.user, product=self.product).update(quantity=4)
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            f"/orders/bag/item/{CartItem.objects.get(user=self.user, product=self.product).pk}/",
+            {"action": "remove_one"},
+        )
+
+        self.assertRedirects(response, "/orders/bag/")
+        item = CartItem.objects.get(user=self.user, product=self.product)
+        self.assertEqual(item.quantity, 3)
+
+    def test_remove_one_deletes_item_when_quantity_is_one(self):
+        CartItem.objects.filter(user=self.user, product=self.product).update(quantity=1)
+        item = CartItem.objects.get(user=self.user, product=self.product)
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            f"/orders/bag/item/{item.pk}/",
+            {"action": "remove_one"},
+        )
+
+        self.assertRedirects(response, "/orders/bag/")
+        self.assertFalse(CartItem.objects.filter(pk=item.pk).exists())
+
     def test_web_checkout_uses_only_selected_cart_items(self):
         other_product = Product.objects.create(
             name="Second Example CPU",
@@ -298,6 +348,39 @@ class OrderPaymentFlowTests(TestCase):
         self.assertEqual(order.status, Order.STATUS_PENDING)
         self.assertEqual(order.payment.status, PaymentRecord.STATUS_PENDING)
         self.assertEqual(redemption.status, UserVoucher.STATUS_AVAILABLE)
+
+    def test_empty_voucher_message_says_no_voucher_applied(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            "/orders/bag/voucher/",
+            {"voucher_code": ""},
+            follow=True,
+        )
+
+        self.assertRedirects(response, "/orders/bag/")
+        message = list(response.context["messages"])[0]
+        self.assertEqual(str(message), "No voucher applied.")
+
+    def test_ajax_voucher_apply_returns_totals_without_redirect(self):
+        voucher = Voucher.objects.create(
+            code="AJAX25",
+            discount_amount=Decimal("25.00"),
+            expiry_date=timezone.localdate() + timedelta(days=10),
+        )
+        UserVoucher.objects.create(user=self.user, voucher=voucher)
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            "/orders/bag/voucher/",
+            {"voucher_code": voucher.code},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["voucher_code"], voucher.code)
+        self.assertEqual(response.json()["voucher_discount"], "25.00")
+        self.assertEqual(response.json()["estimated_total"], "475.00")
 
     def test_web_buy_now_uses_the_selected_product_only(self):
         self.client.force_login(self.user)

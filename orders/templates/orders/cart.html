@@ -48,8 +48,7 @@ TECHSTORE{% endblock %} {% block content %}
               >
             </h3>
             <p>
-              {{ item.product.brand.name }} · RM {{
-              item.product.price|floatformat:2 }} each
+              {{ item.product.brand.name }} · RM {{ item.product.price|floatformat:2 }} each
             </p>
             {% if item.product.stock_quantity == 0 %}<span
               class="stock-badge out"
@@ -98,7 +97,7 @@ TECHSTORE{% endblock %} {% block content %}
               {% csrf_token %}<input
                 type="hidden"
                 name="action"
-                value="delete"
+                value="remove_one"
               /><button type="submit" class="button secondary">Remove</button>
             </form>
           </div>
@@ -126,30 +125,23 @@ TECHSTORE{% endblock %} {% block content %}
         ><strong data-selected-total>RM {{ subtotal|floatformat:2 }}</strong>
       </div>
       <div class="summary-row">
-        <span
-          >Estimated membership discount ({{
-          request.user.get_membership_discount }}%)</span
+        <span>Estimated membership discount ({{ request.user.get_membership_discount }}%)</span
         ><strong>− RM {{ membership_discount|floatformat:2 }}</strong>
       </div>
-      {% if applied_voucher %}
-      <div class="summary-row">
+      <div class="summary-row" data-voucher-discount-row {% if not applied_voucher %}hidden{% endif %}>
         <span>Estimated voucher discount</span
-        ><strong>− RM {{ voucher_discount|floatformat:2 }}</strong>
+        ><strong data-voucher-discount>− RM {{ voucher_discount|floatformat:2 }}</strong>
       </div>
-      {% endif %}
       <div class="summary-row">
         <span>Shipping</span><strong>Complimentary</strong>
       </div>
       <div class="summary-row">
         <span>Voucher</span
-        ><strong
-          >{% if applied_voucher %}{{ applied_voucher.voucher.code }}{% else
-          %}Not applied{% endif %}</strong
-        >
+        ><strong data-voucher-code>{% if applied_voucher %}{{ applied_voucher.voucher.code }}{% else %}Not applied{% endif %}</strong>
       </div>
       <div class="summary-row summary-total">
         <span>Estimated total</span
-        ><strong>RM {{ estimated_total|floatformat:2 }}</strong>
+        ><strong data-estimated-total>RM {{ estimated_total|floatformat:2 }}</strong>
       </div>
       <form
         class="voucher-form"
@@ -195,5 +187,5 @@ TECHSTORE{% endblock %} {% block content %}
   </div>
   {% endif %}
 </section>
-<script src="{% static 'js/shop.js' %}" defer></script>
+<script src="{% static 'js/shop.js' %}?v=empty-voucher-toast-v1" defer></script>
 {% endblock %}

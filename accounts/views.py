@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
@@ -180,8 +181,10 @@ def deactivate_account_view(request):
 def available_vouchers_view(request):
 
     vouchers = Voucher.objects.filter(
+        Q(membership_level__isnull=True)
+        | Q(membership_level=request.user.membership_level),
         is_active=True,
-        expiry_date__gte=timezone.localdate()
+        expiry_date__gte=timezone.localdate(),
     ).order_by("points_cost")
 
     return render(
@@ -239,6 +242,16 @@ def redeem_voucher_view(request, voucher_id):
                 "This voucher has expired."
             )
 
+            return redirect("available_vouchers")
+
+        if (
+            voucher.membership_level
+            and voucher.membership_level != user.membership_level
+        ):
+            messages.error(
+                request,
+                f"This voucher is only for {voucher.get_membership_level_display()} members.",
+            )
             return redirect("available_vouchers")
 
         # Check duplicate redemption

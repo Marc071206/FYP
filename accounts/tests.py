@@ -407,6 +407,29 @@ class VoucherTests(AccountTestBase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_available_vouchers_include_only_current_membership_and_general(self):
+        bronze_voucher = Voucher.objects.create(
+            code="BRONZE10",
+            discount_amount=Decimal("10.00"),
+            points_cost=100,
+            membership_level="bronze",
+            expiry_date=timezone.localdate() + timedelta(days=30),
+        )
+        gold_voucher = Voucher.objects.create(
+            code="GOLD50",
+            discount_amount=Decimal("50.00"),
+            points_cost=400,
+            membership_level="gold",
+            expiry_date=timezone.localdate() + timedelta(days=30),
+        )
+
+        response = self.client.get(reverse("available_vouchers"))
+        voucher_ids = {voucher.pk for voucher in response.context["vouchers"]}
+
+        self.assertIn(self.voucher.pk, voucher_ids)
+        self.assertIn(bronze_voucher.pk, voucher_ids)
+        self.assertNotIn(gold_voucher.pk, voucher_ids)
+
     def test_successful_voucher_redemption(self):
         response = self.client.post(
             reverse("redeem_voucher", args=[self.voucher.id])
@@ -444,6 +467,24 @@ class VoucherTests(AccountTestBase):
             UserVoucher.objects.filter(
                 user=self.user,
                 voucher=self.voucher
+            ).exists()
+        )
+
+    def test_membership_voucher_cannot_be_redeemed_by_other_level(self):
+        self.voucher.membership_level = "gold"
+        self.voucher.save(update_fields=["membership_level"])
+
+        response = self.client.post(
+            reverse("redeem_voucher", args=[self.voucher.id])
+        )
+
+        self.assertRedirects(response, reverse("available_vouchers"))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.points, 1000)
+        self.assertFalse(
+            UserVoucher.objects.filter(
+                user=self.user,
+                voucher=self.voucher,
             ).exists()
         )
 

@@ -14,17 +14,6 @@
         <p>Choose your PC components and check their compatibility.</p>
     </div>
 
-    <!-- Django Toast Messages -->
-    {% if messages %}
-        <div class="toast-container" id="toastContainer" role="status" aria-live="polite">
-            {% for message in messages %}
-                <div class="message {{ message.tags }}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
-
     <!-- Add Component -->
     <div class="card">
         <h2>Add Component</h2>
@@ -456,37 +445,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         }, 3000);
     }
-
-    const toastMessages = document.querySelectorAll(
-        "#toastContainer .message"
-    );
-
-    toastMessages.forEach(function (toast, index) {
-
-        setTimeout(function () {
-            toast.classList.add("show");
-        }, 100 + index * 150);
-
-        setTimeout(function () {
-
-            toast.classList.remove("show");
-            toast.classList.add("hide");
-
-            setTimeout(function () {
-
-                toast.remove();
-
-                const container = document.getElementById("toastContainer");
-
-                if (container && container.children.length === 0) {
-                    container.remove();
-                }
-
-            }, 400);
-
-        }, 3000 + index * 150);
-
-    });
 
     // =====================================
     // Category and Product Filtering

@@ -10,18 +10,25 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
-  <link rel="stylesheet" href="{% static 'css/shop.css' %}">
+  <link rel="stylesheet" href="{% static 'css/shop.css' %}?v=detail-facts-v1">
   {% block extra_css %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/editorial.css' %}?v=remember-me-layout-2">
 </head>
 <body>
   {% include "core/partials/navbar.html" %}
+  {% if messages %}
+    <div class="toast-container" id="toastContainer" role="status" aria-live="polite">
+      {% for message in messages %}
+        <div class="message {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
   <main class="editorial-main">
     {% block content %}{% endblock %}
   </main>
   {% include "core/partials/footer.html" %}
-  <script src="{% static 'js/scroll-preserve.js' %}" defer></script>
+  <script src="{% static 'js/scroll-preserve.js' %}?v=detail-top-v1" defer></script>
   <script src="{% static 'js/scroll-motion.js' %}" defer></script>
-  <script src="{% static 'js/button-interactions.js' %}" defer></script>
+  <script src="{% static 'js/button-interactions.js' %}?v=ajax-voucher-v1" defer></script>
 </body>
 </html>

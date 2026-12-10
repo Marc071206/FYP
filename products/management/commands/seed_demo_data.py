@@ -8,9 +8,14 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils.text import slugify
 
-from urllib.parse import quote
-
 from products.models import Brand, Category, PriceHistory, Product, Review
+
+LOCAL_PRODUCT_IMAGES = {
+    "ASUS TUF Gaming A15 Ryzen 7 Laptop": "asus-tuf-gaming-a15.png",
+    "Lenovo LOQ 15 Intel Core i5 Gaming Laptop": "lenovo-loq-15.png",
+    "MSI Thin 15 B13 Gaming Laptop": "msi-thin-15.png",
+    "Acer Aspire 5 15 Creator Laptop": "acer-aspire-5.png",
+}
 
 PRODUCTS = [
     (
@@ -434,12 +439,12 @@ class Command(BaseCommand):
                     "warranty_months": warranty,
                 },
             )
-            # Assign a placeholder image URL to demo products without an image.
-            if not product.image_url:
-                product.image_url = (
-                    f"https://placehold.co/960x720/png?text={quote(product.name)}"
-                )
-                product.save(update_fields=["image_url"])
+            local_image = LOCAL_PRODUCT_IMAGES.get(name)
+            if local_image:
+                product.image_url = f"/static/img/products/{local_image}"
+            elif not product.image_url or "placehold.co" in product.image_url:
+                product.image_url = "/static/img/product-placeholder.svg"
+            product.save(update_fields=["image_url"])
             if not product.price_history.exists():
                 current_price = product.price
                 PriceHistory.objects.create(

@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -97,16 +98,27 @@ def _order_data(order, include_items=True):
 @login_required
 @require_POST
 def cart_add(request):
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+    def ajax_error(message, status=400):
+        return JsonResponse({"ok": False, "message": message}, status=status)
+
     try:
         product_id = int(request.POST.get("product_id", ""))
         quantity = int(request.POST.get("quantity", "1"))
     except (TypeError, ValueError):
+        if is_ajax:
+            return ajax_error("Choose a valid product and quantity.")
         messages.error(request, "Choose a valid product and quantity.")
         return redirect("products:shop")
     if product_id < 1:
+        if is_ajax:
+            return ajax_error("Choose a valid product.")
         messages.error(request, "Choose a valid product.")
         return redirect("products:shop")
     if quantity < 1:
+        if is_ajax:
+            return ajax_error("Quantity must be at least one.")
         messages.error(request, "Quantity must be at least one.")
         return redirect("products:shop_detail", product_id=product_id)
 
@@ -121,6 +133,10 @@ def cart_add(request):
         ).first()
         new_quantity = quantity + (item.quantity if item else 0)
         if new_quantity > product.stock_quantity:
+            if is_ajax:
+                return ajax_error(
+                    f"Only {product.stock_quantity} of {product.name} are available."
+                )
             messages.error(
                 request,
                 f"Only {product.stock_quantity} of {product.name} are available.",
@@ -133,6 +149,20 @@ def cart_add(request):
             CartItem.objects.create(
                 user=request.user, product=product, quantity=quantity
             )
+    if is_ajax:
+        cart_quantity = (
+            CartItem.objects.filter(user=request.user).aggregate(total=Sum("quantity"))[
+                "total"
+            ]
+            or 0
+        )
+        return JsonResponse(
+            {
+                "ok": True,
+                "message": "Product added to your cart.",
+                "cart_quantity": cart_quantity,
+            }
+        )
     messages.success(request, "Product added to your cart.")
     return redirect("orders:cart-page")
 
@@ -199,6 +229,21 @@ def cart_item_page(request, item_id):
         ).delete()
         messages.success(request, "Cart item removed.")
         return redirect("orders:cart-page")
+    if request.POST.get("action") == "remove_one":
+        with transaction.atomic():
+            item = get_object_or_404(
+                CartItem.objects.select_for_update(),
+                pk=item_id,
+                user=request.user,
+            )
+            if item.quantity > 1:
+                item.quantity -= 1
+                item.save(update_fields=["quantity", "updated_at"])
+                messages.success(request, "One item removed from your cart.")
+            else:
+                item.delete()
+                messages.success(request, "Cart item removed.")
+        return redirect("orders:cart-page")
     try:
         quantity = int(request.POST.get("quantity", ""))
     except (TypeError, ValueError):
@@ -231,16 +276,66 @@ def cart_item_page(request, item_id):
 @transaction.atomic
 def apply_cart_voucher(request):
     code = request.POST.get("voucher_code", "").strip()
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     if not code:
         request.session.pop("cart_voucher_code", None)
-        messages.info(request, "Voucher removed from your cart.")
+        if is_ajax:
+            return JsonResponse(
+                {
+                    "ok": True,
+                    "applied": False,
+                    "message": "No voucher applied.",
+                    "voucher_code": "",
+                    "voucher_discount": "0.00",
+                    "estimated_total": None,
+                }
+            )
+        messages.info(request, "No voucher applied.")
         return redirect("orders:cart-page")
     try:
         voucher = validate_voucher(request.user, code)
     except ValidationError as exc:
-        messages.error(request, "; ".join(exc.messages))
+        error_message = "; ".join(exc.messages)
+        if is_ajax:
+            return JsonResponse(
+                {"ok": False, "message": error_message},
+                status=400,
+            )
+        messages.error(request, error_message)
     else:
         request.session["cart_voucher_code"] = voucher.code
+        if is_ajax:
+            subtotal = sum(
+                (
+                    item.product.price * item.quantity
+                    for item in CartItem.objects.filter(user=request.user).select_related(
+                        "product"
+                    )
+                ),
+                start=Decimal("0.00"),
+            )
+            membership_rate = Decimal(str(request.user.get_membership_discount()))
+            membership_discount = (
+                subtotal * membership_rate / Decimal("100")
+            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            voucher_discount = min(
+                voucher.discount_amount,
+                max(subtotal - membership_discount, Decimal("0.00")),
+            )
+            estimated_total = max(
+                subtotal - membership_discount - voucher_discount,
+                Decimal("0.00"),
+            )
+            return JsonResponse(
+                {
+                    "ok": True,
+                    "applied": True,
+                    "message": f"Voucher {voucher.code} is ready for checkout.",
+                    "voucher_code": voucher.code,
+                    "voucher_discount": str(voucher_discount),
+                    "estimated_total": str(estimated_total),
+                }
+            )
         messages.success(request, f"Voucher {voucher.code} is ready for checkout.")
     return redirect("orders:cart-page")
 

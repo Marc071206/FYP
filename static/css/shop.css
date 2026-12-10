@@ -802,6 +802,10 @@ button[disabled],
     cursor: pointer;
 }
 
+.icon-action[hidden] {
+    display: none !important;
+}
+
 .icon-action:hover,
 .icon-action[aria-pressed="true"] {
     border-color: #fecaca;
@@ -964,6 +968,7 @@ button[disabled],
 
 .detail-facts b {
     margin-top: 3px;
+    color: #1f2937;
     font-size: 13px;
 }
 

@@ -122,6 +122,14 @@ class Voucher(models.Model):
 
     points_cost = models.PositiveIntegerField(default=0)
 
+    membership_level = models.CharField(
+        max_length=10,
+        choices=User.LEVEL_CHOICES,
+        null=True,
+        blank=True,
+        help_text="Leave empty for a voucher available to every membership level.",
+    )
+
     expiry_date = models.DateField()
 
     is_active = models.BooleanField(default=True)

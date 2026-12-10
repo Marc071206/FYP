@@ -71,6 +71,7 @@ class VoucherAdmin(admin.ModelAdmin):
         "description",
         "discount_amount",
         "points_cost",
+        "membership_level",
         "expiry_date",
         "is_active",
         "redemption_count",
@@ -80,6 +81,7 @@ class VoucherAdmin(admin.ModelAdmin):
     list_filter = (
         "is_active",
         "expiry_date",
+        "membership_level",
     )
 
     search_fields = (

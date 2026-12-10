@@ -36,7 +36,7 @@
                 <div class="voucher-card">
 
                     <div class="voucher-code">
-                        {{ voucher.code }} <button type="button" class="copy-action" data-copy="{{ voucher.code }}">Copy</button>
+                        {{ voucher.code }}
                     </div>
 
                     <div class="discount-amount">
@@ -49,6 +49,18 @@
                         <strong>Points Required:</strong>
                         {{ voucher.points_cost }} Points
                     </div>
+
+                    {% if voucher.membership_level %}
+                        <div class="voucher-info">
+                            <strong>Membership:</strong>
+                            {{ voucher.get_membership_level_display }} members
+                        </div>
+                    {% else %}
+                        <div class="voucher-info">
+                            <strong>Membership:</strong>
+                            All members
+                        </div>
+                    {% endif %}
 
                     <div class="voucher-info">
                         <strong>Expiry Date:</strong>

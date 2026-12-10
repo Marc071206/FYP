@@ -56,14 +56,6 @@
                             </a>
                         </p>
 
-                        <button
-                            class="button secondary"
-                            type="button"
-                            data-compare-id="{{ product.id }}"
-                            data-compare-name="{{ product.name }}"
-                        >
-                            Add to tray
-                        </button>
                     </th>
                     {% endfor %}
                 </tr>
@@ -175,5 +167,5 @@
     </div>
 </aside>
 
-<script src="{% static 'js/shop.js' %}" defer></script>
+<script src="{% static 'js/shop.js' %}?v=empty-voucher-toast-v1" defer></script>
 {% endblock %}

@@ -11,18 +11,6 @@
         Manage and organize your custom PC configurations.
     </p>
 
-    <!-- Toast Messages -->
-
-    {% if messages %}
-        <div class="toast-container" id="toastContainer" role="status" aria-live="polite">
-            {% for message in messages %}
-                <div class="message {{ message.tags }}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
-
     <!-- Create New Build -->
 
     <div class="create-form">
@@ -295,43 +283,6 @@
 </div>
 
 <script>
-
-    // =====================================
-    // Toast Notification
-    // =====================================
-
-    document.addEventListener("DOMContentLoaded", function () {
-
-        const toastMessages = document.querySelectorAll(".message");
-
-        toastMessages.forEach(function (toast, index) {
-
-            setTimeout(function () {
-                toast.classList.add("show");
-            }, 100 + index * 150);
-
-            setTimeout(function () {
-
-                toast.classList.remove("show");
-                toast.classList.add("hide");
-
-                setTimeout(function () {
-
-                    toast.remove();
-
-                    const container = document.getElementById("toastContainer");
-
-                    if (container && container.children.length === 0) {
-                        container.remove();
-                    }
-
-                }, 400);
-
-            }, 3000 + index * 150);
-
-        });
-
-    });
 
     // =====================================
     // Toggle Edit Form

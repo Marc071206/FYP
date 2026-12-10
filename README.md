@@ -32,6 +32,42 @@ TECHSTORE is a Django technology store project with product browsing, cart and o
 
    Then open `http://<computer-lan-ip>:8000/` on the phone. Add that IP to `ALLOWED_HOSTS` in `.env`.
 
+## Share repeatable test data with another tester
+
+After applying migrations, run:
+
+```powershell
+py -3 manage.py seed_test_data
+```
+
+This command creates repeatable test accounts and demo records without requiring a
+database dump. It is safe to run again.
+
+Test accounts:
+
+- Customer: `demo_customer` / `Demo1234!`
+- Admin: `demo_admin` / `Demo1234!`
+
+The seed includes products, membership-level vouchers, general vouchers, cart
+items, delivery addresses, orders, wishlist items, PC Builder records, and
+warranty records.
+
+### Include local product images
+
+Put product image files under `static/img/products/`, then set the matching
+product's `image_url` to a path such as:
+
+```text
+/static/img/products/corsair-katar-pro.png
+```
+
+The image files are part of the project, so another tester receives them with
+the repository. They do not need to upload images again after migration.
+
+Each tester must still have their own MySQL database and `.env` configuration.
+Using `127.0.0.1` means the database is local to that computer; it does not
+automatically share data with another computer.
+
 ## Stripe test payments
 
 The project uses Stripe Checkout in test mode. It does not store card details locally.

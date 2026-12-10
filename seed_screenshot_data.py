@@ -74,26 +74,31 @@ else:
 
 expiry = date.today() + timedelta(days=90)
 vouchers = [
-    ("GOLD50", "Gold member RM50 off", Decimal("50.00"), 400),
-    ("WELCOME20", "Welcome RM20 off", Decimal("20.00"), 150),
-    ("PC100", "PC build RM100 off", Decimal("100.00"), 800),
+    ("BRONZE10", "Bronze member RM10 off", Decimal("10.00"), 100, "bronze"),
+    ("SILVER25", "Silver member RM25 off", Decimal("25.00"), 250, "silver"),
+    ("GOLD50", "Gold member RM50 off", Decimal("50.00"), 400, "gold"),
+    ("PLATINUM100", "Platinum member RM100 off", Decimal("100.00"), 800, "platinum"),
+    ("WELCOME20", "Welcome RM20 off", Decimal("20.00"), 150, None),
+    ("PC100", "PC build RM100 off", Decimal("100.00"), 800, None),
+    ("STORE30", "General RM30 off", Decimal("30.00"), 250, None),
 ]
-voucher_objs = []
-for code, desc, amount, cost in vouchers:
+voucher_objs = {}
+for code, desc, amount, cost, level in vouchers:
     obj, _ = Voucher.objects.update_or_create(
         code=code,
         defaults={
             "description": desc,
             "discount_amount": amount,
             "points_cost": cost,
+            "membership_level": level,
             "expiry_date": expiry,
             "is_active": True,
         },
     )
-    voucher_objs.append(obj)
+    voucher_objs[code] = obj
 
-UserVoucher.objects.get_or_create(user=customer, voucher=voucher_objs[0])
-UserVoucher.objects.get_or_create(user=customer, voucher=voucher_objs[1])
+UserVoucher.objects.get_or_create(user=customer, voucher=voucher_objs["GOLD50"])
+UserVoucher.objects.get_or_create(user=customer, voucher=voucher_objs["WELCOME20"])
 
 addr, _ = DeliveryAddress.objects.get_or_create(
     user=customer,
@@ -197,7 +202,11 @@ def make_order(status, items, voucher=None):
 
 
 Order.objects.filter(user=customer).delete()
-paid_order = make_order(Order.STATUS_DELIVERED, [(p1, 1), (p4, 1)], voucher_objs[1])
+paid_order = make_order(
+    Order.STATUS_DELIVERED,
+    [(p1, 1), (p4, 1)],
+    voucher_objs["WELCOME20"],
+)
 pending_order = make_order(Order.STATUS_PAID, [(p2, 1)])
 processing_order = make_order(Order.STATUS_PROCESSING, [(p3, 1)])
 

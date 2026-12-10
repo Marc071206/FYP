@@ -36,6 +36,42 @@
     node._hideTimer = setTimeout(() => node.classList.remove('is-visible'), 1900);
   };
 
+  const showGlobalToast = (message, type = 'success') => {
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+      container = document.createElement('div');
+      container.className = 'toast-container';
+      container.id = 'toastContainer';
+      container.setAttribute('role', 'status');
+      container.setAttribute('aria-live', 'polite');
+      document.body.append(container);
+    }
+    const node = document.createElement('div');
+    node.className = `message ${type}`;
+    node.textContent = message;
+    container.append(node);
+    setTimeout(() => {
+      node.classList.add('hide');
+      setTimeout(() => {
+        node.remove();
+        if (container.children.length === 0) container.remove();
+      }, 400);
+    }, 3000);
+  };
+  window.showGlobalToast = showGlobalToast;
+
+  document.querySelectorAll('#toastContainer .message').forEach((message, index) => {
+    setTimeout(() => {
+      message.classList.remove('show');
+      message.classList.add('hide');
+      setTimeout(() => {
+        message.remove();
+        const container = document.getElementById('toastContainer');
+        if (container && container.children.length === 0) container.remove();
+      }, 400);
+    }, 3000 + index * 150);
+  });
+
   // 1. Long-press confirmation for destructive actions.
   document.querySelectorAll('form[data-hold-confirm]').forEach((form) => {
     const button = q('button[type="submit"]', form); if (!button) return;
@@ -94,7 +130,32 @@
       event.preventDefault();
       if (button.dataset.likeSubmitting === '1') return;
       button.dataset.likeSubmitting = '1';
-      setTimeout(() => form.submit(), reducedMotion ? 0 : 520);
+      setTimeout(() => {
+        fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        })
+          .then(async (response) => {
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Could not update your wishlist.');
+            const added = data.added === true;
+            button.textContent = added ? '♥' : '♡';
+            button.setAttribute('aria-pressed', String(added));
+            button.setAttribute(
+              'aria-label',
+              added
+                ? `Remove ${button.dataset.productName || 'product'} from wishlist`
+                : `Save ${button.dataset.productName || 'product'} to wishlist`,
+            );
+          })
+          .catch(() => {
+            showGlobalToast('Could not update your wishlist.', 'error');
+          })
+          .finally(() => {
+            button.dataset.likeSubmitting = '';
+          });
+      }, reducedMotion ? 0 : 520);
     }
     button.classList.remove('like-pop'); void button.offsetWidth; button.classList.add('like-pop');
     const burst = document.createElement('span'); burst.className = 'like-particle-burst'; burst.setAttribute('aria-hidden','true');
@@ -113,6 +174,36 @@
   });
 
   // 4. Product image flies to cart before the existing Django POST.
+  const submitCartForm = (form, cart) => {
+    fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.message || 'Could not add this product to your cart.');
+        let badge = cart ? q('.cart-count', cart) : null;
+        if (!badge && data.cart_quantity > 0 && cart) {
+          badge = document.createElement('span');
+          badge.className = 'cart-count';
+          cart.append(' ', badge);
+        }
+        if (badge) {
+          if (data.cart_quantity > 0) {
+            badge.textContent = String(data.cart_quantity);
+            badge.setAttribute('aria-label', `${data.cart_quantity} items in cart`);
+            badge.classList.add('cart-count-pop');
+          } else badge.remove();
+        }
+        showGlobalToast(data.message, 'success');
+      })
+      .catch((error) => {
+        form.dataset.flyStarted = '';
+        showGlobalToast(error.message || 'Could not add this product to your cart.', 'error');
+      });
+  };
+
   document.addEventListener('submit',(event)=>{
     const form=event.target.closest('form[data-cart-fly]'); if(!form||form.dataset.flyStarted==='1')return;
     event.preventDefault(); form.dataset.flyStarted='1';
@@ -129,12 +220,9 @@
       ],{duration:560,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'});
       setTimeout(()=>{
         clone.remove();
-        let badge = q('.nav-cart .cart-count');
-        if (!badge && cart) { badge = document.createElement('span'); badge.className = 'cart-count'; cart.append(' ', badge); }
-        if (badge) { const current = Number((badge.textContent || '0').trim()) || 0; badge.textContent = String(current + 1); badge.classList.add('cart-count-pop'); }
-        form.submit();
+        submitCartForm(form, cart);
       },560);
-    } else form.submit();
+    } else submitCartForm(form, cart);
   },true);
 
   // 6. Copy feedback.
