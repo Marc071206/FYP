@@ -17,10 +17,25 @@ class DeliveryAddress(models.Model):
     postcode = models.CharField(max_length=20)
     country = models.CharField(max_length=100, default="Malaysia")
     is_default = models.BooleanField(default=False)
+    default_address_marker = models.GeneratedField(
+        expression=models.Case(
+            models.When(is_default=True, then=models.F("user_id")),
+            default=None,
+            output_field=models.PositiveBigIntegerField(),
+        ),
+        output_field=models.PositiveBigIntegerField(),
+        db_persist=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-is_default", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["default_address_marker"],
+                name="unique_default_address_per_user",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.recipient_name}, {self.address_line}, {self.city}"
@@ -98,6 +113,22 @@ class OrderItem(models.Model):
     # Cart row consumed by this order, if checkout started from the cart.
     # Buy-now orders leave this empty so payment cannot remove unrelated cart items.
     cart_item_id_snapshot = models.PositiveBigIntegerField(null=True, blank=True, editable=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=1),
+                name="order_item_quantity_at_least_one",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(unit_price__gte=0),
+                name="order_item_unit_price_not_negative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(line_total__gte=0),
+                name="order_item_line_total_not_negative",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.quantity} x {self.product_name}"

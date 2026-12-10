@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
@@ -30,6 +31,14 @@ class WarrantyFlowValidationTests(TestCase):
             serial_number="SERIAL-100",
         )
         self.client.force_login(self.user)
+
+    def test_database_rejects_duplicate_serial_number(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            WarrantyRegistration.objects.create(
+                user=self.user,
+                product=self.product,
+                serial_number="SERIAL-100",
+            )
 
     def test_claim_rejects_unknown_issue_type(self):
         response = self.client.post(

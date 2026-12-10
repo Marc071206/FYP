@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from .models import Brand, Category, PriceHistory, Product, Review
@@ -23,6 +24,15 @@ class ProductFeatureTests(TestCase):
             price=Decimal("100.00"),
             stock_quantity=10,
         )
+
+    def test_database_rejects_negative_product_price(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Product.objects.create(
+                name="Invalid product",
+                brand=self.brand,
+                category=self.category,
+                price=Decimal("-1.00"),
+            )
 
     def test_price_updates_record_history(self):
         self.product.price = Decimal("125.00")

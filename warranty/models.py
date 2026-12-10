@@ -47,7 +47,7 @@ class WarrantyRegistration(models.Model):
         related_name="warranty_registration",
     )
     warranty_code = models.CharField(max_length=24, unique=True, editable=False)
-    serial_number = models.CharField(max_length=100)
+    serial_number = models.CharField(max_length=100, unique=True)
     purchase_date = models.DateField(default=timezone.localdate)
     warranty_months = models.PositiveIntegerField(default=12)
     expiry_date = models.DateField(blank=True)
@@ -58,6 +58,12 @@ class WarrantyRegistration(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(warranty_months__gte=0),
+                name="warranty_months_not_negative",
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         if not self.warranty_code:

@@ -170,6 +170,14 @@ class PCBuild(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(budget__gte=0),
+                name="pc_build_budget_not_negative",
+            ),
+        ]
+
     def __str__(self):
         return f"{self.name} - {self.user.username}"
 
@@ -261,7 +269,11 @@ class BuildComponent(models.Model):
             models.UniqueConstraint(
                 fields=["build", "product"],
                 name="unique_product_per_build"
-            )
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=1),
+                name="build_component_quantity_at_least_one",
+            ),
         ]
 
     def __str__(self):

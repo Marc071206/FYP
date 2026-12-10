@@ -31,7 +31,12 @@ class WishlistItem(models.Model):
             models.UniqueConstraint(
                 fields=["user", "product"],
                 name="unique_wishlist_product_per_user",
-            )
+            ),
+            models.CheckConstraint(
+                condition=models.Q(target_price__isnull=True)
+                | models.Q(target_price__gt=0),
+                name="wishlist_target_price_positive",
+            ),
         ]
 
     def __str__(self):

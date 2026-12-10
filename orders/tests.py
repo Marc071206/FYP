@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
 
@@ -378,6 +379,30 @@ class OrderPaymentFlowTests(TestCase):
             DeliveryAddress.objects.filter(user=self.user).count(),
             address_count,
         )
+
+    def test_database_allows_only_one_default_address_per_user(self):
+        DeliveryAddress.objects.create(
+            user=self.user,
+            recipient_name="Default address",
+            phone="0123456789",
+            address_line="1 Default Street",
+            city="Kuala Lumpur",
+            state="Wilayah Persekutuan",
+            postcode="50000",
+            is_default=True,
+        )
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            DeliveryAddress.objects.create(
+                user=self.user,
+                recipient_name="Second default",
+                phone="0123456789",
+                address_line="2 Default Street",
+                city="Kuala Lumpur",
+                state="Wilayah Persekutuan",
+                postcode="50000",
+                is_default=True,
+            )
 
     def test_paid_order_keeps_address_snapshot_when_address_is_deleted(self):
         order = create_order(self.user, self.address.pk)

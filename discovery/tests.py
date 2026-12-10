@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
@@ -47,6 +48,14 @@ class WishlistFlowTests(TestCase):
 
         self.assertRedirects(response, reverse("discovery:wishlist"))
         self.assertNotIn("outside.example", response["Location"])
+
+    def test_database_rejects_negative_target_price(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            WishlistItem.objects.create(
+                user=self.user,
+                product=self.product,
+                target_price=Decimal("-1.00"),
+            )
 
     def test_wishlist_rejects_invalid_target_price(self):
         response = self.client.post(

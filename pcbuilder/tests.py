@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
@@ -204,6 +205,14 @@ class PCBuilderModuleTests(TestCase):
         self.assertFalse(
             PCBuild.objects.filter(name="Bad Budget").exists()
         )
+
+    def test_database_rejects_negative_build_budget(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            PCBuild.objects.create(
+                user=self.user,
+                name="Invalid build",
+                budget=Decimal("-1.00"),
+            )
 
     def test_add_component_and_prevent_duplicate(self):
         self._login()

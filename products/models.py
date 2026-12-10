@@ -48,6 +48,24 @@ class Product(models.Model):
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(price__gte=0.01),
+                name="product_price_at_least_one_cent",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(stock_quantity__gte=0),
+                name="product_stock_not_negative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(low_stock_threshold__gte=0),
+                name="product_low_stock_not_negative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(warranty_months__gte=0),
+                name="product_warranty_not_negative",
+            ),
+        ]
 
     def __str__(self):
         return self.name
