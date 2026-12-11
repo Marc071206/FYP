@@ -318,6 +318,30 @@ class PCBuilderModuleTests(TestCase):
         self.build.refresh_from_db()
         self.assertGreater(self.build.updated_at, before)
 
+    def test_non_whole_quantity_gets_clear_message(self):
+        self._login()
+        url = reverse("pcbuilder:build_detail", args=[self.build.id])
+        ajax = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+
+        for value in ("1.5", "abc", ""):
+            with self.subTest(value=value):
+                response = self.client.post(url, {
+                    "action": "add",
+                    "category": "ram",
+                    "product": str(self.ram.id),
+                    "quantity": value,
+                }, **ajax)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("whole number", response.json()["message"])
+
+        response = self.client.post(url, {
+            "action": "add",
+            "category": "ram",
+            "product": str(self.ram.id),
+            "quantity": "0",
+        }, **ajax)
+        self.assertIn("at least 1", response.json()["message"])
+
     def test_cannot_add_more_than_stock(self):
         self._login()
         url = reverse("pcbuilder:build_detail", args=[self.build.id])
@@ -333,12 +357,22 @@ class PCBuilderModuleTests(TestCase):
             BuildComponent.objects.filter(build=self.build).exists()
         )
 
-    def test_optional_monitor_can_be_added(self):
+    def test_builder_categories_use_shop_names(self):
+        self._login()
+        url = reverse("pcbuilder:build_detail", args=[self.build.id])
+        page = self.client.get(url)
+
+        for label in ("Processors", "Memory", "Graphics Cards", "Peripherals"):
+            self.assertContains(page, f">{label}</option>")
+        for old_label in (">CPU</option>", ">Monitor</option>", ">Keyboard</option>"):
+            self.assertNotContains(page, old_label)
+
+    def test_optional_peripheral_can_be_added(self):
         self._login()
         url = reverse("pcbuilder:build_detail", args=[self.build.id])
         response = self.client.post(url, {
             "action": "add",
-            "category": "monitor",
+            "category": "peripherals",
             "product": str(self.monitor.id),
             "quantity": "2",
         })

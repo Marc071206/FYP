@@ -246,19 +246,18 @@ class PCBuild(models.Model):
 
 class BuildComponent(models.Model):
 
+    # Labels match the shop's category names.
     CATEGORY_CHOICES = [
-        ("cpu", "CPU"),
+        ("cpu", "Processors"),
         ("motherboard", "Motherboard"),
-        ("ram", "RAM"),
-        ("gpu", "GPU"),
+        ("ram", "Memory"),
+        ("gpu", "Graphics Cards"),
         ("storage", "Storage"),
         ("psu", "Power Supply"),
         ("case", "PC Case"),
         ("cpu_cooler", "CPU Cooler"),
         ("case_fan", "Case Fan"),
-        ("monitor", "Monitor"),
-        ("keyboard", "Keyboard"),
-        ("mouse", "Mouse"),
+        ("peripherals", "Peripherals"),
     ]
 
     build = models.ForeignKey(
