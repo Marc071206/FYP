@@ -33,6 +33,28 @@ CATEGORY_MAPPING = {
 }
 
 
+# Shop categories that hold the same kind of part under another name.
+CATEGORY_ALIASES = {
+    "cpu": ["Processors"],
+    "gpu": ["Graphics Cards"],
+    "ram": ["Memory"],
+}
+
+
+def get_category_names(category):
+    """Return every shop category name that belongs to a builder category."""
+    return [CATEGORY_MAPPING[category], *CATEGORY_ALIASES.get(category, [])]
+
+
+def get_builder_category_lookup():
+    """Map lower-case shop category names to builder category keys."""
+    return {
+        name.lower(): key
+        for key in CATEGORY_MAPPING
+        for name in get_category_names(key)
+    }
+
+
 SINGLE_COMPONENT_CATEGORIES = [
     "cpu",
     "motherboard",
@@ -447,7 +469,7 @@ def build_detail_view(request, build_id):
                 product = Product.objects.filter(
                     id=product_id,
                     is_active=True,
-                    category__name__iexact=CATEGORY_MAPPING[category]
+                    category__name__in=get_category_names(category)
                 ).select_related(
                     "category"
                 ).first()
@@ -798,9 +820,16 @@ def build_detail_view(request, build_id):
         "product__category"
     ).all()
 
+    builder_category_names = [
+        name
+        for key in CATEGORY_MAPPING
+        for name in get_category_names(key)
+    ]
+
     available_products = Product.objects.filter(
         is_active=True,
-        stock_quantity__gt=0
+        stock_quantity__gt=0,
+        category__name__in=builder_category_names
     ).select_related(
         "category",
         "brand"
@@ -819,6 +848,7 @@ def build_detail_view(request, build_id):
             "components": components,
             "available_products": available_products,
             "category_mapping": CATEGORY_MAPPING,
+            "builder_category_lookup": get_builder_category_lookup(),
             "compatibility_report": compatibility_report,
         }
     )

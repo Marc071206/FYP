@@ -54,6 +54,24 @@ def _value_in_list(value, items, numeric=False):
     )
 
 
+FORM_FACTOR_ALIASES = {
+    "MATX": "MICRO-ATX",
+    "M-ATX": "MICRO-ATX",
+    "MICROATX": "MICRO-ATX",
+    "UATX": "MICRO-ATX",
+    "MITX": "MINI-ITX",
+    "MINIITX": "MINI-ITX",
+    "EATX": "E-ATX",
+    "EXTENDED-ATX": "E-ATX",
+}
+
+
+def _norm_form_factor(value):
+    """Treat common spellings such as mATX and Micro-ATX as the same size."""
+    text = _norm_upper(value).replace(" ", "")
+    return FORM_FACTOR_ALIASES.get(text, text)
+
+
 def _mount_limit(fan_mounts, fan_size):
     if not isinstance(fan_mounts, dict):
         return None
@@ -290,21 +308,28 @@ def check_build_compatibility(build):
                     title="RAM Generation"
                 )
 
-            total_ram_quantity = sum(
-                ram.quantity for ram in rams
-            )
+            # A RAM kit (for example 2 x 16GB) uses one slot per stick.
+            total_ram_modules = 0
+
+            for ram in rams:
+                ram_spec = get_hardware_spec(ram.product)
+                modules_per_item = (
+                    _as_int(ram_spec.ram_module_count) if ram_spec else None
+                ) or 1
+                total_ram_modules += modules_per_item * ram.quantity
 
             if motherboard_spec.ram_slots:
 
                 if (
-                    total_ram_quantity
+                    total_ram_modules
                     > motherboard_spec.ram_slots
                 ):
 
                     add_result(
                         "Incompatible",
-                        "Total RAM quantity exceeds "
-                        "the motherboard RAM slot limit.",
+                        f"The selected RAM uses {total_ram_modules} "
+                        f"stick(s), but the motherboard has only "
+                        f"{motherboard_spec.ram_slots} RAM slot(s).",
                         title="RAM Slots"
                     )
 
@@ -312,8 +337,9 @@ def check_build_compatibility(build):
 
                     add_result(
                         "Compatible",
-                        "Selected RAM quantity fits the "
-                        "motherboard RAM slots.",
+                        f"The selected RAM uses {total_ram_modules} of "
+                        f"{motherboard_spec.ram_slots} motherboard "
+                        f"RAM slot(s).",
                         title="RAM Slots"
                     )
 
@@ -648,19 +674,25 @@ def check_build_compatibility(build):
 
         if psu_wattage:
 
-            total_recommended = 0
+            # Manufacturers publish a recommended PSU wattage for the whole
+            # system (for example "550W" for an RTX 4060), so the build needs
+            # the highest recommendation, not the sum of all of them.
+            highest_recommended = 0
+            recommended_by = None
             gpu_power_complete = True
 
             for component in components:
 
                 spec = get_hardware_spec(component.product)
+                recommended = (
+                    _as_int(spec.recommended_psu_wattage) if spec else None
+                )
 
-                if spec and spec.recommended_psu_wattage:
+                if recommended:
 
-                    total_recommended += (
-                        spec.recommended_psu_wattage
-                        * component.quantity
-                    )
+                    if recommended > highest_recommended:
+                        highest_recommended = recommended
+                        recommended_by = component.product.name
 
                 elif component.category == "gpu":
 
@@ -673,14 +705,15 @@ def check_build_compatibility(build):
                         title="Power Supply"
                     )
 
-            if total_recommended > 0:
+            if highest_recommended > 0:
 
-                if psu_wattage < total_recommended:
+                if psu_wattage < highest_recommended:
 
                     add_result(
                         "Incompatible",
-                        "PSU wattage is lower than the recommended "
-                        "power requirement for this PC build.",
+                        f"The {psu_wattage}W PSU is below the "
+                        f"{highest_recommended}W recommended for "
+                        f"{recommended_by}.",
                         title="Power Supply"
                     )
 
@@ -688,8 +721,9 @@ def check_build_compatibility(build):
 
                     add_result(
                         "Compatible",
-                        "PSU wattage meets the recommended "
-                        "power requirement for this PC build.",
+                        f"The {psu_wattage}W PSU meets the "
+                        f"{highest_recommended}W recommended for "
+                        f"{recommended_by}.",
                         title="Power Supply"
                     )
 
@@ -742,7 +776,9 @@ def check_build_compatibility(build):
 
             if motherboard_form and supported_forms:
 
-                if not _value_in_list(motherboard_form, supported_forms):
+                if _norm_form_factor(motherboard_form) not in {
+                    _norm_form_factor(form) for form in supported_forms
+                }:
 
                     add_result(
                         "Incompatible",
@@ -897,6 +933,40 @@ def check_build_compatibility(build):
                     "clearance.",
                     title="CPU Cooler Height"
                 )
+
+    # ==================================================
+    # 10b. CPU NEEDS A COOLER / GRAPHICS OUTPUT
+    # ==================================================
+
+    if cpus:
+
+        cpu_spec = get_hardware_spec(cpus[0].product)
+
+        if (
+            cpu_spec
+            and cpu_spec.cpu_includes_cooler is False
+            and not coolers
+        ):
+
+            add_result(
+                "Warning",
+                f"{cpus[0].product.name} does not include a stock "
+                f"cooler. Add a CPU cooler to this build.",
+                title="CPU Cooler"
+            )
+
+        if (
+            cpu_spec
+            and cpu_spec.cpu_integrated_graphics is False
+            and not gpus
+        ):
+
+            add_result(
+                "Incompatible",
+                f"{cpus[0].product.name} has no integrated graphics. "
+                f"Add a graphics card so the PC can display an image.",
+                title="Graphics Output"
+            )
 
     # ==================================================
     # 11. CASE FAN COMPATIBILITY

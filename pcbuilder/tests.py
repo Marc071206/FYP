@@ -25,7 +25,7 @@ class PCBuilderModuleTests(TestCase):
             username="other",
             password="test-password-123",
         )
-        self.brand = Brand.objects.create(name="TestBrand")
+        self.brand, _ = Brand.objects.get_or_create(name="TestBrand")
 
         self.categories = {}
         for name in [
@@ -42,7 +42,7 @@ class PCBuilderModuleTests(TestCase):
             "Keyboard",
             "Mouse",
         ]:
-            self.categories[name] = Category.objects.create(name=name)
+            self.categories[name], _ = Category.objects.get_or_create(name=name)
 
         self.cpu = self._make_product(
             "Ryzen CPU",
@@ -524,6 +524,150 @@ class PCBuilderModuleTests(TestCase):
         self.assertEqual(report["status"], "Compatible")
         self.assertTrue(
             any(item["status"] == "Compatible" for item in report["results"])
+        )
+
+    def _add(self, product, category, quantity=1, build=None):
+        return BuildComponent.objects.create(
+            build=build or self.build,
+            product=product,
+            category=category,
+            quantity=quantity,
+        )
+
+    def _results_with_title(self, report, title):
+        return [item for item in report["results"] if item["title"] == title]
+
+    def test_psu_uses_highest_recommendation_not_sum(self):
+        # CPU 120W + GPU 650W would wrongly need 770W if the values were added.
+        psu_750 = self._make_product(
+            "750W PSU", "Power Supply", "150.00", psu_wattage=750
+        )
+        self._add(self.cpu, "cpu")
+        self._add(self.gpu, "gpu")
+        self._add(psu_750, "psu")
+
+        report = check_build_compatibility(self.build)
+        power = self._results_with_title(report, "Power Supply")
+
+        self.assertEqual([item["status"] for item in power], ["Compatible"])
+        self.assertIn("650W", power[0]["message"])
+
+    def test_psu_below_highest_recommendation_is_incompatible(self):
+        psu_550 = self._make_product(
+            "550W PSU", "Power Supply", "100.00", psu_wattage=550
+        )
+        self._add(self.gpu, "gpu")
+        self._add(psu_550, "psu")
+
+        report = check_build_compatibility(self.build)
+        power = self._results_with_title(report, "Power Supply")
+
+        self.assertEqual([item["status"] for item in power], ["Incompatible"])
+
+    def test_ram_kit_counts_every_stick_against_slots(self):
+        kit = self._make_product(
+            "DDR5 2x16 Kit",
+            "RAM",
+            "300.00",
+            ram_generation="DDR5",
+            ram_capacity_gb=32,
+            ram_module_count=2,
+        )
+        self._add(self.motherboard, "motherboard")
+        self._add(kit, "ram", quantity=3)
+
+        report = check_build_compatibility(self.build)
+        slots = self._results_with_title(report, "RAM Slots")
+
+        # 3 kits x 2 sticks = 6 sticks on a 4-slot motherboard.
+        self.assertEqual([item["status"] for item in slots], ["Incompatible"])
+
+    def test_micro_atx_matches_matx_case(self):
+        micro_board = self._make_product(
+            "B650M Board",
+            "Motherboard",
+            "350.00",
+            motherboard_socket="AM5",
+            motherboard_form_factor="Micro-ATX",
+        )
+        self.case.hardware_spec.case_supported_form_factors = ["ATX", "mATX"]
+        self.case.hardware_spec.save()
+        self._add(micro_board, "motherboard")
+        self._add(self.case, "case")
+
+        report = check_build_compatibility(self.build)
+        form = self._results_with_title(report, "Form Factor")
+
+        self.assertEqual([item["status"] for item in form], ["Compatible"])
+
+    def test_cpu_without_stock_cooler_warns_until_cooler_added(self):
+        spec = self.cpu.hardware_spec
+        spec.cpu_includes_cooler = False
+        spec.save()
+        self._add(self.cpu, "cpu")
+
+        report = check_build_compatibility(self.build)
+        self.assertTrue(self._results_with_title(report, "CPU Cooler"))
+
+        cooler = self._make_product(
+            "Tower Cooler",
+            "CPU Cooler",
+            "120.00",
+            cooler_supported_sockets=["AM5"],
+            cooler_height_mm=155,
+        )
+        self._add(cooler, "cpu_cooler")
+
+        report = check_build_compatibility(self.build)
+        self.assertFalse(
+            any(
+                "stock cooler" in item["message"]
+                for item in report["results"]
+            )
+        )
+
+    def test_cpu_without_integrated_graphics_needs_gpu(self):
+        spec = self.cpu.hardware_spec
+        spec.cpu_integrated_graphics = False
+        spec.save()
+        self._add(self.cpu, "cpu")
+
+        report = check_build_compatibility(self.build)
+        output = self._results_with_title(report, "Graphics Output")
+        self.assertEqual([item["status"] for item in output], ["Incompatible"])
+
+        self._add(self.gpu, "gpu")
+        report = check_build_compatibility(self.build)
+        self.assertFalse(self._results_with_title(report, "Graphics Output"))
+
+    def test_products_in_alias_categories_can_be_added(self):
+        processors, _ = Category.objects.get_or_create(name="Processors")
+        alias_cpu = Product.objects.create(
+            name="Alias Category CPU",
+            brand=self.brand,
+            category=processors,
+            price=Decimal("700.00"),
+            stock_quantity=5,
+            is_active=True,
+        )
+        self._login()
+        url = reverse("pcbuilder:build_detail", args=[self.build.id])
+
+        page = self.client.get(url)
+        self.assertContains(page, "Alias Category CPU")
+
+        response = self.client.post(url, {
+            "action": "add",
+            "category": "cpu",
+            "product": str(alias_cpu.id),
+            "quantity": "1",
+        }, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            BuildComponent.objects.filter(
+                build=self.build, product=alias_cpu, category="cpu"
+            ).exists()
         )
 
     def test_fan_size_string_json_does_not_crash(self):

@@ -27,7 +27,11 @@ class HardwareSpecificationAdmin(admin.ModelAdmin):
             "fields": ("product",),
         }),
         ("CPU", {
-            "fields": ("cpu_socket",),
+            "fields": (
+                "cpu_socket",
+                "cpu_includes_cooler",
+                "cpu_integrated_graphics",
+            ),
         }),
         ("Motherboard", {
             "fields": (
@@ -43,6 +47,7 @@ class HardwareSpecificationAdmin(admin.ModelAdmin):
                 "ram_generation",
                 "ram_slots",
                 "ram_capacity_gb",
+                "ram_module_count",
             ),
         }),
         ("GPU", {

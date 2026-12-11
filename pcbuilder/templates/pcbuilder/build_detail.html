@@ -314,6 +314,7 @@
 
 <!-- Safely pass initial Django compatibility data to JavaScript -->
 {{ compatibility_report|json_script:"compatibilityReportData" }}
+{{ builder_category_lookup|json_script:"builderCategoryLookup" }}
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -375,20 +376,9 @@ document.addEventListener("DOMContentLoaded", function () {
         option => option.value !== ""
     );
 
-    const categoryMap = {
-        "cpu": "cpu",
-        "motherboard": "motherboard",
-        "ram": "ram",
-        "gpu": "gpu",
-        "storage": "storage",
-        "power supply": "psu",
-        "pc case": "case",
-        "cpu cooler": "cpu_cooler",
-        "case fan": "case_fan",
-        "monitor": "monitor",
-        "keyboard": "keyboard",
-        "mouse": "mouse"
-    };
+    const categoryMap = JSON.parse(
+        document.getElementById("builderCategoryLookup").textContent
+    );
 
     const singleCategories = [
         "cpu",
