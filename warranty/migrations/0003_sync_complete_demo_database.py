@@ -1,17 +1,4 @@
-import runpy
-from pathlib import Path
-
-from django.conf import settings
 from django.db import migrations
-
-
-def sync_complete_demo_database(apps, schema_editor):
-    database_name = schema_editor.connection.settings_dict["NAME"]
-    if database_name.startswith("test_"):
-        return
-
-    seed_script_path = Path(settings.BASE_DIR) / "seed_screenshot_data.py"
-    runpy.run_path(str(seed_script_path), run_name="__main__")
 
 
 class Migration(migrations.Migration):
@@ -25,9 +12,4 @@ class Migration(migrations.Migration):
         ("warranty", "0002_alter_warrantyregistration_serial_number_and_more"),
     ]
 
-    operations = [
-        migrations.RunPython(
-            sync_complete_demo_database,
-            migrations.RunPython.noop,
-        ),
-    ]
+    operations = []

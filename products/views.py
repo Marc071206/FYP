@@ -50,7 +50,7 @@ def shop(request):
         .values("old_price")[:1]
     )
     products = (
-        Product.objects.filter(is_active=True)
+        Product.objects.filter(is_active=True, stock_quantity__gt=0)
         .select_related("brand", "category")
         .annotate(
             average_rating_value=Avg(
@@ -63,8 +63,14 @@ def shop(request):
             previous_price_value=Subquery(previous_price),
         )
     )
-    categories = Category.objects.filter(products__is_active=True).distinct()
-    brands = Brand.objects.filter(products__is_active=True).distinct()
+    categories = Category.objects.filter(
+        products__is_active=True,
+        products__stock_quantity__gt=0,
+    ).distinct()
+    brands = Brand.objects.filter(
+        products__is_active=True,
+        products__stock_quantity__gt=0,
+    ).distinct()
     wishlisted_ids = set()
     if request.user.is_authenticated:
         wishlisted_ids = set(

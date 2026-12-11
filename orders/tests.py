@@ -63,6 +63,18 @@ class OrderPaymentFlowTests(TestCase):
         self.assertTrue(Receipt.objects.filter(order=order).exists())
         self.assertFalse(CartItem.objects.filter(user=self.user).exists())
 
+    def test_buying_last_units_hides_product_from_shop(self):
+        self.product.stock_quantity = 2
+        self.product.save(update_fields=["stock_quantity"])
+        order = create_order(self.user, self.address.pk)
+
+        simulate_payment(self.user, order.pk, succeeded=True)
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock_quantity, 0)
+        response = self.client.get("/products/", {"q": self.product.name})
+        self.assertEqual(response.context["page_obj"].paginator.count, 0)
+
     def test_failed_payment_keeps_stock_and_points_unchanged(self):
         order = create_order(self.user, self.address.pk)
         simulate_payment(self.user, order.pk, succeeded=False)

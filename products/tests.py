@@ -94,6 +94,20 @@ class ProductFeatureTests(TestCase):
         self.assertContains(response, 'data-compare-base="/products/compare/"')
         self.assertContains(response, 'data-compare-category="GPU"')
 
+    def test_shop_only_shows_products_with_available_stock(self):
+        response = self.client.get("/products/", {"q": "Example GPU"})
+        self.assertEqual(response.context["page_obj"].paginator.count, 1)
+
+        self.product.stock_quantity = 0
+        self.product.save(update_fields=["stock_quantity"])
+        response = self.client.get("/products/", {"q": "Example GPU"})
+        self.assertEqual(response.context["page_obj"].paginator.count, 0)
+
+        self.product.stock_quantity = 1
+        self.product.save(update_fields=["stock_quantity"])
+        response = self.client.get("/products/", {"q": "Example GPU"})
+        self.assertEqual(response.context["page_obj"].paginator.count, 1)
+
     def test_shop_minimum_rating_filter_and_pagination_preserve_query(self):
         Review.objects.create(
             product=self.product,
@@ -230,13 +244,13 @@ class ProductFeatureTests(TestCase):
         self.assertIsNotNone(sample)
         self.assertEqual(
             sample.image_url,
-            "/static/img/products/corsair-k70-rgb-pro.png",
+            "/static/img/products/Corsair K70 RGB PRO Mechanical Keyboard.png",
         )
 
         laptop = demo_products.get(name="ASUS TUF Gaming A15 Ryzen 7 Laptop")
         self.assertEqual(
             laptop.image_url,
-            "/static/img/products/asus-tuf-gaming-a15.png",
+            "/static/img/products/ASUS TUF Gaming A15 Ryzen 7 Laptop.png",
         )
         for product in demo_products:
             with self.subTest(product=product.name):
@@ -282,7 +296,7 @@ class ProductFeatureTests(TestCase):
         builder_product.refresh_from_db()
         self.assertEqual(
             builder_product.image_url,
-            "/static/img/products/asus-rog-strix-1tb.png",
+            "/static/img/products/ASUS ROG Strix 1TB Gen4 NVMe.png",
         )
 
     def test_product_image_field_accepts_static_paths_and_absolute_urls(self):

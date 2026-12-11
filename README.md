@@ -65,6 +65,9 @@ In Django admin, enter the path starting with `/static/` and include the exact
 filename and extension. Local `/static/...` paths and absolute `http://` or
 `https://` image URLs are accepted.
 
+For automatic matching by the demo-data seeder, name the file exactly after
+the product name, followed by `.png`, and place it in `static/img/products/`.
+
 The image files are part of the project, so another tester receives them with
 the repository. They do not need to upload images again after migration.
 
