@@ -8,7 +8,7 @@ from django.db import IntegrityError, transaction
 from django.forms import modelform_factory
 from django.test import TestCase
 
-from .management.commands.seed_demo_data import local_product_image_url
+from .management.commands.seed_demo_data import PRODUCTS, local_product_image_url
 from .models import Brand, Category, PriceHistory, Product, ProductImage, Review
 
 
@@ -18,8 +18,8 @@ class ProductFeatureTests(TestCase):
             username="customer",
             password="test-password",
         )
-        self.category = Category.objects.create(name="GPU")
-        self.brand = Brand.objects.create(name="Example")
+        self.category, _ = Category.objects.get_or_create(name="GPU")
+        self.brand, _ = Brand.objects.get_or_create(name="Example")
         self.product = Product.objects.create(
             name="Example GPU",
             brand=self.brand,
@@ -187,16 +187,8 @@ class ProductFeatureTests(TestCase):
         call_command("seed_demo_data", stdout=None)
         call_command("seed_demo_data", stdout=None)
 
-        demo_products = Product.objects.filter(
-            category__name__in=[
-                "Laptops",
-                "Graphics Cards",
-                "Processors",
-                "Memory",
-                "Storage",
-                "Peripherals",
-            ]
-        )
+        demo_product_names = [product[2] for product in PRODUCTS]
+        demo_products = Product.objects.filter(name__in=demo_product_names)
 
         # Check that 24 demo products exist.
         self.assertEqual(demo_products.count(), 24)
