@@ -73,55 +73,59 @@
   });
 
   // 1. Long-press confirmation for destructive actions.
-  document.querySelectorAll('form[data-hold-confirm]').forEach((form) => {
-    const button = q('button[type="submit"]', form); if (!button) return;
-    let timer = null, started = false, activePointer = null;
-    const reset = () => {
-      clearTimeout(timer); timer = null; started = false; activePointer = null;
-      button.style.setProperty('--hold-progress', '0%');
-      button.style.setProperty('--hold-progress-scale', '0');
-      button.classList.remove('is-holding');
-      if (button.dataset.holdOriginal) button.textContent = button.dataset.holdOriginal;
-    };
-    button.addEventListener('pointerdown', (event) => {
-      if (button.disabled || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      if (started) return;
-      started = true; activePointer = event.pointerId;
-      button.dataset.holdOriginal = button.textContent.trim();
-      button.classList.add('is-holding');
-      try { button.setPointerCapture(event.pointerId); } catch (_) {}
-      const duration = reducedMotion ? 650 : 1250, start = performance.now();
-      const animate = (now) => {
-        if (!started) return;
-        const p = Math.min(100, (now - start) / duration * 100);
-        button.style.setProperty('--hold-progress', `${p}%`);
-        button.style.setProperty('--hold-progress-scale', String(p / 100));
-        if (p < 100) requestAnimationFrame(animate);
+  const initializeHoldConfirmForms = (scope = document) => {
+    scope.querySelectorAll('form[data-hold-confirm]').forEach((form) => {
+      const button = q('button[type="submit"]', form); if (!button) return;
+      let timer = null, started = false, activePointer = null;
+      const reset = () => {
+        clearTimeout(timer); timer = null; started = false; activePointer = null;
+        button.style.setProperty('--hold-progress', '0%');
+        button.style.setProperty('--hold-progress-scale', '0');
+        button.classList.remove('is-holding');
+        if (button.dataset.holdOriginal) button.textContent = button.dataset.holdOriginal;
       };
-      requestAnimationFrame(animate);
-      timer = setTimeout(() => {
-        if (!started) return;
-        started = false; clearTimeout(timer); timer = null;
-        form.dataset.holdPassed = '1';
-        button.disabled = true;
-        button.style.setProperty('--hold-progress', '100%');
-        button.style.setProperty('--hold-progress-scale', '1');
-        button.classList.remove('is-holding'); button.classList.add('hold-confirmed');
-        button.textContent = '✓ Confirmed';
-        if (!reducedMotion && navigator.vibrate) navigator.vibrate(35);
-        setTimeout(() => form.requestSubmit(), 180);
-      }, duration);
+      button.addEventListener('pointerdown', (event) => {
+        if (button.disabled || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        if (started) return;
+        started = true; activePointer = event.pointerId;
+        button.dataset.holdOriginal = button.textContent.trim();
+        button.classList.add('is-holding');
+        try { button.setPointerCapture(event.pointerId); } catch (_) {}
+        const duration = reducedMotion ? 650 : 1250, start = performance.now();
+        const animate = (now) => {
+          if (!started) return;
+          const p = Math.min(100, (now - start) / duration * 100);
+          button.style.setProperty('--hold-progress', `${p}%`);
+          button.style.setProperty('--hold-progress-scale', String(p / 100));
+          if (p < 100) requestAnimationFrame(animate);
+        };
+        requestAnimationFrame(animate);
+        timer = setTimeout(() => {
+          if (!started) return;
+          started = false; clearTimeout(timer); timer = null;
+          form.dataset.holdPassed = '1';
+          button.disabled = true;
+          button.style.setProperty('--hold-progress', '100%');
+          button.style.setProperty('--hold-progress-scale', '1');
+          button.classList.remove('is-holding'); button.classList.add('hold-confirmed');
+          button.textContent = '✓ Confirmed';
+          if (!reducedMotion && navigator.vibrate) navigator.vibrate(35);
+          setTimeout(() => form.requestSubmit(), 180);
+        }, duration);
+      });
+      ['pointerup','pointercancel','lostpointercapture','blur'].forEach((name) => button.addEventListener(name, () => { if (started) reset(); }));
+      button.addEventListener('contextmenu', (event) => { if (started) event.preventDefault(); });
+      form.addEventListener('submit', (event) => {
+        if (form.dataset.holdPassed === '1') return;
+        event.preventDefault();
+        if (event.submitter && event.submitter.matches(':focus-visible') && confirm(form.dataset.holdMessage || 'Are you sure?')) {
+          form.dataset.holdPassed = '1'; form.requestSubmit(event.submitter);
+        } else toast(form.dataset.holdMessage || 'Hold the button to confirm this action.');
+      }, true);
     });
-    ['pointerup','pointercancel','lostpointercapture','blur'].forEach((name) => button.addEventListener(name, () => { if (started) reset(); }));
-    button.addEventListener('contextmenu', (event) => { if (started) event.preventDefault(); });
-    form.addEventListener('submit', (event) => {
-      if (form.dataset.holdPassed === '1') return;
-      event.preventDefault();
-      if (event.submitter && event.submitter.matches(':focus-visible') && confirm(form.dataset.holdMessage || 'Are you sure?')) {
-        form.dataset.holdPassed = '1'; form.requestSubmit(event.submitter);
-      } else toast(form.dataset.holdMessage || 'Hold the button to confirm this action.');
-    }, true);
-  });
+  };
+  initializeHoldConfirmForms();
+  window.initializeHoldConfirmForms = initializeHoldConfirmForms;
 
   // 2. Like / wishlist burst.
   document.querySelectorAll('[data-like-burst]').forEach((button) => button.addEventListener('click', (event) => {

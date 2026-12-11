@@ -18,6 +18,18 @@ class HardwareSpecification(models.Model):
     # CPU
     cpu_socket = models.CharField(max_length=30, blank=True)
 
+    # Leave empty when unknown; compatibility checks only warn on False.
+    cpu_includes_cooler = models.BooleanField(
+        null=True,
+        blank=True,
+        help_text="Does the CPU ship with a stock cooler?",
+    )
+    cpu_integrated_graphics = models.BooleanField(
+        null=True,
+        blank=True,
+        help_text="Can the CPU output video without a graphics card?",
+    )
+
     # Motherboard
     motherboard_socket = models.CharField(max_length=30, blank=True)
     motherboard_form_factor = models.CharField(max_length=30, blank=True)
@@ -34,6 +46,12 @@ class HardwareSpecification(models.Model):
 
     ram_slots = models.PositiveIntegerField(null=True, blank=True)
     ram_capacity_gb = models.PositiveIntegerField(null=True, blank=True)
+
+    # Number of memory sticks in one RAM product (for example 2 for a 2 x 16GB kit).
+    ram_module_count = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)],
+    )
 
     # GPU
     gpu_length_mm = models.PositiveIntegerField(null=True, blank=True)

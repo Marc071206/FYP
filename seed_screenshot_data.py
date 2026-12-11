@@ -213,33 +213,48 @@ processing_order = make_order(Order.STATUS_PROCESSING, [(p3, 1)])
 
 # PC builder categories + products so the component picker has data
 builder_specs = [
-    ("CPU", "Intel", "Intel Core i7-14700K", "1899.00", {"cpu_socket": "LGA1700"}),
-    ("CPU", "AMD", "AMD Ryzen 7 7800X3D", "1799.00", {"cpu_socket": "AM5"}),
+    ("Processors", "Intel", "Intel Core i7-14700K Desktop Processor", "1899.00", {
+        "cpu_socket": "LGA1700",
+        "cpu_includes_cooler": False,
+        "cpu_integrated_graphics": True,
+    }),
+    ("Processors", "AMD", "AMD Ryzen 7 7800X3D Desktop Processor", "1799.00", {
+        "cpu_socket": "AM5",
+        "cpu_includes_cooler": False,
+        "cpu_integrated_graphics": True,
+    }),
     ("Motherboard", "ASUS", "ASUS TUF Gaming Z790-PLUS WiFi", "1299.00", {
         "motherboard_socket": "LGA1700",
         "motherboard_form_factor": "ATX",
         "ram_generation": "DDR5",
         "ram_slots": 4,
+        "ram_capacity_gb": 192,
         "pcie_slots": 3,
         "m2_slots": 3,
         "sata_ports": 4,
     }),
-    ("GPU", "NVIDIA", "NVIDIA GeForce RTX 4070 12GB", "3299.00", {
-        "gpu_length_mm": 285,
-        "gpu_slot_usage": Decimal("2.5"),
+    ("Graphics Cards", "NVIDIA", "NVIDIA GeForce RTX 4070 12GB Founders Edition", "3299.00", {
+        "gpu_length_mm": 244,
+        "gpu_slot_usage": Decimal("2.0"),
+        "recommended_psu_wattage": 650,
     }),
-    ("RAM", "Corsair", "Corsair Vengeance DDR5 32GB 6000", "499.00", {
+    ("Memory", "Corsair", "Corsair Vengeance DDR5 32GB 6000MHz Kit", "499.00", {
         "ram_generation": "DDR5",
         "ram_capacity_gb": 32,
+        "ram_module_count": 2,
     }),
-    ("Storage", "ASUS", "ASUS ROG Strix 1TB Gen4 NVMe", "459.00", {
+    ("Storage", "ASUS", "ASUS ROG Strix 1TB Gen4 NVMe SSD", "459.00", {
         "storage_interface": "M.2 NVMe",
     }),
-    ("Power Supply", "Corsair", "Corsair RM850x 850W Gold", "599.00", {}),
-    ("PC Case", "Corsair", "Corsair 4000D Airflow Mid-Tower", "449.00", {
+    ("Power Supply", "Corsair", "Corsair RM850x 850W Gold", "599.00", {
+        "psu_wattage": 850,
+    }),
+    ("PC Case", "Corsair", "Corsair 4000D Airflow", "399.00", {
         "case_max_gpu_length_mm": 360,
-        "case_supported_form_factors": ["ATX", "mATX"],
+        "case_supported_form_factors": ["ATX", "Micro-ATX", "Mini-ITX"],
         "case_max_cpu_cooler_height_mm": 170,
+        "case_supported_fan_sizes": [120, 140],
+        "case_fan_mounts": {"120": 6, "140": 2},
     }),
 ]
 builder_products = []
@@ -282,10 +297,10 @@ build.budget = Decimal("8000.00")
 build.save(update_fields=["budget"])
 BuildComponent.objects.filter(build=build).delete()
 for cat_key, cat_name in [
-    ("cpu", "CPU"),
+    ("cpu", "Processors"),
     ("motherboard", "Motherboard"),
-    ("gpu", "GPU"),
-    ("ram", "RAM"),
+    ("gpu", "Graphics Cards"),
+    ("ram", "Memory"),
     ("storage", "Storage"),
 ]:
     BuildComponent.objects.create(

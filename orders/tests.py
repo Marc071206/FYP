@@ -22,8 +22,8 @@ class OrderPaymentFlowTests(TestCase):
         )
         self.product = Product.objects.create(
             name="Example CPU",
-            brand=Brand.objects.create(name="Example"),
-            category=Category.objects.create(name="CPU"),
+            brand=Brand.objects.get_or_create(name="Example")[0],
+            category=Category.objects.get_or_create(name="CPU")[0],
             price=Decimal("250.00"),
             stock_quantity=8,
         )
