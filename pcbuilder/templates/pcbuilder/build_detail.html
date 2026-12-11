@@ -29,18 +29,9 @@
 
                     <select name="category" id="category" required>
                         <option value="">Select a category</option>
-                        <option value="cpu">CPU</option>
-                        <option value="motherboard">Motherboard</option>
-                        <option value="ram">RAM</option>
-                        <option value="gpu">GPU</option>
-                        <option value="storage">Storage</option>
-                        <option value="psu">Power Supply</option>
-                        <option value="case">PC Case</option>
-                        <option value="cpu_cooler">CPU Cooler</option>
-                        <option value="case_fan">Case Fan</option>
-                        <option value="monitor">Monitor</option>
-                        <option value="keyboard">Keyboard</option>
-                        <option value="mouse">Mouse</option>
+                        {% for value, label in category_options %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
                     </select>
                 </div>
 

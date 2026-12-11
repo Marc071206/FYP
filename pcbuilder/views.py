@@ -17,27 +17,27 @@ from .models import PCBuild, BuildComponent
 from .compatibility import check_build_compatibility
 
 
+# Builder category key -> the shop category it uses (same names as the shop).
 CATEGORY_MAPPING = {
-    "cpu": "CPU",
+    "cpu": "Processors",
     "motherboard": "Motherboard",
-    "ram": "RAM",
-    "gpu": "GPU",
+    "ram": "Memory",
+    "gpu": "Graphics Cards",
     "storage": "Storage",
     "psu": "Power Supply",
     "case": "PC Case",
     "cpu_cooler": "CPU Cooler",
     "case_fan": "Case Fan",
-    "monitor": "Monitor",
-    "keyboard": "Keyboard",
-    "mouse": "Mouse",
+    "peripherals": "Peripherals",
 }
 
 
-# Shop categories that hold the same kind of part under another name.
+# Older category names that hold the same kind of part.
 CATEGORY_ALIASES = {
-    "cpu": ["Processors"],
-    "gpu": ["Graphics Cards"],
-    "ram": ["Memory"],
+    "cpu": ["CPU"],
+    "gpu": ["GPU"],
+    "ram": ["RAM"],
+    "peripherals": ["Monitor", "Keyboard", "Mouse"],
 }
 
 
@@ -129,6 +129,17 @@ def get_compatibility_data(build):
     """
 
     return check_build_compatibility(build)
+
+
+WHOLE_NUMBER_MESSAGE = "Please enter a whole number for the quantity."
+
+
+def parse_quantity(value):
+    """Return the quantity as an int, or None when it is not a whole number."""
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
 
 
 def validate_component_stock(product, quantity):
@@ -426,12 +437,7 @@ def build_detail_view(request, build_id):
             error_level = messages.ERROR
             component = None
             product = None
-            quantity = 0
-
-            try:
-                quantity = int(quantity_input)
-            except (TypeError, ValueError):
-                quantity = 0
+            quantity = parse_quantity(quantity_input)
 
             if category not in CATEGORY_MAPPING:
 
@@ -445,6 +451,10 @@ def build_detail_view(request, build_id):
                 error_message = (
                     "Please select a product before adding a component."
                 )
+
+            elif quantity is None:
+
+                error_message = WHOLE_NUMBER_MESSAGE
 
             elif quantity < 1:
 
@@ -460,7 +470,7 @@ def build_detail_view(request, build_id):
                 ).get(category, category)
 
                 error_message = (
-                    f"{category_name} only allows quantity 1. "
+                    f"Only 1 item is allowed for {category_name}. "
                     f"You entered {quantity}. Please change it to 1."
                 )
 
@@ -639,14 +649,15 @@ def build_detail_view(request, build_id):
 
                 else:
 
-                    try:
-                        quantity = int(quantity_input)
-                    except (TypeError, ValueError):
-                        quantity = 0
+                    quantity = parse_quantity(quantity_input)
 
                     error_message = None
 
-                    if not component.product.is_active:
+                    if quantity is None:
+
+                        error_message = WHOLE_NUMBER_MESSAGE
+
+                    elif not component.product.is_active:
 
                         error_message = (
                             f"{component.product.name} is no longer "
@@ -661,7 +672,7 @@ def build_detail_view(request, build_id):
                         category_name = component.get_category_display()
 
                         error_message = (
-                            f"{category_name} only allows quantity 1. "
+                            f"Only 1 item is allowed for {category_name}. "
                             f"You entered {quantity}. Please change it to 1."
                         )
 
@@ -848,6 +859,7 @@ def build_detail_view(request, build_id):
             "components": components,
             "available_products": available_products,
             "category_mapping": CATEGORY_MAPPING,
+            "category_options": BuildComponent.CATEGORY_CHOICES,
             "builder_category_lookup": get_builder_category_lookup(),
             "compatibility_report": compatibility_report,
         }
