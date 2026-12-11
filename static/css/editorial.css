@@ -414,6 +414,8 @@ a:hover { color: #fff; }
   margin:26px 0 22px; padding:20px; border:1px solid var(--ed-line);
   background:var(--ed-panel-2); border-radius:3px;
 }
+.editorial-page--profile .form-group { margin-bottom:18px; }
+.editorial-page--profile .form-group .help-text { display:block; margin-top:6px; font-size:.9rem; }
 .editorial-page--profile .profile-address-action h2 { margin:0 0 6px; }
 .editorial-page--profile .profile-address-action p { margin:0; }
 .editorial-page--profile .profile-address-action .button {
