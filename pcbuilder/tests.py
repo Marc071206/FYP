@@ -240,6 +240,84 @@ class PCBuilderModuleTests(TestCase):
         self.cpu.refresh_from_db()
         self.assertEqual(self.cpu.stock_quantity, 10)
 
+    def test_ajax_add_component_returns_component_html(self):
+        self._login()
+        url = reverse("pcbuilder:build_detail", args=[self.build.id])
+
+        response = self.client.post(
+            url,
+            {
+                "action": "add",
+                "category": "cpu",
+                "product": str(self.cpu.id),
+                "quantity": "1",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["success"])
+        self.assertIn("has been added", data["message"])
+        self.assertIn("component_html", data)
+        self.assertIn("Ryzen CPU", data["component_html"])
+        self.assertEqual(
+            BuildComponent.objects.filter(build=self.build).count(),
+            1,
+        )
+
+    def test_ajax_add_success_does_not_queue_page_message(self):
+        self._login()
+        url = reverse("pcbuilder:build_detail", args=[self.build.id])
+        ajax = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+
+        self.client.post(url, {
+            "action": "add",
+            "category": "cpu",
+            "product": str(self.cpu.id),
+            "quantity": "1",
+        }, **ajax)
+
+        page = self.client.get(url)
+        self.assertNotContains(page, "has been added to your PC build")
+
+    def test_ajax_add_error_returns_json(self):
+        self._login()
+        url = reverse("pcbuilder:build_detail", args=[self.build.id])
+        ajax = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+        payload = {
+            "action": "add",
+            "category": "cpu",
+            "product": str(self.cpu.id),
+            "quantity": "1",
+        }
+
+        self.client.post(url, payload, **ajax)
+        response = self.client.post(url, payload, **ajax)
+
+        self.assertEqual(response.status_code, 400)
+        data = response.json()
+        self.assertFalse(data["success"])
+        self.assertIn("already been added", data["message"])
+
+        page = self.client.get(url)
+        self.assertNotContains(page, "already been added")
+
+    def test_component_changes_bump_build_updated_at(self):
+        self._login()
+        url = reverse("pcbuilder:build_detail", args=[self.build.id])
+        before = self.build.updated_at
+
+        self.client.post(url, {
+            "action": "add",
+            "category": "cpu",
+            "product": str(self.cpu.id),
+            "quantity": "1",
+        }, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+
+        self.build.refresh_from_db()
+        self.assertGreater(self.build.updated_at, before)
+
     def test_cannot_add_more_than_stock(self):
         self._login()
         url = reverse("pcbuilder:build_detail", args=[self.build.id])

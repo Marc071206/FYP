@@ -27,3 +27,5 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(condition=models.Q(('warranty_months__gte', 0)), name='product_warranty_not_negative'),
         ),
     ]
+
+

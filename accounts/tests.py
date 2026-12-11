@@ -294,6 +294,21 @@ class ProfileViewTests(AccountTestBase):
         self.assertEqual(self.user.email, "updated@example.com")
         self.assertEqual(self.user.phone, "01122334455")
 
+    def test_profile_success_message_shown_once(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(reverse("profile"), {
+            "username": self.user.username,
+            "email": "once@example.com",
+            "phone": "",
+        }, follow=True)
+
+        self.assertContains(
+            response,
+            "Your profile has been updated successfully!",
+            count=1,
+        )
+
 
 # ==========================================
 # 6. Membership Tests

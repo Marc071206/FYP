@@ -126,6 +126,15 @@ class ProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Username"
+        self.fields["username"].help_text = (
+            "Letters, digits and @/./+/-/_ only."
+        )
+        self.fields["email"].label = "Email Address"
+        self.fields["phone"].label = "Phone Number (Optional)"
+        self.fields["phone"].help_text = (
+            "7-15 digits, with an optional + country code."
+        )
         self.fields["phone"].widget.attrs.update({
             "type": "tel",
             "inputmode": "tel",

@@ -7,6 +7,7 @@ from django.db.models import Count
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
@@ -399,166 +400,178 @@ def build_detail_view(request, build_id):
                 "quantity", "1"
             )
 
+            error_message = None
+            error_level = messages.ERROR
+            component = None
+            product = None
+            quantity = 0
+
+            try:
+                quantity = int(quantity_input)
+            except (TypeError, ValueError):
+                quantity = 0
+
             if category not in CATEGORY_MAPPING:
 
-                messages.error(
-                    request,
-                    "Invalid component category. Please select a valid category."
+                error_message = (
+                    "Invalid component category. "
+                    "Please select a valid category."
                 )
 
             elif not product_id:
 
-                messages.error(
-                    request,
+                error_message = (
                     "Please select a product before adding a component."
+                )
+
+            elif quantity < 1:
+
+                error_message = "Quantity must be at least 1."
+
+            elif (
+                category in SINGLE_COMPONENT_CATEGORIES
+                and quantity != 1
+            ):
+
+                category_name = dict(
+                    BuildComponent.CATEGORY_CHOICES
+                ).get(category, category)
+
+                error_message = (
+                    f"{category_name} only allows quantity 1. "
+                    f"You entered {quantity}. Please change it to 1."
                 )
 
             else:
 
-                try:
-                    quantity = int(quantity_input)
-                except (TypeError, ValueError):
-                    quantity = 0
+                product = Product.objects.filter(
+                    id=product_id,
+                    is_active=True,
+                    category__name__iexact=CATEGORY_MAPPING[category]
+                ).select_related(
+                    "category"
+                ).first()
 
-                if quantity < 1:
+                if not product:
 
-                    messages.error(
-                        request,
-                        "Quantity must be at least 1."
-                    )
-
-                elif (
-                    category in SINGLE_COMPONENT_CATEGORIES
-                    and quantity != 1
-                ):
-
-                    category_name = dict(
-                        BuildComponent.CATEGORY_CHOICES
-                    ).get(category, category)
-
-                    messages.error(
-                        request,
-                        f"{category_name} only allows quantity 1. "
-                        f"You entered {quantity}. Please change it to 1."
+                    error_message = (
+                        "The selected product does not belong to "
+                        "this category or is unavailable."
                     )
 
                 else:
 
-                    product = Product.objects.filter(
-                        id=product_id,
-                        is_active=True,
-                        category__name__iexact=CATEGORY_MAPPING[category]
-                    ).select_related(
-                        "category"
-                    ).first()
+                    stock_valid, stock_error = validate_component_stock(
+                        product,
+                        quantity
+                    )
 
-                    if not product:
+                    if not stock_valid:
 
-                        messages.error(
-                            request,
-                            "The selected product does not belong to "
-                            "this category or is unavailable."
-                        )
+                        error_message = stock_error
 
                     else:
 
-                        stock_valid, stock_error = (
-                            validate_component_stock(
-                                product,
-                                quantity
-                            )
-                        )
+                        try:
 
-                        if not stock_valid:
+                            with transaction.atomic():
 
-                            messages.error(
-                                request,
-                                stock_error
-                            )
+                                if BuildComponent.objects.filter(
+                                    build=build,
+                                    product=product
+                                ).exists():
+                                    raise ValueError("duplicate")
 
-                        else:
+                                if category in SINGLE_COMPONENT_CATEGORIES:
 
-                            try:
-
-                                with transaction.atomic():
-
-                                    existing_component = (
-                                        BuildComponent.objects.filter(
+                                    another_component_exists = (
+                                        BuildComponent.objects.select_for_update()
+                                        .filter(
                                             build=build,
-                                            product=product
-                                        ).first()
-                                    )
-
-                                    if existing_component:
-                                        raise ValueError("duplicate")
-
-                                    if category in SINGLE_COMPONENT_CATEGORIES:
-
-                                        another_component_exists = (
-                                            BuildComponent.objects.select_for_update()
-                                            .filter(
-                                                build=build,
-                                                category=category
-                                            )
-                                            .exists()
+                                            category=category
                                         )
-
-                                        if another_component_exists:
-                                            raise ValueError("single")
-
-                                    BuildComponent.objects.create(
-                                        build=build,
-                                        product=product,
-                                        category=category,
-                                        quantity=quantity
+                                        .exists()
                                     )
 
-                            except ValueError as exc:
+                                    if another_component_exists:
+                                        raise ValueError("single")
 
-                                if str(exc) == "duplicate":
+                                component = BuildComponent.objects.create(
+                                    build=build,
+                                    product=product,
+                                    category=category,
+                                    quantity=quantity
+                                )
 
-                                    messages.warning(
-                                        request,
-                                        f"{product.name} has already been "
-                                        f"added to your PC build."
-                                    )
+                                build.save(update_fields=["updated_at"])
 
-                                else:
+                        except ValueError as exc:
 
-                                    category_name = dict(
-                                        BuildComponent.CATEGORY_CHOICES
-                                    ).get(category, category)
+                            if str(exc) == "duplicate":
 
-                                    messages.error(
-                                        request,
-                                        f"You already have a {category_name} "
-                                        f"in this build. Remove it before "
-                                        f"adding another one."
-                                    )
-
-                            except IntegrityError:
-
-                                messages.warning(
-                                    request,
-                                    f"{product.name} has already been added "
-                                    f"to your PC build."
+                                error_level = messages.WARNING
+                                error_message = (
+                                    f"{product.name} has already been "
+                                    f"added to your PC build."
                                 )
 
                             else:
 
-                                messages.success(
-                                    request,
-                                    f"{product.name} x {quantity} "
-                                    f"has been added to your PC build."
+                                category_name = dict(
+                                    BuildComponent.CATEGORY_CHOICES
+                                ).get(category, category)
+
+                                error_message = (
+                                    f"You already have a {category_name} "
+                                    f"in this build. Remove it before "
+                                    f"adding another one."
                                 )
 
-                                return redirect(
-                                    f"{reverse('pcbuilder:build_detail', kwargs={'build_id': build.id})}?added=1"
-                                )
+                        except IntegrityError:
+
+                            error_level = messages.WARNING
+                            error_message = (
+                                f"{product.name} has already been added "
+                                f"to your PC build."
+                            )
+
+            if error_message:
+
+                if ajax:
+                    return ajax_error(error_message)
+
+                messages.add_message(request, error_level, error_message)
+
+                return redirect(
+                    "pcbuilder:build_detail",
+                    build_id=build.id
+                )
+
+            success_message = (
+                f"{product.name} x {quantity} "
+                "has been added to your PC build."
+            )
+
+            if ajax:
+
+                component_html = render_to_string(
+                    "pcbuilder/_component_item.html",
+                    {"component": component},
+                    request=request,
+                )
+
+                return JsonResponse({
+                    "success": True,
+                    "message": success_message,
+                    "component_html": component_html,
+                    **get_budget_data(build),
+                    "compatibility_report": get_compatibility_data(build),
+                })
+
+            messages.success(request, success_message)
 
             return redirect(
-                "pcbuilder:build_detail",
-                build_id=build.id
+                f"{reverse('pcbuilder:build_detail', kwargs={'build_id': build.id})}?added=1"
             )
 
         # ----------------------------------
@@ -657,6 +670,8 @@ def build_detail_view(request, build_id):
                             update_fields=["quantity"]
                         )
 
+                        build.save(update_fields=["updated_at"])
+
                         if ajax:
 
                             return JsonResponse({
@@ -732,6 +747,8 @@ def build_detail_view(request, build_id):
                     product_name = component.product.name
 
                     component.delete()
+
+                    build.save(update_fields=["updated_at"])
 
                     if ajax:
 

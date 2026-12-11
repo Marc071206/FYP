@@ -94,92 +94,7 @@
             {% if components %}
 
                 {% for component in components %}
-
-                    <div
-                        class="component-item"
-                        id="component-{{ component.id }}"
-                    >
-
-                        <div class="component-info">
-
-                            <h3>{{ component.product.name }}</h3>
-
-                            <p>
-                                Category: {{ component.get_category_display }}
-                            </p>
-
-                            <p>
-                                Unit Price:
-                                RM{{ component.product.price|floatformat:2 }}
-                            </p>
-
-                            <p>
-                                Subtotal:
-                                <strong id="subtotal-{{ component.id }}">
-                                    RM{{ component.subtotal|floatformat:2 }}
-                                </strong>
-                            </p>
-
-                            <p>
-                                Available Stock:
-                                {{ component.product.stock_quantity }}
-                            </p>
-
-                        </div>
-
-                        <div class="component-actions">
-
-                            <form
-                                method="POST"
-                                class="quantity-form ajax-component-form"
-                            >
-                                {% csrf_token %}
-
-                                <input type="hidden" name="action" value="update">
-
-                                <input
-                                    type="hidden"
-                                    name="component_id"
-                                    value="{{ component.id }}"
-                                >
-
-                                <input
-                                    type="number"
-                                    name="quantity"
-                                    value="{{ component.quantity }}"
-                                    min="1"
-                                    max="{{ component.product.stock_quantity }}"
-                                    {% if component.category == "cpu" or component.category == "motherboard" or component.category == "psu" or component.category == "case" %}
-                                        readonly
-                                    {% endif %}
-                                    required
-                                >
-
-                                <button type="submit" class="btn-update">
-                                    Update
-                                </button>
-                            </form>
-
-                            <form method="POST" class="ajax-component-form" data-hold-confirm data-hold-message="Keep holding to remove this component">
-                                {% csrf_token %}
-
-                                <input type="hidden" name="action" value="remove">
-
-                                <input
-                                    type="hidden"
-                                    name="component_id"
-                                    value="{{ component.id }}"
-                                >
-
-                                <button type="submit" class="btn-remove hold-confirm-button">
-                                    Hold to Remove
-                                </button>
-                            </form>
-
-                        </div>
-
-                    </div>
-
+                    {% include "pcbuilder/_component_item.html" %}
                 {% endfor %}
 
             {% else %}
@@ -668,8 +583,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     quantityInput.addEventListener("input", saveFormSelection);
 
-    addComponentForm.addEventListener("submit", function () {
+    addComponentForm.addEventListener("submit", function (event) {
+        event.preventDefault();
         saveFormSelection();
+        submitAjaxForm(addComponentForm, true);
     });
 
     // =====================================
@@ -964,7 +881,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // AJAX Form Submission
     // =====================================
 
-    async function submitAjaxForm(form) {
+    async function submitAjaxForm(form, silentSuccess = false) {
 
         const submitButton = form.querySelector(
             'button[type="submit"]'
@@ -1022,9 +939,55 @@ document.addEventListener("DOMContentLoaded", function () {
 
             }
 
+            // Add component without reloading the page
+
+            if (data.component_html !== undefined) {
+
+                const componentsList = document.getElementById(
+                    "componentsList"
+                );
+
+                const emptyMessage = document.getElementById(
+                    "emptyComponentsMessage"
+                );
+
+                if (emptyMessage) {
+                    emptyMessage.remove();
+                }
+
+                componentsList.insertAdjacentHTML(
+                    "beforeend",
+                    data.component_html
+                );
+
+                const addedComponent = componentsList.lastElementChild;
+
+                addedComponent.querySelectorAll(
+                    ".ajax-component-form"
+                ).forEach(function (componentForm) {
+                    componentForm.addEventListener(
+                        "submit",
+                        function (event) {
+                            event.preventDefault();
+                            submitAjaxForm(componentForm);
+                        }
+                    );
+                });
+
+                if (window.initializeHoldConfirmForms) {
+                    window.initializeHoldConfirmForms(addedComponent);
+                }
+
+                showToast(
+                    data.message || "Component added successfully.",
+                    "success"
+                );
+
+            }
+
             // Update quantity and subtotal
 
-            if (
+            else if (
                 data.component_id !== undefined &&
                 data.quantity !== undefined
             ) {
@@ -1106,7 +1069,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Update budget
 
-            else {
+            else if (!silentSuccess) {
 
                 showToast(
                     data.message || "Budget updated successfully.",

@@ -7,17 +7,6 @@
 
         <h1>My Profile</h1>
 
-        <!-- Messages -->
-        {% if messages %}
-            <div class="messages">
-                {% for message in messages %}
-                    <div class="message {{ message.tags }}">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-
         <form method="POST">
             {% csrf_token %}
 
@@ -28,7 +17,6 @@
                 </div>
             {% endif %}
 
-            <!-- Username -->
             {% for field in form %}
                 <div class="form-group">
 
@@ -66,6 +54,16 @@
             </div>
             <a class="button" href="{% url 'orders:address-book' %}">
                 Edit delivery addresses →
+            </a>
+        </section>
+
+        <section class="profile-address-action">
+            <div>
+                <h2>Password</h2>
+                <p>Update the password you use to sign in.</p>
+            </div>
+            <a class="button" href="{% url 'change_password' %}">
+                Change password →
             </a>
         </section>
 
