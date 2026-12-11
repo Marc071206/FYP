@@ -30,7 +30,7 @@
       </div>
       {% for item in order.items.all %}
         <div class="checkout-item purchase-item">
-          {% if item.product.image %}<img src="{{ item.product.image.url }}" alt="{{ item.product_name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img src="{% static 'img/product-placeholder.svg' %}" alt="{{ item.product_name }}">{% endif %}
+          {% if item.product.image_url %}<img src="{{ item.product.image_url }}" alt="{{ item.product_name }}" onerror="this.onerror=null;this.src='{% static 'img/product-placeholder.svg' %}'">{% else %}<img src="{% static 'img/product-placeholder.svg' %}" alt="{{ item.product_name }}">{% endif %}
           <div>{{ item.product_name }}<small>Qty {{ item.quantity }} · RM {{ item.unit_price|floatformat:2 }} each</small></div>
           <strong>RM {{ item.line_total|floatformat:2 }}</strong>
         </div>
