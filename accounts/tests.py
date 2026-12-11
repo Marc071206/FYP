@@ -199,6 +199,28 @@ class LoginTests(AccountTestBase):
         self.assertFalse(session.get_expire_at_browser_close())
         self.assertEqual(session.get_expiry_age(), settings.SESSION_COOKIE_AGE)
 
+    def test_login_without_remember_me_guards_pages(self):
+        self.client.post(reverse("login"), {
+            "username": "testcustomer",
+            "password": "OldStrongPass!938",
+        })
+
+        self.assertTrue(self.client.session.get("session_tab_guard"))
+        page = self.client.get(reverse("dashboard"))
+        self.assertContains(page, 'data-session-guard="1"')
+        self.assertContains(page, 'name="csrf-token"')
+
+    def test_remember_me_does_not_guard_pages(self):
+        self.client.post(reverse("login"), {
+            "username": "testcustomer",
+            "password": "OldStrongPass!938",
+            "remember_me": "on",
+        })
+
+        self.assertFalse(self.client.session.get("session_tab_guard"))
+        page = self.client.get(reverse("dashboard"))
+        self.assertNotContains(page, "data-session-guard")
+
 
 # ==========================================
 # 4. Profile Form Tests

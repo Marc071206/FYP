@@ -1,8 +1,10 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"{% if user.is_authenticated and request.session.session_tab_guard %} data-session-guard="1" data-logout-url="{% url 'logout' %}" data-login-url="{% url 'login' %}"{% endif %}>
 <head>
   <meta charset="UTF-8">
+  {% if user.is_authenticated and request.session.session_tab_guard %}<meta name="csrf-token" content="{{ csrf_token }}">{% endif %}
+  <script src="{% static 'js/session-tab-guard.js' %}?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0c0f19">
   <title>{% block title %}TECHSTORE | Premium Technology{% endblock %}</title>

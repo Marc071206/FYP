@@ -26,8 +26,12 @@ class RememberMeLoginView(LoginView):
         response = super().form_valid(form)
         if form.cleaned_data.get("remember_me"):
             self.request.session.set_expiry(settings.SESSION_COOKIE_AGE)
+            self.request.session["session_tab_guard"] = False
         else:
+            # End at browser close, and also once every tab of the site is
+            # closed (see static/js/session-tab-guard.js).
             self.request.session.set_expiry(0)
+            self.request.session["session_tab_guard"] = True
         return response
 
 
