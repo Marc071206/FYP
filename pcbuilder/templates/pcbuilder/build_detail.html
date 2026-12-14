@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{# PC Builder: one build's page. View: pcbuilder.views.build_detail_view. Sections: Add Component, Selected Components, Budget Management, Build Summary, Order This Build, Compatibility popup; JavaScript at the bottom. #}
 {% load static %}
 {% block title %}{{ build.name }} - PC Builder | TECHSTORE{% endblock %}
 {% block content %}
@@ -203,7 +204,7 @@
             </div>
             <form method="POST" action="{% url 'pcbuilder:add-build-to-cart' build.id %}">
                 {% csrf_token %}
-                <button type="submit" class="btn-check" {% if not components %}disabled{% endif %}>
+                <button type="submit" id="addBuildToCartButton" class="btn-check" {% if not components %}disabled{% endif %}>
                     Add Build to Cart
                 </button>
             </form>
@@ -774,11 +775,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         compatibilityResults.innerHTML = "";
 
-        const results = Array.isArray(report.results)
-            ? report.results
+        const parts = Array.isArray(report.parts)
+            ? report.parts
             : [];
 
-        if (results.length === 0) {
+        if (parts.length === 0) {
 
             const emptyMessage = document.createElement("div");
 
@@ -792,9 +793,9 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        // Render latest compatibility results
+        // One fixed card per PC part: status, then the reasons below
 
-        results.forEach(function (result) {
+        parts.forEach(function (part) {
 
             const reportItem = document.createElement("div");
 
@@ -806,26 +807,56 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const title = document.createElement("strong");
 
-            title.textContent =
-                result.title || "Compatibility Check";
+            title.textContent = part.title || "Compatibility Check";
 
             const status = document.createElement("span");
 
-            status.className =
-                "status " + getStatusClass(result.status);
+            const normalizedStatus = String(part.status || "")
+                .trim()
+                .toLowerCase();
 
-            status.textContent = result.status || "Warning";
+            const isNeutral =
+                normalizedStatus === "not selected" ||
+                normalizedStatus === "not checked";
+
+            status.className = isNeutral
+                ? "status"
+                : "status " + getStatusClass(part.status);
+
+            status.textContent = part.status || "Warning";
 
             heading.appendChild(title);
             heading.appendChild(status);
 
-            const message = document.createElement("p");
-
-            message.textContent =
-                result.message || "No additional information available.";
-
             reportItem.appendChild(heading);
-            reportItem.appendChild(message);
+
+            const products = Array.isArray(part.products)
+                ? part.products
+                : [];
+
+            if (products.length > 0) {
+
+                const productLine = document.createElement("p");
+
+                productLine.className = "report-product";
+
+                productLine.textContent = products.join(", ");
+
+                reportItem.appendChild(productLine);
+            }
+
+            const reasons = Array.isArray(part.reasons)
+                ? part.reasons
+                : [];
+
+            reasons.forEach(function (reason) {
+
+                const message = document.createElement("p");
+
+                message.textContent = reason;
+
+                reportItem.appendChild(message);
+            });
 
             compatibilityResults.appendChild(reportItem);
 
@@ -908,6 +939,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (data.component_count !== undefined) {
                 componentCount.textContent = data.component_count;
+
+                // Enable "Add Build to Cart" only when the build has components
+                const addBuildToCartButton = document.getElementById(
+                    "addBuildToCartButton"
+                );
+
+                if (addBuildToCartButton) {
+                    addBuildToCartButton.disabled =
+                        Number(data.component_count) === 0;
+                }
             }
 
             // Update compatibility report after backend recalculation

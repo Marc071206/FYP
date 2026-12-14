@@ -1,4 +1,3 @@
-
 from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth.decorators import login_required
@@ -16,6 +15,10 @@ from orders.models import CartItem
 from .models import PCBuild, BuildComponent
 from .compatibility import check_build_compatibility
 
+
+# ==========================================
+# CATEGORY SETUP
+# ==========================================
 
 # Builder category key -> the shop category it uses (same names as the shop).
 CATEGORY_MAPPING = {
@@ -55,6 +58,7 @@ def get_builder_category_lookup():
     }
 
 
+# A build can only have ONE of these parts (quantity must be 1).
 SINGLE_COMPONENT_CATEGORIES = [
     "cpu",
     "motherboard",
@@ -63,7 +67,12 @@ SINGLE_COMPONENT_CATEGORIES = [
 ]
 
 
+# ==========================================
+# HELPERS
+# ==========================================
+
 def get_valid_id(value):
+    """Return value as a positive int, or None if it is not a valid ID."""
     try:
         value = int(value)
         return value if value > 0 else None
@@ -72,6 +81,11 @@ def get_valid_id(value):
 
 
 def get_valid_budget(value):
+    """
+    Return the budget as a Decimal, or None when it is invalid.
+
+    Valid: a number >= 0, at most 2 decimal places, at most 99,999,999.99.
+    """
     try:
         budget = Decimal(str(value).strip())
 
@@ -91,10 +105,12 @@ def get_valid_budget(value):
 
 
 def is_ajax_request(request):
+    """True when the page's JavaScript sent the request (expects JSON back)."""
     return request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
 
 def ajax_error(message, status=400):
+    """JSON error reply; the page shows `message` in a red toast."""
     return JsonResponse(
         {
             "success": False,
@@ -105,6 +121,12 @@ def ajax_error(message, status=400):
 
 
 def get_budget_data(build):
+    """
+    Budget numbers sent back to the page after every AJAX change.
+
+    The JavaScript uses them to update the Budget Management card,
+    Build Summary and the "Add Build to Cart" button (component_count).
+    """
     build.clear_price_cache()
 
     remaining = format(build.remaining_budget, ".2f")
@@ -166,8 +188,21 @@ def validate_component_stock(product, quantity):
     return True, None
 
 
+# ==========================================
+# MY BUILDS PAGE
+# ==========================================
+
 @login_required
 def my_builds_view(request):
+    """
+    List the user's PC builds, and create / edit / delete them.
+
+    Every form on my_builds.html posts here with a hidden "action" field:
+        create   new build with a name and budget
+        edit     rename a build or change its budget
+        delete   delete a build (and its components)
+    A user can only see and change their own builds (user=request.user).
+    """
 
     if request.method == "POST":
 
@@ -353,8 +388,26 @@ def my_builds_view(request):
     )
 
 
+# ==========================================
+# BUILD DETAIL PAGE
+# ==========================================
+
 @login_required
 def build_detail_view(request, build_id):
+    """
+    Show one build, and handle every change made on that page.
+
+    POST "action" values:
+        update_budget   save a new budget
+        add             add a product as a component
+        update          change a component's quantity
+        remove          remove a component
+    Each action answers with JSON for AJAX requests, or redirects back to
+    this page with a message for normal form posts.
+
+    GET: render the page with the components, the products that can be
+    added, and the compatibility report.
+    """
 
     build = get_object_or_404(
         PCBuild,
@@ -419,6 +472,10 @@ def build_detail_view(request, build_id):
         # ADD COMPONENT
         # ----------------------------------
 
+        # Checks, in order: valid category, product chosen, whole-number
+        # quantity >= 1, single-part categories only allow quantity 1,
+        # product is active and in that category, enough stock, not already
+        # in the build, and no second CPU / motherboard / PSU / case.
         elif action == "add":
 
             category = request.POST.get(
@@ -506,6 +563,8 @@ def build_detail_view(request, build_id):
 
                         try:
 
+                            # Lock so two quick clicks cannot add the
+                            # same part (or two CPUs) at the same time.
                             with transaction.atomic():
 
                                 if BuildComponent.objects.filter(
@@ -584,6 +643,8 @@ def build_detail_view(request, build_id):
                 "has been added to your PC build."
             )
 
+            # AJAX: send back the new component row (rendered from
+            # _component_item.html) so the page can insert it.
             if ajax:
 
                 component_html = render_to_string(
@@ -866,11 +927,21 @@ def build_detail_view(request, build_id):
     )
 
 
+# ==========================================
+# ADD BUILD TO CART
+# ==========================================
+
 @login_required
 @require_POST
 @transaction.atomic
 def add_build_to_cart_view(request, build_id):
-    """Add the selected build components as one build purchase to the cart."""
+    """
+    Add the selected build components as one build purchase to the cart.
+
+    Needs at least one component. Every product must still be active and
+    have enough stock (counting what is already in the cart). If any check
+    fails, nothing is added. Compatibility is NOT required here.
+    """
     build = get_object_or_404(PCBuild, pk=build_id, user=request.user)
     components = list(
         build.components.select_related("product").order_by("product_id")

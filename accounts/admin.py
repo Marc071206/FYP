@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
@@ -34,6 +33,7 @@ class CustomUserAdmin(UserAdmin):
         "phone",
     )
 
+    # Add the store's extra fields to the edit page ...
     fieldsets = UserAdmin.fieldsets + (
         ("Additional Information", {
             "fields": (
@@ -46,6 +46,7 @@ class CustomUserAdmin(UserAdmin):
         }),
     )
 
+    # ... and to the "Add user" page.
     add_fieldsets = UserAdmin.add_fieldsets + (
         ("Additional Information", {
             "fields": (
@@ -98,10 +99,12 @@ class VoucherAdmin(admin.ModelAdmin):
         "deactivate_vouchers",
     ]
 
+    # How many customers have redeemed this voucher.
     @admin.display(description="Redemptions")
     def redemption_count(self, obj):
         return obj.redemptions.count()
 
+    # Bulk actions in the "Action" dropdown on the voucher list.
     @admin.action(description="Activate selected vouchers")
     def activate_vouchers(self, request, queryset):
         queryset.update(is_active=True)

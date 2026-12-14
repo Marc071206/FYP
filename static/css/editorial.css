@@ -1314,6 +1314,16 @@ html.motion-ready [data-scroll-reveal][data-reveal-delay="3"] { transition-delay
   background: rgba(30,34,51,.64);
 }
 
+.editorial-page--build-detail .report-item p.report-product {
+  margin-bottom: 6px !important;
+  color: #e3e7f2 !important;
+  font-weight: 700;
+}
+
+.editorial-page--build-detail .report-item p + p {
+  margin-top: 4px !important;
+}
+
 .editorial-page--build-detail .report-heading {
   display: flex;
   align-items: center;
@@ -1374,11 +1384,30 @@ html.motion-ready [data-scroll-reveal][data-reveal-delay="3"] { transition-delay
   box-shadow: inset 4px 0 0 #d58597;
 }
 
+/* Overall status box takes the colour of its status */
 .editorial-page--build-detail .overall-status .summary-row {
   padding: 14px 16px;
-  border: 1px solid rgba(213,133,151,.62);
+  border: 1px solid rgba(170,181,220,.16);
   border-radius: 4px;
+  background: rgba(30,34,51,.64);
+}
+
+.editorial-page--build-detail .overall-status .summary-row:has(.status-compatible) {
+  border-color: rgba(78,154,125,.58);
+  background: rgba(31,78,61,.32);
+  box-shadow: inset 4px 0 0 #4e9a7d;
+}
+
+.editorial-page--build-detail .overall-status .summary-row:has(.status-warning) {
+  border-color: rgba(212,173,103,.58);
+  background: rgba(78,61,28,.32);
+  box-shadow: inset 4px 0 0 #d4ad67;
+}
+
+.editorial-page--build-detail .overall-status .summary-row:has(.status-incompatible) {
+  border-color: rgba(213,133,151,.62);
   background: rgba(76,30,45,.42);
+  box-shadow: inset 4px 0 0 #d58597;
 }
 
 .editorial-page--build-detail .modal-footer {
