@@ -85,6 +85,68 @@ def _mount_limit(fan_mounts, fan_size):
     return None
 
 
+# Which selected component categories each check is about, so every
+# component can show the result of the checks that involve it.
+CHECK_CATEGORIES = {
+    "CPU Socket": ("cpu", "motherboard"),
+    "RAM": ("ram", "motherboard"),
+    "RAM Generation": ("ram", "motherboard"),
+    "RAM Slots": ("ram", "motherboard"),
+    "RAM Capacity": ("ram", "motherboard"),
+    "GPU Length": ("gpu", "case"),
+    "PCIe GPU Slots": ("gpu", "motherboard"),
+    "Storage": ("storage", "motherboard"),
+    "M.2 Storage": ("storage", "motherboard"),
+    "SATA Storage": ("storage", "motherboard"),
+    "Power Supply": ("psu",),
+    "Form Factor": ("motherboard", "case"),
+    "CPU Cooler": ("cpu", "cpu_cooler"),
+    "CPU Cooler Socket": ("cpu_cooler", "cpu"),
+    "CPU Cooler Height": ("cpu_cooler", "case"),
+    "Graphics Output": ("cpu", "gpu"),
+    "Case Fan": ("case_fan", "case"),
+    "Case Fan Size": ("case_fan", "case"),
+    "Case Fan Mounts": ("case_fan", "case"),
+}
+
+NOT_CHECKED_HINTS = {
+    "cpu": "Add a motherboard to check CPU socket compatibility.",
+    "motherboard": "Add a CPU, RAM, storage or PC case to check this motherboard.",
+    "ram": "Add a motherboard to check RAM compatibility.",
+    "gpu": "Add a motherboard or PC case to check graphics card fit.",
+    "storage": "Add a motherboard to check storage slot compatibility.",
+    "psu": "Add more components to check power supply wattage.",
+    "case": "Add a motherboard, graphics card or CPU cooler to check case fit.",
+    "cpu_cooler": "Add a CPU to check cooler compatibility.",
+    "case_fan": "Add a PC case to check fan compatibility.",
+    "peripherals": "Peripherals do not need a compatibility check.",
+}
+
+# Every part always shown in the report, in this order.
+REPORT_PARTS = [
+    ("cpu", "Processor"),
+    ("motherboard", "Motherboard"),
+    ("ram", "RAM"),
+    ("gpu", "Graphics Card"),
+    ("storage", "Storage"),
+    ("psu", "Power Supply"),
+    ("case", "PC Case"),
+    ("cpu_cooler", "CPU Cooler"),
+    ("case_fan", "Case Fan"),
+]
+
+PART_TITLES = dict(REPORT_PARTS)
+
+
+def _join_names(names):
+    if len(names) == 1:
+        return names[0]
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+STATUS_RANK = {"Compatible": 0, "Warning": 1, "Incompatible": 2}
+
+
 def check_build_compatibility(build):
 
     components = build.components.select_related(
@@ -105,11 +167,20 @@ def check_build_compatibility(build):
 
     results = []
 
-    def add_result(status, message, title="Compatibility Check"):
+    def add_result(
+        status,
+        message,
+        title="Compatibility Check",
+        categories=None,
+    ):
+        if categories is None:
+            categories = CHECK_CATEGORIES.get(title, ())
+
         results.append({
             "status": status,
             "title": title,
-            "message": message
+            "message": message,
+            "categories": tuple(categories),
         })
 
     # ==================================================
@@ -131,7 +202,8 @@ def check_build_compatibility(build):
             add_result(
                 "Warning",
                 f"{display_name} has not been selected.",
-                title=display_name
+                title=display_name,
+                categories=(category,),
             )
 
     # ==================================================
@@ -159,7 +231,8 @@ def check_build_compatibility(build):
                 "Incompatible",
                 f"Only one {category.replace('_', ' ').title()} "
                 f"can be installed in one PC build.",
-                title=category.replace("_", " ").title()
+                title=category.replace("_", " ").title(),
+                categories=(category,),
             )
 
     # ==================================================
@@ -1113,7 +1186,90 @@ def check_build_compatibility(build):
 
         overall_status = "Compatible"
 
+    # ==================================================
+    # 13. FIXED PER-PART SUMMARY
+    # ==================================================
+
+    parts = []
+
+    for category, part_title in REPORT_PARTS:
+
+        selected = grouped.get(category, [])
+        related = [
+            result for result in results
+            if category in result["categories"]
+        ]
+
+        if related:
+
+            status = max(
+                (result["status"] for result in related),
+                key=lambda value: STATUS_RANK.get(value, 1),
+            )
+            if status == "Compatible":
+
+                # One short line naming the parts it was checked against
+                partner_names = [
+                    PART_TITLES[partner]
+                    for partner, _title in REPORT_PARTS
+                    if partner != category
+                    and grouped.get(partner)
+                    and any(
+                        partner in result["categories"]
+                        for result in related
+                    )
+                ]
+                if partner_names:
+                    reasons = [
+                        "Compatible with the selected "
+                        + _join_names(partner_names) + "."
+                    ]
+                else:
+                    reasons = ["Compatible."]
+
+            else:
+
+                # Only the reasons it is not compatible
+                reasons = [
+                    result["message"] for result in related
+                    if result["status"] != "Compatible"
+                ]
+
+                # A required part that is missing only needs that one line
+                missing = [
+                    result["message"] for result in related
+                    if result["message"].endswith(" has not been selected.")
+                ]
+                if not selected and missing:
+                    reasons = missing[:1]
+
+        elif selected:
+
+            status = "Not Checked"
+            reasons = [
+                NOT_CHECKED_HINTS.get(
+                    category,
+                    "No compatibility checks apply to this part yet.",
+                )
+            ]
+
+        else:
+
+            status = "Not Selected"
+            reasons = [f"{part_title} is optional and has not been selected."]
+
+        parts.append({
+            "title": part_title,
+            "products": [component.product.name for component in selected],
+            "status": status,
+            "reasons": list(dict.fromkeys(reasons)),
+        })
+
+    for result in results:
+        result.pop("categories", None)
+
     return {
         "status": overall_status,
+        "parts": parts,
         "results": results
     }
