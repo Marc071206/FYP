@@ -1,4 +1,3 @@
-
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import logout, get_user_model
@@ -19,8 +18,19 @@ from .models import Voucher, UserVoucher
 User = get_user_model()
 
 
+# ==========================================
+# Login (Remember me)
+# ==========================================
+
 class RememberMeLoginView(LoginView):
-    """Use a browser-session cookie unless the user opts into remembering it."""
+    """
+    Login page with a "Remember me" option.
+
+    - Ticked:   the session lasts SESSION_COOKIE_AGE (stays logged in).
+    - Unticked: the session ends when the browser closes, or when every
+                tab of the site is closed (session_tab_guard flag).
+    Template: accounts/login.html   Form: accounts.forms.LoginForm
+    """
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -41,6 +51,7 @@ class RememberMeLoginView(LoginView):
 
 @login_required
 def dashboard_view(request):
+    """Show the customer's account dashboard (accounts/dashboard.html)."""
 
     return render(
         request,
@@ -53,6 +64,13 @@ def dashboard_view(request):
 # ==========================================
 
 def register_view(request):
+    """
+    Create a new customer account.
+
+    GET:  show an empty RegistrationForm.
+    POST: validate (unique email, phone format), save the user,
+          then send them to the login page.
+    """
 
     if request.method == "POST":
 
@@ -86,6 +104,11 @@ def register_view(request):
 
 @login_required
 def profile_view(request):
+    """
+    Let the logged-in user edit their username, email and phone.
+
+    The form is bound to request.user, so saving updates their own account.
+    """
 
     if request.method == "POST":
 
@@ -126,6 +149,10 @@ class CustomPasswordChangeView(
     SuccessMessageMixin,
     PasswordChangeView
 ):
+    """
+    Django's built-in password change, with our template and a success
+    message. Redirects to the dashboard afterwards.
+    """
 
     template_name = "accounts/change_password.html"
 
@@ -142,6 +169,12 @@ class CustomPasswordChangeView(
 
 @login_required
 def deactivate_account_view(request):
+    """
+    Let a customer deactivate (not delete) their own account.
+
+    Admin accounts are blocked. On POST the account is set to
+    is_active=False and the user is logged out, so they can no longer log in.
+    """
 
     user = request.user
 
@@ -183,6 +216,12 @@ def deactivate_account_view(request):
 
 @login_required
 def available_vouchers_view(request):
+    """
+    List the vouchers this customer can redeem with points.
+
+    Shows vouchers that are active, not expired, and either open to every
+    membership level or meant for the user's current level.
+    """
 
     vouchers = Voucher.objects.filter(
         Q(membership_level__isnull=True)
@@ -205,6 +244,15 @@ def available_vouchers_view(request):
 @login_required
 @require_POST
 def redeem_voucher_view(request, voucher_id):
+    """
+    Spend points to redeem one voucher (POST only).
+
+    Checks, in order: customer role, voucher active, not expired,
+    membership level matches, not already redeemed, enough points.
+    Then deducts the points and creates a UserVoucher.
+    The user and voucher rows are locked (select_for_update) so a
+    double click cannot redeem twice or spend points twice.
+    """
 
     if request.user.role != "customer":
 
@@ -228,7 +276,7 @@ def redeem_voucher_view(request, voucher_id):
             pk=voucher_id
         )
 
-        # Check whether voucher is active
+        # Check 1: voucher is active
         if not voucher.is_active:
 
             messages.error(
@@ -238,7 +286,7 @@ def redeem_voucher_view(request, voucher_id):
 
             return redirect("available_vouchers")
 
-        # Check expiry date
+        # Check 2: voucher has not expired
         if voucher.expiry_date < timezone.localdate():
 
             messages.error(
@@ -248,6 +296,8 @@ def redeem_voucher_view(request, voucher_id):
 
             return redirect("available_vouchers")
 
+        # Check 3: voucher is for this user's membership level
+        # (an empty membership_level means every level can redeem it)
         if (
             voucher.membership_level
             and voucher.membership_level != user.membership_level
@@ -258,7 +308,7 @@ def redeem_voucher_view(request, voucher_id):
             )
             return redirect("available_vouchers")
 
-        # Check duplicate redemption
+        # Check 4: each voucher can only be redeemed once per user
         already_redeemed = UserVoucher.objects.filter(
             user=user,
             voucher=voucher
@@ -273,7 +323,7 @@ def redeem_voucher_view(request, voucher_id):
 
             return redirect("available_vouchers")
 
-        # Check points balance
+        # Check 5: user has enough points
         if user.points < voucher.points_cost:
 
             messages.error(
@@ -310,6 +360,11 @@ def redeem_voucher_view(request, voucher_id):
 
 @login_required
 def my_vouchers_view(request):
+    """
+    List the vouchers this user has redeemed, newest first.
+
+    "today" is passed so the template can mark expired vouchers.
+    """
 
     user_vouchers = UserVoucher.objects.filter(
         user=request.user

@@ -7,7 +7,18 @@ from django.db import models
 from products.models import Product
 
 
+# ==========================================
+# Hardware Specification (per product)
+# ==========================================
+
 class HardwareSpecification(models.Model):
+    """
+    Specs the compatibility checker compares between parts.
+
+    One row per product. Only the fields for that product's type are filled
+    in (a CPU fills the CPU fields, a case fills the PC Case fields, ...).
+    Edited in the admin under "Hardware specifications".
+    """
 
     product = models.OneToOneField(
         Product,
@@ -83,6 +94,9 @@ class HardwareSpecification(models.Model):
     sata_ports = models.PositiveIntegerField(null=True, blank=True)
 
     # PC Case
+    # case_supported_form_factors: e.g. ["ATX", "Micro-ATX"]
+    # case_supported_fan_sizes:    e.g. [120, 140]
+    # case_fan_mounts:             fan size -> how many fit, e.g. {"120": 6}
     case_max_gpu_length_mm = models.PositiveIntegerField(
         null=True,
         blank=True
@@ -109,6 +123,7 @@ class HardwareSpecification(models.Model):
     )
 
     # CPU Cooler
+    # cooler_supported_sockets: e.g. ["AM5", "LGA1700"]
     cooler_supported_sockets = models.JSONField(
         default=list,
         blank=True
@@ -126,6 +141,8 @@ class HardwareSpecification(models.Model):
     )
 
     # Power Supply
+    # psu_wattage:             the PSU's output (filled in on PSU products)
+    # recommended_psu_wattage: the PSU a part needs, e.g. 650 for a GPU
     psu_wattage = models.PositiveIntegerField(null=True, blank=True)
 
     recommended_psu_wattage = models.PositiveIntegerField(
@@ -167,7 +184,17 @@ class HardwareSpecification(models.Model):
         return f"Specifications: {self.product.name}"
 
 
+# ==========================================
+# PC Build (a customer's saved build)
+# ==========================================
+
 class PCBuild(models.Model):
+    """
+    A saved PC build owned by one user, with a spending budget.
+
+    The price and budget numbers on the build page come from the
+    properties below (total_price, remaining_budget, ...).
+    """
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -199,6 +226,9 @@ class PCBuild(models.Model):
     def __str__(self):
         return f"{self.name} - {self.user.username}"
 
+    # Sum of (price x quantity) of every component.
+    # Cached on the object; call clear_price_cache() after the
+    # components change so it is recalculated.
     @property
     def total_price(self):
         cached = getattr(self, "_cached_total_price", None)
@@ -219,11 +249,13 @@ class PCBuild(models.Model):
         if hasattr(self, "_cached_total_price"):
             delattr(self, "_cached_total_price")
 
+    # Budget left (never below 0).
     @property
     def remaining_budget(self):
         remaining = self.budget - self.total_price
         return remaining if remaining > 0 else Decimal("0.00")
 
+    # Same as remaining_budget (older name kept for templates).
     @property
     def budget_remaining(self):
         return self.remaining_budget
@@ -232,11 +264,13 @@ class PCBuild(models.Model):
     def is_over_budget(self):
         return self.total_price > self.budget
 
+    # How much the build is over budget (0 when within budget).
     @property
     def budget_exceeded(self):
         exceeded = self.total_price - self.budget
         return exceeded if exceeded > 0 else Decimal("0.00")
 
+    # Percentage of the budget used, for the progress bar.
     @property
     def budget_usage_percentage(self):
         if self.budget <= 0:
@@ -244,7 +278,18 @@ class PCBuild(models.Model):
         return (self.total_price / self.budget) * Decimal("100")
 
 
+# ==========================================
+# Build Component (one part in a build)
+# ==========================================
+
 class BuildComponent(models.Model):
+    """
+    One product added to a build.
+
+    category decides which compatibility checks the part is used in
+    (see compatibility.py). The same product can only be added once per
+    build; use quantity for more (e.g. two RAM kits).
+    """
 
     # Labels match the shop's category names.
     CATEGORY_CHOICES = [
@@ -299,6 +344,7 @@ class BuildComponent(models.Model):
             f"{self.product.name} x {self.quantity}"
         )
 
+    # Price x quantity, shown on each component row.
     @property
     def subtotal(self):
         return self.product.price * self.quantity

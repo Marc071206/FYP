@@ -2,6 +2,7 @@ from django.contrib import admin
 from .models import HardwareSpecification, PCBuild, BuildComponent
 
 
+# Shows a build's components as a table inside the PC build edit page.
 class BuildComponentInline(admin.TabularInline):
     model = BuildComponent
     extra = 0
@@ -22,6 +23,7 @@ class HardwareSpecificationAdmin(admin.ModelAdmin):
     search_fields = ("product__name",)
     autocomplete_fields = ("product",)
 
+    # Group the spec fields by part type so they are easy to find.
     fieldsets = (
         (None, {
             "fields": ("product",),

@@ -4,11 +4,15 @@ from .models import HardwareSpecification
 
 
 def get_hardware_spec(product):
+    """Return the product's HardwareSpecification, or None if it has none."""
     try:
         return product.hardware_spec
     except HardwareSpecification.DoesNotExist:
         return None
 
+
+# Small helpers that tidy spec values before comparing them
+# (spaces, upper/lower case, numbers stored as text, ...).
 
 def _norm_text(value):
     if value is None:
@@ -73,6 +77,7 @@ def _norm_form_factor(value):
 
 
 def _mount_limit(fan_mounts, fan_size):
+    """How many fans of this size the case can hold, e.g. {"120": 6} -> 6."""
     if not isinstance(fan_mounts, dict):
         return None
 
@@ -84,6 +89,10 @@ def _mount_limit(fan_mounts, fan_size):
 
     return None
 
+
+# ==================================================
+# REPORT SETTINGS (used by the per-part summary)
+# ==================================================
 
 # Which selected component categories each check is about, so every
 # component can show the result of the checks that involve it.
@@ -109,6 +118,8 @@ CHECK_CATEGORIES = {
     "Case Fan Mounts": ("case_fan", "case"),
 }
 
+# Hint shown on a part's card when it is selected but nothing
+# can be checked yet (the parts it is compared with are missing).
 NOT_CHECKED_HINTS = {
     "cpu": "Add a motherboard to check CPU socket compatibility.",
     "motherboard": "Add a CPU, RAM, storage or PC case to check this motherboard.",
@@ -148,6 +159,15 @@ STATUS_RANK = {"Compatible": 0, "Warning": 1, "Incompatible": 2}
 
 
 def check_build_compatibility(build):
+    """
+    Check every part of the build against each other.
+
+    Returns a dict that is sent to the page as JSON:
+        status    overall: "Compatible" / "Warning" / "Incompatible"
+        parts     one entry per part (title, products, status, reasons),
+                  shown as the cards in the compatibility popup
+        results   every individual check result (title, status, message)
+    """
 
     components = build.components.select_related(
         "product",
@@ -155,6 +175,8 @@ def check_build_compatibility(build):
         "product__hardware_spec",
     )
 
+    # Group the build's components by category,
+    # e.g. grouped["cpu"] = [the CPU component].
     grouped = {}
 
     for component in components:
@@ -167,6 +189,9 @@ def check_build_compatibility(build):
 
     results = []
 
+    # Record one check result. "categories" says which parts the check is
+    # about (looked up from CHECK_CATEGORIES by title when not given), so
+    # the per-part summary (section 13) can show it on the right card.
     def add_result(
         status,
         message,

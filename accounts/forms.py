@@ -1,4 +1,3 @@
-
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 
@@ -10,6 +9,7 @@ from .models import User
 # ==========================================
 
 class RegistrationForm(UserCreationForm):
+    """Sign-up form. Email must be unique; phone is optional (7-15 digits)."""
 
     email = forms.EmailField(
         required=True,
@@ -49,9 +49,11 @@ class RegistrationForm(UserCreationForm):
             "pattern": r"\+?[0-9 \(\)\-]{7,20}",
         })
 
+        # A blank placeholder lets the CSS floating labels work.
         for field in self.fields.values():
             field.widget.attrs["placeholder"] = " "
 
+    # Reject an email that another account already uses (case-insensitive).
     def clean_email(self):
         email = self.cleaned_data.get("email")
 
@@ -62,6 +64,8 @@ class RegistrationForm(UserCreationForm):
 
         return email
 
+    # Strip spaces, dashes and brackets, then check 7-15 digits
+    # (an optional leading + is allowed).
     def clean_phone(self):
         phone = self.cleaned_data.get("phone", "")
 
@@ -88,6 +92,12 @@ class RegistrationForm(UserCreationForm):
 # ==========================================
 
 class LoginForm(AuthenticationForm):
+    """
+    Login form with "Remember me".
+
+    The checkbox value is read in views.RememberMeLoginView to decide how
+    long the session lasts.
+    """
 
     remember_me = forms.BooleanField(
         required=False,
@@ -113,6 +123,7 @@ class LoginForm(AuthenticationForm):
 # ==========================================
 
 class ProfileForm(forms.ModelForm):
+    """Edit the logged-in user's username, email and phone."""
 
     email = forms.EmailField(required=True)
 
@@ -141,6 +152,7 @@ class ProfileForm(forms.ModelForm):
             "pattern": r"\+?[0-9 \(\)\-]{7,20}",
         })
 
+    # Email must be unique, but the user may keep their own email.
     def clean_email(self):
         email = self.cleaned_data.get("email")
 
@@ -154,6 +166,7 @@ class ProfileForm(forms.ModelForm):
 
         return email
 
+    # Same phone rule as RegistrationForm; saves the cleaned-up number.
     def clean_phone(self):
         phone = self.cleaned_data.get("phone", "")
         normalized = phone.replace(" ", "").replace("-", "").replace("(", "").replace(")", "")

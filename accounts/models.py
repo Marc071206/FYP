@@ -4,7 +4,16 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
+# ==========================================
+# User (customer / admin account)
+# ==========================================
+
 class User(AbstractUser):
+    """
+    Django user extended with the store's membership fields.
+
+    Set as AUTH_USER_MODEL in settings, so get_user_model() returns this.
+    """
 
     # User Roles
     ROLE_CHOICES = [
@@ -33,6 +42,7 @@ class User(AbstractUser):
     points = models.PositiveIntegerField(default=0)
 
     # Update membership based on total spending
+    # Called by orders/services.py after an order is paid or cancelled.
     def update_membership_level(self):
 
         if self.total_spending >= Decimal("6000"):
@@ -54,6 +64,7 @@ class User(AbstractUser):
         return new_level
 
     # Get membership discount percentage
+    # Used by the cart, checkout and dashboard pages (e.g. 5 = 5% off).
     def get_membership_discount(self):
 
         discount_rates = {
@@ -65,7 +76,8 @@ class User(AbstractUser):
 
         return discount_rates.get(self.membership_level, 0)
 
-    # Add reward points (RM1 = 1 point)
+    # Add reward points (RM1 = 1 point, cents are rounded down)
+    # Returns the number of points added.
     def add_points(self, amount):
 
         spending = Decimal(str(amount))
@@ -81,6 +93,7 @@ class User(AbstractUser):
         return earned_points
 
     # Get spending required for next membership level
+    # Returns None for Platinum (already the highest level).
     def get_next_membership_requirement(self):
 
         requirements = {
@@ -93,6 +106,7 @@ class User(AbstractUser):
         return requirements.get(self.membership_level)
 
     # Calculate remaining spending for next level
+    # Shown on the dashboard progress bar ("Spend another RM...").
     def get_spending_to_next_level(self):
 
         next_requirement = self.get_next_membership_requirement()
@@ -108,10 +122,18 @@ class User(AbstractUser):
         return self.username
 
 
+# ==========================================
+# Voucher (template created by admin)
+# ==========================================
+
 class Voucher(models.Model):
     """
     Voucher Template:
     Created and managed by Admin.
+
+    discount_amount   RM taken off the order total
+    points_cost       points a customer spends to redeem it (0 = free)
+    membership_level  only this level can redeem it; empty = every level
     """
 
     code = models.CharField(max_length=30, unique=True)
@@ -140,10 +162,17 @@ class Voucher(models.Model):
         return self.code
 
 
+# ==========================================
+# UserVoucher (a customer's redeemed voucher)
+# ==========================================
+
 class UserVoucher(models.Model):
     """
     User Voucher:
     Created when a customer redeems a voucher.
+
+    status starts as "available" and becomes "used" when the order that
+    applied it is paid (orders/services.py).
     """
 
     STATUS_AVAILABLE = "available"
@@ -168,6 +197,7 @@ class UserVoucher(models.Model):
     used_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
+        # A customer can redeem the same voucher only once.
         constraints = [
             models.UniqueConstraint(
                 fields=["user", "voucher"], name="unique_user_voucher"
