@@ -12,6 +12,8 @@
     </a>
     <a href="{% url 'orders:history' %}">Orders</a>
     {% if user.is_authenticated %}
+      <a href="/discovery/wishlist/">Wishlist</a>
+      <a href="/warranty/">Warranty</a>
       <a href="{% url 'dashboard' %}">Account</a>
     {% else %}
       <a href="{% url 'login' %}">Login</a>
