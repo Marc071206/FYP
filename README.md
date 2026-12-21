@@ -2,6 +2,28 @@
 
 TECHSTORE is a Django technology store project with product browsing, cart and order management, PC building, memberships, vouchers, warranty tools, and Stripe Checkout test payments.
 
+## Features
+
+- User accounts and membership, with vouchers
+- Product catalogue and inventory management
+- Cart, orders and Stripe Checkout (test mode) payments
+- PC Builder with a PC Compatibility Checker
+- Smart Product Comparison and Personalised Device Finder
+- Warranty registration and tracking
+
+## Tech Stack
+
+- Python, Django
+- MySQL
+- HTML, CSS, Bootstrap, JavaScript
+
+## My Contribution
+
+Group project with 3 members. I developed:
+
+- **User Account & Membership module**: user registration, login, profile and membership management
+- **PC Builder module**: building a custom PC from parts, including the PC Compatibility Checker
+
 ## Local setup
 
 1. Create and activate a Python virtual environment.
